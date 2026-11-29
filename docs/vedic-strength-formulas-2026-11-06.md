@@ -16,7 +16,7 @@ The implementation independently expresses the mathematical rules. PyJHora was i
 
 ## Frame and units
 
-Use the chart's existing astronomical equatorial XYZ projection and sunrise-anchored Equal Houses. No recasting into another zodiac, ayanamsha, J2000 wheel origin, or obliquity rotation is introduced. Declination comes directly from atan2(Z, hypot(X,Y)). The existing sunrise algorithm also calculates sunset when requested; the original sunrise path is preserved.
+Use the chart's existing astronomical equatorial XYZ projection and sunrise-anchored Equal Houses. Use the existing wheel origin without additional zodiac or obliquity conversions. Declination comes directly from atan2(Z, hypot(X,Y)). The existing sunrise algorithm also calculates sunset when requested; the original sunrise path is preserved.
 
 60 virupas = 1 rupa. Internal arithmetic remains unrounded. UI rounding does not change sums, ratios or ranks.
 
