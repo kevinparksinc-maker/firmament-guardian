@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { calculateChart, longitudeFromXYZ } from "./astronomy";
-import { ephemerisXYZ } from "./ephemeris";
+import { ephemerisXYZ, julianDay } from "./ephemeris";
+import { getGeocentricXYZState } from "./invariant-xyz-provider";
 
 describe("fixed-wheel XYZ projection", () => {
-  it.each([32, 65536, 32768 | 32, 32768 | 65536, -1, NaN])(
-    "rejects alternate ephemeris flags %s before calculating", (flags) => {
-      expect(() => ephemerisXYZ(2451545, 0, flags)).toThrow("Unsupported ephemeris flags");
-    },
-  );
+  it("uses a single Cartesian source for the vector adapter", () => {
+    const jd = julianDay(new Date("2026-11-20T12:00:00Z"));
+    const raw = ephemerisXYZ(jd, 0);
+    expect(getGeocentricXYZState(jd, 0)).toEqual({
+      pos: raw.xyz,
+      vel: { x: raw.velocity[0], y: raw.velocity[1], z: raw.velocity[2] },
+    });
+  });
   it.each([
     [{ x: 1, y: 0, z: 0 }, 0],
     [{ x: 0, y: 1, z: 4 }, 90],
