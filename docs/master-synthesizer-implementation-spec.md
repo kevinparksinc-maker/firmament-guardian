@@ -43,7 +43,7 @@ H. Keep calculations, technique-by-technique evidence and citations available in
 I. Deliver clear direct prose without generic filler, forced doctrinal name-dropping, repetitive claims, fabricated predictions or compulsory hedging. Clearly mark uncertainty where evidence genuinely lacks precision.
 
 ## System-specific requirements
-- Respect The Absolute's currently configured Babylonian fixed-star reference, zero-tilt and no-precession rules; never substitute tropical, Lahiri, J2000 or a conventional Ascendant without explicit selected mode.
+- Respect The Absolute's currently configured Babylonian fixed-star reference, zero-tilt and no-precession rules; use only the canonical Cartesian wheel and sunrise-anchored Ascendant.
 - God View and Agent View remain distinct evidence streams and must be synthesized rather than silently collapsed. Equal-house Ascendant anchoring preserved.
 - Consider Western/Hellenistic, Vedic/Jyotish (Dasha, vargas, yogas, Shadbala/Bhava Bala, Ashtakavarga when actually computed), Arabic/Persian, Chinese 28 mansions, Vedic 27 nakshatras, Arabic 28 manazil, elemental decans, fixed stars, lots and Kabbalistic correspondences when relevant and available.
 - Mansion occupancy/activation and any user-defined mansion aspect model must be sourced from actual calculated outputs. Never present inactive mansion symbolism as an active transit.
