@@ -29,7 +29,7 @@ Write `docs/master-chart-wiring-audit.md` and a machine-readable method manifest
 ## Required coverage: chart foundation
 - All supplied celestial bodies and points: Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune, Pluto, lunar nodes, angles, Lots and other actually calculated bodies; exact positions/degrees, speeds, retrograde, sign, house, rulers, dispositors.
 - All 12 houses with exact Equal House cusp degrees and house lords, occupants, relevant aspects, strength and domain; no house excluded.
-- God View fixed firmament AND Agent View local horizon, separately labeled; preserve fixed Babylonian anchor, no precession, zero tilt; alternate zodiac modes only when explicitly selected. Never conflate frames or silently introduce J2000.
+- God View fixed firmament AND Agent View local horizon, separately labeled; preserve fixed Babylonian anchor, no precession, zero tilt; use the canonical fixed Cartesian projection consistently.
 - All implemented aspects with orbs, applying/separating if calculated, reception, dignities, sect, condition, combustion, besiegement, planetary day/hour and timing.
 - Fixed-star positions/contacts, elemental-family decans (distinct from other decan systems), actual lunar mansion occupancy/activation and contact rules.
 
@@ -63,7 +63,7 @@ For each technique with a broken pipeline:
 A. If already computed but omitted: wire existing result into the snapshot and evidence packet, then into interpretation/synthesis/API/UI. Add test.
 B. If calculator exists but is not invoked: connect it through the dependency graph, with proper frame, prerequisites and tests.
 C. If only Canon research exists: mark `reference-only`; create a separate implementation task with historically and mathematically reviewed formulas and source rules. Do not invent calculation or label it implemented.
-D. If computation is unsupported in the selected fixed-frame model: mark explicitly and do not silently substitute tropical/J2000/Lahiri assumptions.
+D. If computation is unsupported in the selected fixed-frame model: mark explicitly and do not silently substitute an alternate coordinate or zodiac convention.
 E. If data reaches API but not reading UI: repair serialization/response selectors and add UI regression tests.
 F. If data is present but Synthesizer omits material findings: repair coverage validation, salience and evidence-to-theme mapping.
 
