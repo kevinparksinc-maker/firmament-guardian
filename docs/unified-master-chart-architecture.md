@@ -52,7 +52,7 @@ Use existing concrete chart types rather than leaving `unknown` in the implement
 
 ## Calculation guarantees
 - One underlying canonical coordinate/ephemeris state per unique timestamp/configuration, with derived overlays using the same source values.
-- Do NOT alter current fixed Babylonian anchor, zero-tilt, no-precession, Equal House and existing energy/scoring settings. Never inject J2000 or time-varying ayanamsha into the fixed mode. Explicit alternate modes may retain their own documented conventions without mixing them into the default.
+- Do NOT alter current fixed Babylonian anchor, zero-tilt, no-precession, Equal House and existing energy/scoring settings. Use only the canonical fixed Cartesian projection and frozen star catalog; do not introduce alternate coordinate modes or time-varying zodiac offsets.
 - God/Agent and incompatible historical systems remain distinct **labeled projections** within one master snapshot. Never pretend that one longitude can be directly reused under different zodiac coordinate systems without an explicit validated transformation.
 - Every layer stores input version, output, status, source and provenance; a research catalog entry is not computed evidence.
 - Validate every planet, house, aspect, star/mansion occupancy, timing, and score uses the correct snapshot ID/frame.
