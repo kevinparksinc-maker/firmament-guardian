@@ -10,7 +10,7 @@ The repository contains isolated vector projection, XYZ adapter, angular sunrise
 - Check cross-product handedness and obliquity sign.
 
 ## Step 2: Real XYZ source
-- Confirm installed sweph bindings, numeric SEFLG_XYZ / EQUATORIAL / J2000 / ICRS constants and flags actually returned.
+- Confirm installed sweph bindings, numeric SEFLG_XYZ / EQUATORIAL constants and the canonical provider flags actually returned.
 - Use geocentric positions and AU/day velocities for natal and transit; separately handle topocentric Moon, Earth and lunar nodes.
 - Convert all XYZ into a single documented inertial frame. Keep reference-frame metadata and errors.
 - Correct `InvariantVectorEngine` speed derivative: project UNNORMALIZED position and velocity.
