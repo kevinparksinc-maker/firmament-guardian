@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { calculateChart, longitudeFromXYZ } from "./astronomy";
+import { ephemerisXYZ } from "./ephemeris";
 
 describe("fixed-wheel XYZ projection", () => {
+  it.each([32, 65536, 32768 | 32, 32768 | 65536, -1, NaN])(
+    "rejects alternate ephemeris flags %s before calculating", (flags) => {
+      expect(() => ephemerisXYZ(2451545, 0, flags)).toThrow("Unsupported ephemeris flags");
+    },
+  );
   it.each([
     [{ x: 1, y: 0, z: 0 }, 0],
     [{ x: 0, y: 1, z: 4 }, 90],
