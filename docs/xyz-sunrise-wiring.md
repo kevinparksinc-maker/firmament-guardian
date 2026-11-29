@@ -1,7 +1,7 @@
 # XYZ and Sunrise Integration — Implementation Gate
 
 ## Committed
-- `server/invariant-xyz-provider.ts`: Swiss geocentric equatorial XYZ+velocity adapter, inertial ICRS/J2000 flags, no sidereal flag.
+- `server/invariant-xyz-provider.ts`: Delegates to the canonical geocentric Cartesian XYZ+velocity provider in `server/ephemeris.ts`; no independent coordinate-frame selection.
 - `server/sunrise-ascendant.ts`: isolated sunrise-reference angular advance and 12 Equal Houses.
 - `test/astrology/sunrise_ascendant.test.ts`: synthetic geometry tests.
 - Inherited `core/astrology/InvariantVectorEngine.ts` from parent feature branch.
