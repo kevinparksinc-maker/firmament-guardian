@@ -7,7 +7,7 @@ Isolated geometry and synthetic tests only. NOT connected to production astronom
 - Input position and velocity must be geocentric Cartesian vectors in the SAME documented inertial axes, with velocity in distance/day.
 - Output longitude is degrees [0,360); angular speed is degrees/day, signed for retrograde.
 - Never feed heliocentric or barycentric vectors to a geocentric chart without translating the origin.
-- Rectangular XYZ alone does NOT disable precession or guarantee ICRS. Verify native Swiss wrapper and actual returned flags. An ICRS/J2000 reference-axis conversion upstream is not the Babylonian zodiac anchor.
+- Rectangular XYZ alone does not establish a fixed reference frame or eliminate precession. Verify native Swiss wrapper, returned flags and coordinate provenance; use the canonical provider and document its actual frame.
 - Swiss Ephemeris constants/flags must be confirmed against installed bindings before use; no invented rawCalcCartesian function.
 - The 100 BCE normal, reference axis and Aldebaran direction supplied in the draft are PROVISIONAL, not verified. Derive and record calibrated numeric constants with provenance before activation.
 - Freeze reference basis; input planetary vectors still change with date.
