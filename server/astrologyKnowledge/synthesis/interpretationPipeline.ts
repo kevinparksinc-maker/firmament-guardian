@@ -23,6 +23,7 @@ export interface GenerationProvenance {
   finishReason: string | null;
   fallbackUsed: boolean;
   fallbackReason?: string;
+  providerFailures?: InvokeResult["providerFailures"];
 }
 
 export interface ReadingGenerationAudit {
@@ -469,6 +470,7 @@ export async function runInterpretation(
       responseId: response.id,
       finishReason: finish ?? null,
       fallbackUsed: Boolean(response.fallbackUsed),
+      ...(response.providerFailures?.length ? { providerFailures: response.providerFailures } : {}),
       ...(response.fallbackReason ? { fallbackReason: response.fallbackReason } : {}),
     },
   };

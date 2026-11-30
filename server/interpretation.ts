@@ -7,6 +7,7 @@ import {
   runInterpretation,
   interpretationText,
   parseLlmJsonObject,
+  type GenerationProvenance,
 } from "./astrologyKnowledge/synthesis/interpretationPipeline";
 import type { SynthesisResult } from "./astrologyKnowledge/synthesis/types";
 import { withCurrentQuestion } from "./_core/conversation";
@@ -858,7 +859,8 @@ export async function generateChapter(
   completedChapters: string[] = [],
   analysis = "",
   question = "",
-  synthesisContext = ""
+  synthesisContext = "",
+  onGeneration?: (provenance: GenerationProvenance) => void
 ) {
   const legacyAliases: Record<string, ReadingChapterId> = {
     "mind-heart": "family-roots",
@@ -886,7 +888,7 @@ export async function generateChapter(
     : "This is the opening chapter; establish the real human portrait cleanly.";
 
   try {
-    const { text } = await ask(
+    const { text, provenance } = await ask(
       master.synthesis,
       "READING_CHAPTER",
       [
@@ -902,6 +904,7 @@ export async function generateChapter(
     );
     const cleaned = scrubNonHoraryAstrologyJargon(text);
     if (cleaned && cleaned.trim().length > 200) {
+      if (provenance) onGeneration?.(provenance);
       return cleaned;
     }
   } catch (err) {
@@ -916,7 +919,8 @@ export async function followUp(
   interpretation: { intelligence: string; reading: string },
   history: Array<{ role: "user" | "assistant"; content: string }>,
   question: string,
-  mode: ReadingMode = "combined"
+  mode: ReadingMode = "combined",
+  onGeneration?: (provenance: GenerationProvenance) => void
 ) {
   const master = await buildMasterPipeline(chart, mode, question);
   const evidencePacket = buildAstrologyEvidencePacket(chart, question, mode);
@@ -941,10 +945,11 @@ export async function followUp(
     },
     ...withCurrentQuestion(history, question, 12),
   ];
-  const { text: raw } = await ask(master.synthesis, "READING_FOLLOW_UP", messages, 5000, 1800, 60_000);
+  const { text: raw, provenance } = await ask(master.synthesis, "READING_FOLLOW_UP", messages, 5000, 1800, 60_000);
   const cleaned = scrubNonHoraryAstrologyJargon(raw);
   if (!cleaned) {
     throw new Error("The interpretation service returned no readable answer. Please retry.");
   }
+  if (provenance) onGeneration?.(provenance);
   return cleaned;
 }

@@ -71,6 +71,34 @@ beforeEach(() => {
   vi.mocked(invokeLLM).mockReset().mockRejectedValue(new Error(providerError));
 });
 
+it("returns chapter and follow-up provenance to opted-in clients and keeps legacy text responses", async () => {
+  const text = "You keep a spare hour free when a friend needs help moving, then call ahead to ask what will make the day easier. ".repeat(4).trim();
+  vi.mocked(invokeLLM).mockResolvedValue({
+    id: "mock-reading",
+    created: 0,
+    provider: "gemini",
+    model: "mock-model",
+    choices: [{ index: 0, message: { role: "assistant", content: text }, finish_reason: "stop" }],
+  });
+  const chapter = { chart, mode: "natal", intelligence: "", chapterId: "identity" } as const;
+  const followUp = {
+    chart, mode: "natal", interpretation: { intelligence: "", reading: text }, history: [], question,
+  } as const;
+  const followUpInput = { ...followUp, history: [] };
+  for (const [legacy, traced, route] of [
+    [await caller.interpretation.chapter(chapter),
+      await caller.interpretation.chapter({ ...chapter, includeProvenance: true }), "READING_CHAPTER"],
+    [await caller.interpretation.followUp(followUpInput),
+      await caller.interpretation.followUp({ ...followUpInput, includeProvenance: true }), "READING_FOLLOW_UP"],
+  ]) {
+    expect(typeof legacy).toBe("string");
+    expect(traced).toMatchObject({
+      text: legacy,
+      provenance: { route, provider: "gemini", model: "mock-model", finishReason: "stop" },
+    });
+  }
+});
+
 type RouteCase = [name: string, scopes: number, invoke: () => Promise<unknown>];
 const routes: RouteCase[] = [
   [
