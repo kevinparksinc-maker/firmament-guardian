@@ -696,6 +696,13 @@ export function LifeStoryDashboard({ chart, onSaveReading }: LifeStoryDashboardP
                             {generatedAudits[chapter.key].layersIncluded.length} layers active)
                           </summary>
                           <div className="mt-3 space-y-3">
+                            {generatedAudits[chapter.key].generation && (
+                              <p className="text-slate-300">
+                                {generatedAudits[chapter.key].generation?.provider ?? "Unknown provider"} ·{" "}
+                                {generatedAudits[chapter.key].generation?.model} ·{" "}
+                                {generatedAudits[chapter.key].generation?.finishReason ?? "Unknown stop reason"}
+                              </p>
+                            )}
                             {generatedAudits[chapter.key].controllingThesis && (
                               <div className="space-y-1 border-b border-white/10 pb-2.5">
                                 <p className="text-[11px] font-semibold uppercase tracking-wider text-fuchsia-200/90">

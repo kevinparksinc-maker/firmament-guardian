@@ -1,3 +1,4 @@
+import type { GenerationProvenance, ReadingGenerationAudit } from "../../../server/astrologyKnowledge/synthesis/interpretationPipeline";
 import { readingCacheIdentity } from "@shared/readingIdentity";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -43,6 +44,8 @@ type Interpretation = {
   intelligence: string;
   evidencePacket?: AstrologyEvidencePacket;
   analysis?: string;
+  planningAttempts?: GenerationProvenance[];
+  masterSynthesis?: { narrativeAudit?: { generation?: ReadingGenerationAudit } };
   reading: string;
   generatedAt: string;
   chapters: Chapter[];
@@ -469,6 +472,10 @@ function InterpretationPanelInner({
       mode,
       content: {
         intelligence: interpretation.intelligence,
+        ...(interpretation.planningAttempts ? { planningAttempts: interpretation.planningAttempts } : {}),
+        ...(interpretation.masterSynthesis?.narrativeAudit?.generation
+          ? { overviewGeneration: interpretation.masterSynthesis.narrativeAudit.generation }
+          : {}),
         chapters: interpretation.chapters
           .filter(chapter => chapter.content)
           .map(chapter => ({

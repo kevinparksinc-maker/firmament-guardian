@@ -106,7 +106,7 @@ async function ask(
         ? { thinking: { type: "enabled", budget_tokens: thinkingBudget } }
         : {}),
     });
-    return interpretationText(response);
+    return { text: interpretationText(response), provenance: response.provenance };
   } catch (error) {
     console.error("[Interpretation] LLM request failed:", error);
     const message = error instanceof Error ? error.message : String(error);
@@ -754,10 +754,13 @@ async function analyzeChart(
   ];
   let firstError = "";
   let firstResponse = "";
+  const planningAttempts: NonNullable<Awaited<ReturnType<typeof ask>>["provenance"]>[] = [];
   try {
-    firstResponse = await ask(synthesis, "READING_PLAN", messages, 6500, 0, 60_000, { type: "json_object" });
+    const initial = await ask(synthesis, "READING_PLAN", messages, 6500, 0, 60_000, { type: "json_object" });
+    firstResponse = initial.text;
+    if (initial.provenance) planningAttempts.push(initial.provenance);
     const plan = validatePlan(firstResponse, known, semantic);
-    if (plan) return JSON.stringify(plan);
+    if (plan) return { analysis: JSON.stringify(plan), planningAttempts };
     firstError = diagnosePlanFailure(firstResponse, known, semantic);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
@@ -779,9 +782,10 @@ async function analyzeChart(
       },
     ];
     const repaired = await ask(synthesis, "READING_PLAN_REPAIR", repairMessages, 6500, 0, 60_000, { type: "json_object" });
-    const plan = validatePlan(repaired, known, semantic);
-    if (plan) return JSON.stringify(plan);
-    throw new Error(diagnosePlanFailure(repaired, known, semantic));
+    if (repaired.provenance) planningAttempts.push(repaired.provenance);
+    const plan = validatePlan(repaired.text, known, semantic);
+    if (plan) return { analysis: JSON.stringify(plan), planningAttempts };
+    throw new Error(diagnosePlanFailure(repaired.text, known, semantic));
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     console.error("[READING_PLAN_FAILED]", {
@@ -827,7 +831,7 @@ export async function generateInterpretation(
   const masterContext = formatCompactMasterGateContext(master);
   const evidencePacket = buildAstrologyEvidencePacket(chart, question, mode);
   const intelligence = `${masterContext}\n\n${buildChartMap(chart, mode)}\n\n${formatCompactEvidencePacket(evidencePacket)}\n\n${synthesisContext}`;
-  const analysis = await analyzeChart(chart, master.synthesis, mode, evidencePacket, synthesisContext);
+  const { analysis, planningAttempts } = await analyzeChart(chart, master.synthesis, mode, evidencePacket, synthesisContext);
   const narrated = await narrateMasterSynthesis(master.synthesis, question, formatCompactEvidencePacket(evidencePacket));
   const reading = narrated.narrative.answer;
   return {
@@ -837,6 +841,7 @@ export async function generateInterpretation(
     evidencePacket,
     behavioralReport: evidencePacket.behavioralReport,
     analysis,
+    planningAttempts,
     reading,
     generatedAt: new Date().toISOString(),
     chapters: READING_CHAPTERS.map(chapter => ({
@@ -881,7 +886,7 @@ export async function generateChapter(
     : "This is the opening chapter; establish the real human portrait cleanly.";
 
   try {
-    const text = await ask(
+    const { text } = await ask(
       master.synthesis,
       "READING_CHAPTER",
       [
@@ -936,7 +941,7 @@ export async function followUp(
     },
     ...withCurrentQuestion(history, question, 12),
   ];
-  const raw = await ask(master.synthesis, "READING_FOLLOW_UP", messages, 5000, 1800, 60_000);
+  const { text: raw } = await ask(master.synthesis, "READING_FOLLOW_UP", messages, 5000, 1800, 60_000);
   const cleaned = scrubNonHoraryAstrologyJargon(raw);
   if (!cleaned) {
     throw new Error("The interpretation service returned no readable answer. Please retry.");

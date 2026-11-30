@@ -736,6 +736,14 @@ export function SoulJourneyPanel({
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[10px] text-slate-400">
+                    {reading.telemetry.generation && (
+                      <span>Selected attempt: {reading.telemetry.generation.selectedAttempt}</span>
+                    )}
+                    {reading.telemetry.generation?.completedAttempts.map(({ attempt, provenance }) => (
+                      <span key={attempt}>
+                        Attempt {attempt}: {provenance.provider ?? "unknown"} · {provenance.model} · {provenance.finishReason ?? "unknown stop reason"}
+                      </span>
+                    ))}
                     <span>Prompt: {reading.telemetry.promptChars.toLocaleString()} chars</span>
                     {reading.telemetry.inputTokens != null && (
                       <span>
