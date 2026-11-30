@@ -1,5 +1,5 @@
-import { GoogleGenAI, ThinkingLevel } from "@google/genai";
-import { DEFAULT_GEMINI_MODEL, ENV } from "./env";
+import { GoogleGenAI } from "@google/genai";
+import { ENV } from "./env";
 
 export type Role = "system" | "user" | "assistant" | "tool" | "function";
 
@@ -68,7 +68,7 @@ export type InvokeParams = {
   responseFormat?: ResponseFormat;
   response_format?: ResponseFormat;
   model?: string;
-  provider?: "gemini" | "groq" | "openrouter";
+  provider?: "gemini";
   signal?: AbortSignal;
   /** Per-request timeout for provider response headers. */
   timeoutMs?: number;
@@ -89,6 +89,11 @@ export type InvokeResult = {
   id: string;
   created: number;
   model: string;
+  provider?: "gemini" | "groq" | "openrouter";
+  primaryModelAttempted?: string;
+  fallbackUsed?: boolean;
+  fallbackReason?: string;
+  durationMs?: number;
   choices: Array<{
     index: number;
     message: {
@@ -103,11 +108,6 @@ export type InvokeResult = {
     completion_tokens: number;
     total_tokens: number;
   };
-};
-
-type ProviderResponse = InvokeResult & {
-  output_text?: string;
-  output?: Array<{ content?: Array<{ type?: string; text?: string }> }>;
 };
 
 export type JsonSchema = {
@@ -222,14 +222,9 @@ const normalizeToolChoice = (
   return toolChoice;
 };
 
-const resolveApiUrl = () =>
-  ENV.forgeApiUrl && ENV.forgeApiUrl.trim().length > 0
-    ? `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/chat/completions`
-    : "https://forge.manus.im/v1/chat/completions";
-
 const assertApiKey = () => {
-  if (!ENV.openrouterApiKey && !ENV.groqApiKey && !ENV.geminiApiKey && !ENV.anthropicApiKey && !ENV.forgeApiKey && !ENV.openaiApiKey) {
-    throw new Error("GROQ_API_KEY, GEMINI_API_KEY, ANTHROPIC_API_KEY, OPENAI_API_KEY, OPENROUTER_API_KEY, or BUILT_IN_FORGE_API_KEY is not configured");
+  if (!ENV.groqApiKey && !ENV.geminiApiKey && !ENV.openrouterApiKey) {
+    throw new Error("AI_FREE_PROVIDER_UNCONFIGURED: Configure GEMINI_API_KEY, GROQ_API_KEY, or OPENROUTER_API_KEY.");
   }
 };
 
@@ -245,15 +240,8 @@ const responseContentToText = (content: unknown): string => {
   }).filter(Boolean).join("\n");
 };
 
-const readableAssistantText = (result: ProviderResponse): string => {
-  const choiceText = responseContentToText(result.choices?.[0]?.message?.content);
-  if (choiceText.trim()) return choiceText;
-  if (typeof result.output_text === "string" && result.output_text.trim()) return result.output_text;
-  return result.output?.flatMap(item => item.content ?? []).map(item => item.text ?? "").filter(Boolean).join("\n") ?? "";
-};
-
 // All interpretation callers use this adapter, including legacy Claude model hints.
-// Provider-specific adapters retain the original evidence and request options.
+// A Groq failure stays a Groq failure: never fall through to paid providers.
 async function invokeGroq(params: InvokeParams): Promise<InvokeResult> {
   const messages = params.messages.map(message => {
     const { name: _name, ...normalized } = normalizeMessage(message);
@@ -268,7 +256,7 @@ async function invokeGroq(params: InvokeParams): Promise<InvokeResult> {
     max_completion_tokens: params.max_tokens ?? params.maxTokens ?? 4096,
   };
   if (ENV.groqModel.startsWith("openai/gpt-oss-")) {
-    payload.reasoning_effort = "low";
+    payload.reasoning_effort = "medium";
     payload.include_reasoning = false;
   }
   if (params.tools?.length) payload.tools = params.tools;
@@ -307,6 +295,7 @@ async function invokeGroq(params: InvokeParams): Promise<InvokeResult> {
       : response.status === 413 ? "This reading exceeds the Groq account request limit."
       : "Groq could not complete this reading; check account limits and model access."}`);
   }
+  const groqStartMs = Date.now();
   const result = await response.json() as InvokeResult;
   const choice = result.choices?.[0];
   if (choice?.finish_reason === "length") {
@@ -315,83 +304,13 @@ async function invokeGroq(params: InvokeParams): Promise<InvokeResult> {
   if (!responseContentToText(choice?.message?.content).trim() && !choice?.message?.tool_calls?.length) {
     throw new Error("GROQ_EMPTY_READING: Groq returned no interpretation.");
   }
-  return result;
-}
-
-async function invokeAnthropic(params: InvokeParams): Promise<InvokeResult> {
-  const system = params.messages.filter(message => message.role === "system").map(message => contentToText(message.content)).join("\n\n");
-  const messages = params.messages.filter(message => message.role !== "system" && (message.role === "user" || message.role === "assistant")).map(message => ({
-    role: message.role,
-    content: contentToText(message.content),
-  }));
-  const maxTokens = params.max_tokens ?? params.maxTokens ?? 4096;
-  const body: Record<string, unknown> = { model: params.model ?? ENV.anthropicModel, max_tokens: maxTokens, messages };
-  const thinking = params.thinking as { type?: string; budget_tokens?: number } | undefined;
-  if (thinking?.type === "enabled") {
-    const budget = Math.max(1024, Math.floor(thinking.budget_tokens ?? 1024));
-    body.thinking = { type: "enabled", budget_tokens: budget };
-    body.max_tokens = maxTokens + budget; // thinking tokens must not eat the visible answer
-  }
-  if (system) body.system = system;
-  const response = await fetchWithBackoff("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-api-key": ENV.anthropicApiKey, "anthropic-version": "2023-06-01" },
-    body: JSON.stringify(body),
-    signal: params.signal,
-    timeoutMs: params.timeoutMs,
-  });
-  if (!response.ok) {
-    throw new Error(`ANTHROPIC_REQUEST_FAILED: HTTP ${response.status}`);
-  }
-  const result = await response.json() as { id: string; model: string; content?: Array<{ type: string; text?: string }>; stop_reason?: string };
-  const text = (result.content ?? []).filter(part => part.type === "text").map(part => part.text ?? "").join("\n");
-  return { id: result.id, created: Math.floor(Date.now() / 1000), model: result.model, choices: [{ index: 0, message: { role: "assistant", content: text }, finish_reason: result.stop_reason ?? null }] };
-}
-
-async function invokeOpenAI(params: InvokeParams): Promise<InvokeResult> {
-  const url = `${ENV.openaiApiBase.replace(/\/$/, "")}/chat/completions`;
-  const headers = { "content-type": "application/json", authorization: `Bearer ${ENV.openaiApiKey}` };
-  const messages = params.messages.map(normalizeMessage);
-  const max_tokens = params.max_tokens ?? params.maxTokens ?? 4096;
-  const requestedModel = params.model && !params.model.startsWith("claude") ? params.model : undefined;
-  const models = requestedModel ? [requestedModel] : ["gpt-5-mini", "gpt-5-nano"];
-  let lastFailure = "no readable message";
-
-  for (const model of models) {
-    // Some compatible gateways return an empty message when reasoning consumes
-    // the completion budget. Retry the same model with a plain request before
-    // switching models, rather than repeating the same request shape.
-    const requestVariants = [
-      { max_tokens, ...(params.reasoning || params.thinking ? { reasoning: { effort: "minimal" } } : {}) },
-      { max_completion_tokens: max_tokens },
-    ];
-    for (const requestOptions of requestVariants) {
-      const response = await fetchWithBackoff(url, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ model, messages, ...requestOptions }),
-        signal: params.signal,
-        timeoutMs: params.timeoutMs,
-      });
-      if (!response.ok) {
-        const errorText = await response.text();
-        lastFailure = `provider error ${response.status}: ${errorText.slice(0, 300)}`;
-        continue;
-      }
-      const result = await response.json() as ProviderResponse;
-      const choice = result.choices?.[0];
-      const text = readableAssistantText(result);
-      if (text.trim()) {
-        if (!choice?.message?.content) {
-          result.choices = [{ index: 0, message: { role: "assistant", content: text }, finish_reason: choice?.finish_reason ?? "stop" }];
-        }
-        return result;
-      }
-      lastFailure = `model ${model} returned no visible text (finish_reason=${choice?.finish_reason ?? "unknown"})`;
-      console.warn(`OpenAI-compatible ${lastFailure}; trying a compatible fallback request`);
-    }
-  }
-  throw new Error(`OpenAI-compatible provider returned no readable message after fallback retries (${lastFailure})`);
+  return {
+    ...result,
+    provider: "groq",
+    primaryModelAttempted: ENV.groqModel,
+    fallbackUsed: false,
+    durationMs: Date.now() - groqStartMs,
+  };
 }
 
 const normalizeResponseFormat = ({
@@ -444,20 +363,35 @@ const RETRY_BASE_DELAY_MS = 500;
 const RETRY_MAX_DELAY_MS = 30_000;
 const LLM_REQUEST_TIMEOUT_MS = 60_000;
 
+export const GEMINI_PRIMARY_MODEL = "gemini-4-hydrogen";
+export const GEMINI_FALLBACK_MODEL = "gemini-3.1-flash-lite";
+
+type FreeProviderId = "gemini" | "groq" | "openrouter";
+
+function freeProviderOrder(): FreeProviderId[] {
+  const providers: FreeProviderId[] = [];
+  if (ENV.geminiApiKey) providers.push("gemini");
+  if (ENV.groqApiKey) providers.push("groq");
+  if (ENV.openrouterApiKey) providers.push("openrouter");
+  return providers;
+}
+
 export function getLLMProviderStatus() {
-  const providers = [
-    ENV.geminiApiKey ? "gemini" : null,
-    ENV.groqApiKey ? "groq" : null,
-    ENV.openrouterApiKey ? "openrouter" : null,
-  ].filter((provider): provider is string => Boolean(provider));
+  const ordered = freeProviderOrder();
+  const configuredModel = ENV.geminiModel?.trim();
+  const geminiModels = ENV.geminiApiKey
+    ? configuredModel && configuredModel !== GEMINI_PRIMARY_MODEL
+      ? [configuredModel]
+      : [GEMINI_PRIMARY_MODEL, GEMINI_FALLBACK_MODEL]
+    : [];
   return {
-    configured: providers.length > 0,
-    provider: providers[0] ?? "unconfigured",
-    fallbackProviders: providers.slice(1),
+    configured: ordered.length > 0,
+    provider: ordered[0] ?? "unconfigured",
+    fallbackProviders: ordered.slice(1),
+    geminiModels,
     requestTimeoutMs: LLM_REQUEST_TIMEOUT_MS,
     maxRetries: RETRY_MAX_RETRIES,
-  };
-
+  } as const;
 }
 
 type FetchInit = NonNullable<Parameters<typeof fetch>[1]>;
@@ -562,31 +496,40 @@ const fetchWithBackoff = async (
     : new Error("LLM request failed after exhausting retries");
 };
 
-async function invokeGemini(params: InvokeParams): Promise<InvokeResult> {
-  const model = ENV.geminiModel;
-  try {
-    return await invokeGeminiModel(params, model);
-  } catch (error) {
-    if (params.signal?.aborted || model === DEFAULT_GEMINI_MODEL ||
-        !(error instanceof Error) || error.message !== "GEMINI_REQUEST_FAILED: HTTP 404") {
-      throw error;
-    }
-    console.warn("[invokeGemini] Configured model returned HTTP 404. Trying the default Gemini model.");
-    return invokeGeminiModel(params, DEFAULT_GEMINI_MODEL);
+function isFallbackEligibleProviderError(error: unknown, signal?: AbortSignal): boolean {
+  if (signal?.aborted) return false;
+  const message = error instanceof Error ? error.message : String(error ?? "");
+  if (
+    /GROQ_UNSUPPORTED_CONTENT|GROQ_EMPTY_READING|GROQ_INCOMPLETE_READING|Check GROQ_API_KEY|invalid_request_error|model_decommissioned|unsupported_parameter|tool_choice/i.test(
+      message
+    )
+  ) {
+    return false;
   }
+  // Never fall over on explicit client 400 validation errors (e.g. billing/bad payload)
+  if (/Anthropic invoke failed:\s*400\b|HTTP 400\b|API_KEY_INVALID/i.test(message)) {
+    return false;
+  }
+  return /429|413|500|502|503|504|529|RESOURCE_EXHAUSTED|DEADLINE_EXCEEDED|Deadline expired|AI_RATE_LIMIT|UNAVAILABLE|AI_REQUEST_TIMEOUT|AI_EMPTY_RESPONSE|NOT_FOUND|ECONNRESET|ETIMEDOUT|fetch failed|network/i.test(
+    message
+  );
 }
 
-async function invokeGeminiModel(params: InvokeParams, model: string): Promise<InvokeResult> {
+async function invokeGemini(params: InvokeParams): Promise<InvokeResult> {
+  const configuredModel = ENV.geminiModel?.trim();
+  const explicitGeminiModel =
+    params.model &&
+    params.model.startsWith("gemini-") &&
+    params.model !== "gemini-3.8-flash"
+      ? params.model
+      : undefined;
+  const modelCandidates = explicitGeminiModel
+    ? Array.from(new Set([explicitGeminiModel, GEMINI_PRIMARY_MODEL, GEMINI_FALLBACK_MODEL]))
+    : configuredModel && configuredModel !== GEMINI_PRIMARY_MODEL
+      ? [configuredModel]
+      : [GEMINI_PRIMARY_MODEL, GEMINI_FALLBACK_MODEL];
+
   const timeoutMs = params.timeoutMs ?? LLM_REQUEST_TIMEOUT_MS;
-  const ai = new GoogleGenAI({
-    apiKey: ENV.geminiApiKey,
-    httpOptions: {
-      timeout: timeoutMs,
-      headers: {
-        "User-Agent": "aistudio-build",
-      },
-    },
-  });
   const systemInstruction = params.messages
     .filter(message => message.role === "system")
     .map(message => contentToText(message.content))
@@ -605,166 +548,281 @@ async function invokeGeminiModel(params: InvokeParams, model: string): Promise<I
     output_schema: params.output_schema,
   });
 
-  const generateWithTimeout = async () => {
-    if (params.signal?.aborted) {
-      throw params.signal.reason ?? new Error("LLM request aborted.");
-    }
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let onAbort: (() => void) | undefined;
-    try {
-      return await Promise.race([
-        ai.models.generateContent({
-          model,
-          contents: contents.length > 0 ? contents : "Hello",
-          config: {
-            maxOutputTokens: params.max_tokens ?? params.maxTokens ?? 4096,
-            ...(model.startsWith("gemini-2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
-            ...(model === DEFAULT_GEMINI_MODEL && !params.thinking && !params.reasoning
-              ? { thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL } }
-              : {}),
-            ...(params.signal ? { abortSignal: params.signal } : {}),
-            ...(systemInstruction ? { systemInstruction } : {}),
-            ...(normalizedResponseFormat?.type === "json_object" || normalizedResponseFormat?.type === "json_schema"
-              ? { responseMimeType: "application/json" }
-              : {}),
-          },
-        }),
-        new Promise<never>((_resolve, reject) => {
-          timer = setTimeout(() => {
-            reject(
-              new Error(
-                `AI_REQUEST_TIMEOUT: The AI service did not respond within ${Math.round(timeoutMs / 1000)} seconds. Retry this summary.`
-              )
-            );
-          }, timeoutMs);
-          if (params.signal) {
-            onAbort = () =>
-              reject(params.signal?.reason ?? new Error("LLM request aborted."));
-            params.signal.addEventListener("abort", onAbort, { once: true });
-          }
-        }),
-      ]);
-    } finally {
-      if (timer) clearTimeout(timer);
-      if (onAbort && params.signal) params.signal.removeEventListener("abort", onAbort);
-    }
-  };
+  const geminiStartMs = Date.now();
+  const primaryModelAttempted = modelCandidates[0];
+  let fallbackReason: string | undefined;
+  let lastError: unknown;
 
-  let response: any;
-  const maxRetries = 3;
-  for (let attempt = 0; attempt < maxRetries; attempt++) {
-    try {
-      response = await generateWithTimeout();
-      break;
-    } catch (err: any) {
-      const errStr = typeof err?.message === "string" ? err.message : JSON.stringify(err);
-      if (
-        params.signal?.aborted ||
-        errStr.startsWith("AI_REQUEST_TIMEOUT:") ||
-        errStr === "LLM request aborted."
-      ) {
-        throw err instanceof Error ? err : new Error(errStr);
+  for (let modelIdx = 0; modelIdx < modelCandidates.length; modelIdx++) {
+    const model = modelCandidates[modelIdx];
+    const hasFallbackModel = modelIdx < modelCandidates.length - 1;
+    const attemptTimeoutMs = hasFallbackModel
+      ? Math.min(timeoutMs, Math.max(Math.min(timeoutMs, 25_000), Math.floor(timeoutMs * 0.6)))
+      : timeoutMs;
+    const ai = new GoogleGenAI({
+      apiKey: ENV.geminiApiKey,
+      httpOptions: {
+        timeout: attemptTimeoutMs,
+        headers: {
+          "User-Agent": "aistudio-build",
+        },
+      },
+    });
+
+    const generateWithTimeout = async () => {
+      if (params.signal?.aborted) {
+        throw params.signal.reason ?? new Error("LLM request aborted.");
       }
-      const isRateLimit =
-        err?.status === "RESOURCE_EXHAUSTED" ||
-        err?.status === 429 ||
-        err?.code === 429 ||
-        errStr.includes("429") ||
-        errStr.includes("RESOURCE_EXHAUSTED") ||
-        errStr.includes("Quota exceeded") ||
-        errStr.includes("rate-limits");
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      let onAbort: (() => void) | undefined;
+      try {
+        return await Promise.race([
+          ai.models.generateContent({
+            model,
+            contents: contents.length > 0 ? contents : "Hello",
+            config: {
+              maxOutputTokens: params.max_tokens ?? params.maxTokens ?? 4096,
+              ...(model.startsWith("gemini-2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+              ...(params.signal ? { abortSignal: params.signal } : {}),
+              ...(systemInstruction ? { systemInstruction } : {}),
+              ...(normalizedResponseFormat?.type === "json_object" || normalizedResponseFormat?.type === "json_schema"
+                ? { responseMimeType: "application/json" }
+                : {}),
+            },
+          }),
+          new Promise<never>((_resolve, reject) => {
+            timer = setTimeout(() => {
+              reject(
+                new Error(
+                  `AI_REQUEST_TIMEOUT: The AI service did not respond within ${Math.max(1, Math.round(attemptTimeoutMs / 1000))} seconds. Retry this summary.`
+                )
+              );
+            }, attemptTimeoutMs);
+            if (params.signal) {
+              onAbort = () =>
+                reject(params.signal?.reason ?? new Error("LLM request aborted."));
+              params.signal.addEventListener("abort", onAbort, { once: true });
+            }
+          }),
+        ]);
+      } finally {
+        if (timer) clearTimeout(timer);
+        if (onAbort && params.signal) params.signal.removeEventListener("abort", onAbort);
+      }
+    };
 
-      let retryAfterSec: number | undefined;
-      const match =
-        errStr.match(/retry in ([0-9.]+)s/i) ||
-        errStr.match(/"retryDelay":\s*"([0-9.]+)s"/i);
-      if (match && match[1]) {
-        const parsed = parseFloat(match[1]);
-        if (!isNaN(parsed) && parsed > 0) {
-          retryAfterSec = Math.ceil(parsed);
+    const maxAttemptsForModel = hasFallbackModel ? 2 : 3;
+    for (let attempt = 0; attempt < maxAttemptsForModel; attempt++) {
+      try {
+        const response = await generateWithTimeout();
+        const text = response?.text ?? "";
+        if (!text.trim()) {
+          throw new Error(`AI_EMPTY_RESPONSE: Gemini model ${model} returned no text.`);
         }
-      }
+        const usageMeta = (response as {
+          usageMetadata?: {
+            promptTokenCount?: number;
+            candidatesTokenCount?: number;
+            totalTokenCount?: number;
+          };
+        })?.usageMetadata;
+        const usage =
+          usageMeta &&
+          (typeof usageMeta.promptTokenCount === "number" ||
+            typeof usageMeta.candidatesTokenCount === "number" ||
+            typeof usageMeta.totalTokenCount === "number")
+            ? {
+                prompt_tokens: usageMeta.promptTokenCount ?? 0,
+                completion_tokens: usageMeta.candidatesTokenCount ?? 0,
+                total_tokens:
+                  usageMeta.totalTokenCount ??
+                  (usageMeta.promptTokenCount ?? 0) + (usageMeta.candidatesTokenCount ?? 0),
+              }
+            : undefined;
+        return {
+          id: `gemini-${Date.now()}`,
+          created: Math.floor(Date.now() / 1000),
+          model,
+          provider: "gemini",
+          primaryModelAttempted,
+          fallbackUsed: modelIdx > 0,
+          ...(modelIdx > 0 && fallbackReason ? { fallbackReason } : {}),
+          durationMs: Date.now() - geminiStartMs,
+          ...(usage ? { usage } : {}),
+          choices: [
+            {
+              index: 0,
+              message: { role: "assistant", content: text },
+              finish_reason: response?.candidates?.[0]?.finishReason?.toLowerCase() ?? null,
+            },
+          ],
+        };
+      } catch (err: any) {
+        if (params.signal?.aborted || (err instanceof Error && err.message === "LLM request aborted.")) {
+          throw err instanceof Error ? err : new Error(String(err));
+        }
+        const errStr = typeof err?.message === "string" ? err.message : JSON.stringify(err);
+        const isTimeout =
+          errStr.startsWith("AI_REQUEST_TIMEOUT:") ||
+          err?.status === "DEADLINE_EXCEEDED" ||
+          err?.status === 504 ||
+          err?.code === 504 ||
+          /DEADLINE_EXCEEDED|Deadline expired|timed out|ETIMEDOUT/i.test(errStr);
+        const isModelMissing =
+          err?.status === "NOT_FOUND" ||
+          err?.status === 404 ||
+          err?.code === 404 ||
+          /\b404\b|NOT_FOUND/i.test(errStr);
+        const isRateLimit =
+          err?.status === "RESOURCE_EXHAUSTED" ||
+          err?.status === 429 ||
+          err?.code === 429 ||
+          errStr.includes("429") ||
+          errStr.includes("RESOURCE_EXHAUSTED") ||
+          errStr.includes("Quota exceeded") ||
+          errStr.includes("rate-limits");
 
-      const isTransientDemand =
-        err?.status === "UNAVAILABLE" ||
-        err?.status === 503 ||
-        err?.code === 503 ||
-        errStr.includes("503") ||
-        errStr.includes("UNAVAILABLE") ||
-        /high demand|temporarily unavailable/i.test(errStr);
+        let retryAfterSec: number | undefined;
+        const match =
+          errStr.match(/retry in ([0-9.]+)s/i) ||
+          errStr.match(/"retryDelay":\s*"([0-9.]+)s"/i);
+        if (match && match[1]) {
+          const parsed = parseFloat(match[1]);
+          if (!isNaN(parsed) && parsed > 0) {
+            retryAfterSec = Math.ceil(parsed);
+          }
+        }
 
-      // Only auto-retry short bursts (<= 8s) once or twice; longer cooldowns should return fast to the user.
-      if ((isRateLimit || isTransientDemand) && attempt < maxRetries - 1 && (!retryAfterSec || retryAfterSec <= 8)) {
-        const delayMs = retryAfterSec ? retryAfterSec * 1000 + 500 : 1500 * Math.pow(2, attempt);
-        console.warn(
-          `[invokeGemini] ${isRateLimit ? "Rate limit (429)" : "Transient provider load (503)"}, pausing ${delayMs}ms before retry ${attempt + 1}/${maxRetries - 1}...`
-        );
-        await sleep(delayMs, params.signal);
-        continue;
-      }
+        const isTransientDemand =
+          err?.status === "UNAVAILABLE" ||
+          err?.status === 503 ||
+          err?.code === 503 ||
+          errStr.includes("503") ||
+          errStr.includes("UNAVAILABLE") ||
+          errStr.startsWith("AI_EMPTY_RESPONSE:") ||
+          /high demand|temporarily unavailable/i.test(errStr);
 
-      if (isRateLimit) {
-        const waitHint = retryAfterSec
-          ? ` Please wait ~${retryAfterSec} seconds and try again.`
-          : " Please wait ~20 seconds and try again.";
+        const maxJitterWait = hasFallbackModel ? 3 : 8;
+        if (
+          !isTimeout &&
+          !isModelMissing &&
+          (isRateLimit || isTransientDemand) &&
+          attempt < maxAttemptsForModel - 1 &&
+          (!retryAfterSec || retryAfterSec <= maxJitterWait)
+        ) {
+          const delayMs = retryAfterSec ? retryAfterSec * 1000 + 400 : 1200 * Math.pow(2, attempt);
+          console.warn(
+            `[invokeGemini:${model}] ${isRateLimit ? "Rate limit (429)" : "Transient provider load"}, pausing ${delayMs}ms before retry ${attempt + 1}/${maxAttemptsForModel - 1}...`
+          );
+          await sleep(delayMs, params.signal);
+          continue;
+        }
+
+        const canSwitchModel =
+          hasFallbackModel && (isRateLimit || isTransientDemand || isTimeout || isModelMissing);
+        if (canSwitchModel) {
+          const reasonCode = isRateLimit ? "rate_limit_429" : isTimeout ? "timeout" : isModelMissing ? "model_not_found_404" : "transient_unavailable";
+          fallbackReason = `Primary model ${model} failed (${reasonCode}); fell back to ${modelCandidates[modelIdx + 1]}.`;
+          console.warn(
+            `[invokeGemini] Falling back from ${model} to ${modelCandidates[modelIdx + 1]} (${reasonCode}).`
+          );
+          lastError = err;
+          break;
+        }
+
+        if (isTimeout) {
+          throw errStr.startsWith("AI_REQUEST_TIMEOUT:")
+            ? (err instanceof Error ? err : new Error(errStr))
+            : new Error(
+                `AI_REQUEST_TIMEOUT: The AI service did not respond within ${Math.max(1, Math.round(attemptTimeoutMs / 1000))} seconds. Retry this summary.`
+              );
+        }
+        if (isRateLimit) {
+          const waitHint = retryAfterSec
+            ? ` Please wait ~${retryAfterSec} seconds and try again.`
+            : " Please wait ~20 seconds and try again.";
+          throw new Error(
+            `GEMINI_RATE_LIMIT: HTTP 429. Provider capacity was reached.${waitHint}`
+          );
+        }
+
+        const statusByName: Record<string, number> = {
+          UNAVAILABLE: 503,
+          INVALID_ARGUMENT: 400,
+          NOT_FOUND: 404,
+          PERMISSION_DENIED: 403,
+          UNAUTHENTICATED: 401,
+        };
+        const status =
+          typeof err?.status === "number"
+            ? err.status
+            : typeof err?.code === "number"
+              ? err.code
+              : statusByName[err?.status];
         throw new Error(
-          `GEMINI_RATE_LIMIT: HTTP 429. Provider capacity was reached.${waitHint}`
+          `GEMINI_REQUEST_FAILED: ${status ? `HTTP ${status}` : "Provider rejected the request"}`
         );
       }
-
-      const statusByName: Record<string, number> = { UNAVAILABLE: 503, INVALID_ARGUMENT: 400, NOT_FOUND: 404, PERMISSION_DENIED: 403, UNAUTHENTICATED: 401 };
-      const status = typeof err?.status === "number" ? err.status
-        : typeof err?.code === "number" ? err.code : statusByName[err?.status];
-      throw new Error(`GEMINI_REQUEST_FAILED: ${status ? `HTTP ${status}` : "Provider rejected the request"}`);
     }
   }
 
-  const text = response?.text ?? "";
-  return {
-    id: `gemini-${Date.now()}`,
-    created: Math.floor(Date.now() / 1000),
-    model,
-    choices: [
-      {
-        index: 0,
-        message: { role: "assistant", content: text },
-        finish_reason: response?.candidates?.[0]?.finishReason?.toLowerCase() ?? null,
-      },
-    ],
-  };
+  throw lastError instanceof Error
+    ? lastError
+    : new Error("GEMINI_RATE_LIMIT: HTTP 429. The AI service could not complete this request.");
 }
 
 async function invokeOpenRouter(params: InvokeParams): Promise<InvokeResult> {
   const format = normalizeResponseFormat(params);
   const response = await fetchWithBackoff("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${ENV.openrouterApiKey}` },
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${ENV.openrouterApiKey}`,
+    },
     body: JSON.stringify({
       model: ENV.openrouterModel,
       messages: params.messages.map(normalizeMessage),
       max_tokens: params.max_tokens ?? params.maxTokens ?? 4096,
       ...(format ? { response_format: format } : {}),
       ...(params.tools?.length ? { tools: params.tools } : {}),
-      ...(params.toolChoice || params.tool_choice ? { tool_choice: normalizeToolChoice(params.toolChoice ?? params.tool_choice, params.tools) } : {}),
+      ...(params.toolChoice || params.tool_choice
+        ? { tool_choice: normalizeToolChoice(params.toolChoice ?? params.tool_choice, params.tools) }
+        : {}),
     }),
     signal: params.signal,
     timeoutMs: params.timeoutMs,
   });
-  if (!response.ok) throw new Error(`OPENROUTER_REQUEST_FAILED: HTTP ${response.status}`);
-  return await response.json() as InvokeResult;
+  if (!response.ok) {
+    throw new Error(`OPENROUTER_REQUEST_FAILED: HTTP ${response.status}`);
+  }
+  const openRouterStartMs = Date.now();
+  const parsed = (await response.json()) as InvokeResult;
+  return {
+    ...parsed,
+    provider: "openrouter",
+    primaryModelAttempted: ENV.openrouterModel,
+    fallbackUsed: false,
+    durationMs: Date.now() - openRouterStartMs,
+  };
 }
 
 function assertComplete(result: InvokeResult, provider: string) {
   const choice = result.choices?.[0];
   const finish = choice?.finish_reason?.toLowerCase();
-  if (finish && !["stop", "end_turn", "stop_sequence", "completed", "tool_calls"].includes(finish))
+  if (finish && !["stop", "end_turn", "stop_sequence", "completed", "tool_calls"].includes(finish)) {
     throw new Error(`${provider.toUpperCase()}_INCOMPLETE: finish_reason=${finish}`);
-  if (!responseContentToText(choice?.message?.content).trim() && !choice?.message?.tool_calls?.length)
+  }
+  if (!responseContentToText(choice?.message?.content).trim() && !choice?.message?.tool_calls?.length) {
     throw new Error(`${provider.toUpperCase()}_EMPTY: Provider returned no reading.`);
+  }
 }
 
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
-  const chain = [
+  const chain: Array<{
+    name: FreeProviderId;
+    key: string;
+    invoke: (p: InvokeParams) => Promise<InvokeResult>;
+  }> = [
     { name: "gemini", key: ENV.geminiApiKey, invoke: invokeGemini },
     { name: "groq", key: ENV.groqApiKey, invoke: invokeGroq },
     { name: "openrouter", key: ENV.openrouterApiKey, invoke: invokeOpenRouter },
@@ -774,107 +832,58 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   const start = params.provider ? chain.findIndex(p => p.name === params.provider) : 0;
   const candidates = chain.slice(Math.max(0, start)).filter(provider => provider.key);
   const failures: string[] = [];
+  const overallStartMs = Date.now();
   for (const provider of candidates) {
-    if (params.signal?.aborted) throw params.signal.reason ?? new Error("LLM request aborted.");
-    const deadline = AbortSignal.timeout(params.timeoutMs ?? 60_000);
+    if (params.signal?.aborted) {
+      throw params.signal.reason ?? new Error("LLM request aborted.");
+    }
+    const deadline = AbortSignal.timeout(params.timeoutMs ?? LLM_REQUEST_TIMEOUT_MS);
     const signal = params.signal ? AbortSignal.any([params.signal, deadline]) : deadline;
     try {
-      const result = await provider.invoke({ ...params, model: undefined, signal });
+      const result = await provider.invoke({
+        ...params,
+        model: provider.name === "gemini" ? params.model : undefined,
+        signal,
+      });
       assertComplete(result, provider.name);
-      return result;
+      const providerFallbackUsed = failures.length > 0;
+      return {
+        ...result,
+        provider: result.provider ?? provider.name,
+        fallbackUsed: Boolean(result.fallbackUsed || providerFallbackUsed),
+        ...(providerFallbackUsed
+          ? {
+              fallbackReason: [
+                `Upstream provider failures: ${failures.join("; ")}`,
+                result.fallbackReason,
+              ]
+                .filter(Boolean)
+                .join(" | "),
+            }
+          : {}),
+        durationMs: result.durationMs ?? Date.now() - overallStartMs,
+      };
     } catch (error) {
       if (params.signal?.aborted) throw params.signal.reason ?? error;
       if (error instanceof Error && error.message.includes("UNSUPPORTED_CONTENT")) throw error;
       // Never return SDK bodies, request headers, or chart prompts to the UI.
       const message = error instanceof Error ? error.message : "";
       const code = message.match(/\b[A-Z][A-Z_]+:/)?.[0] ?? "REQUEST_FAILED:";
-      const status = message.match(/\bHTTP \d{3}\b/)?.[0] ?? (deadline.aborted ? "timeout" : "request failed");
+      const status =
+        message.match(/\bHTTP \d{3}\b/)?.[0] ??
+        (deadline.aborted || /AI_REQUEST_TIMEOUT|timeout|timed out/i.test(message)
+          ? `timeout (${Math.round((params.timeoutMs ?? LLM_REQUEST_TIMEOUT_MS) / 1000)}s)`
+          : "request failed");
       failures.push(`${provider.name} ${code} ${status}`);
+      console.warn("[invokeLLM] Free provider failed:", provider.name, `${code} ${status}`);
     }
   }
-  if (candidates.length) throw new Error(`AI_PROVIDERS_FAILED: ${failures.join("; ")}`);
-  throw new Error("AI_FREE_PROVIDER_UNCONFIGURED: Configure GEMINI_API_KEY, GROQ_API_KEY, or OPENROUTER_API_KEY.");
-}
-
-async function invokeForge(params: InvokeParams): Promise<InvokeResult> {
-  const {
-    messages,
-    tools,
-    toolChoice,
-    tool_choice,
-    outputSchema,
-    output_schema,
-    responseFormat,
-    response_format,
-    model,
-    thinking,
-    reasoning,
-    maxTokens,
-    max_tokens,
-  } = params;
-
-  const payload: Record<string, unknown> = {
-    messages: messages.map(normalizeMessage),
-  };
-
-  if (model) {
-    payload.model = model;
+  if (candidates.length) {
+    throw new Error(`AI_PROVIDERS_FAILED: ${failures.join("; ")}`);
   }
-
-  if (tools && tools.length > 0) {
-    payload.tools = tools;
-  }
-
-  const normalizedToolChoice = normalizeToolChoice(
-    toolChoice || tool_choice,
-    tools
+  throw new Error(
+    "AI_FREE_PROVIDER_UNCONFIGURED: Configure GEMINI_API_KEY, GROQ_API_KEY, or OPENROUTER_API_KEY."
   );
-  if (normalizedToolChoice) {
-    payload.tool_choice = normalizedToolChoice;
-  }
-
-  const resolvedMaxTokens = max_tokens ?? maxTokens;
-  if (typeof resolvedMaxTokens === "number") {
-    payload.max_tokens = resolvedMaxTokens;
-  }
-
-  if (thinking) {
-    payload.thinking = thinking;
-  }
-  if (reasoning) {
-    payload.reasoning = reasoning;
-  }
-
-  const normalizedResponseFormat = normalizeResponseFormat({
-    responseFormat,
-    response_format,
-    outputSchema,
-    output_schema,
-  });
-
-  if (normalizedResponseFormat) {
-    payload.response_format = normalizedResponseFormat;
-  }
-
-  const response = await fetchWithBackoff(resolveApiUrl(), {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      authorization: `Bearer ${ENV.forgeApiKey}`,
-    },
-    body: JSON.stringify(payload),
-    signal: params.signal,
-    timeoutMs: params.timeoutMs,
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(
-      `LLM invoke failed: ${response.status} ${response.statusText} – ${errorText}`
-    );
-  }
-
-  return (await response.json()) as InvokeResult;
 }
 
 export type ModelInfo = {

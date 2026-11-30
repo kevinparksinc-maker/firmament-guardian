@@ -30,3 +30,4 @@ YES: "You don't settle easily for an answer that only explains the surface. When
 - Speak directly and fearlessly when the chart supports difficult symbolic meaning; keep the dignity and strengths just as specific. Do not substitute rhetorical intensity for evidence.
 - Speak to the person, not to an astrologer: plain language, no copied horoscope commercial prose. Technical calculations and all available method results remain fully accessible in Evidence.
 - Apply across all reading routes without changing calculations, schemas, Horary judgment, or complete reading lengths.
+

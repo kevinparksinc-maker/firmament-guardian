@@ -25,8 +25,8 @@ import {
 } from "../../shared/hybrid";
 import {
   calculateChartHermeticLots,
+  classifyChartFixedStars,
   FIXED_STAR_CANON_RECORDS,
-  majorLongitudeContact,
 } from "../astrologyKnowledge/canon/fixedStarsAndLots";
 import { getNakshatraCanonByLongitude } from "../astrologyKnowledge/canon/nakshatras27";
 import { getManzilCanonByLongitude } from "../astrologyKnowledge/canon/manazil28";
@@ -361,25 +361,47 @@ export async function buildUnifiedMasterChart(
     results: dignities,
   };
 
-  // Layer 5: Fixed Stars & Royal Watchers
+  // Layer 5: Fixed Stars & Royal Watchers (Active Planetary Aspects vs Passive House Placements)
+  const classifiedFixedStars = classifyChartFixedStars(chart);
+  const activeContactsByStar = new Map<string, typeof classifiedFixedStars.activeConfigurations>();
+  for (const contact of classifiedFixedStars.activeConfigurations) {
+    const existing = activeContactsByStar.get(contact.starName) ?? [];
+    existing.push(contact);
+    activeContactsByStar.set(contact.starName, existing);
+  }
+  const passiveByStar = new Map(
+    classifiedFixedStars.passivePlacements.map(p => [p.starName, p])
+  );
+
   const royalStarContacts = chart.frozenStars.map(fs => {
-    const activationOrbDegrees = FIXED_STAR_CANON_RECORDS.find(star => star.name === fs.name)?.isRoyalStar ? 5 : 2;
-    const contacts = frameworkPlacements.flatMap(placement => {
-      const contact = majorLongitudeContact(placement.longitude, fs.longitude, activationOrbDegrees);
-      return contact ? [{
-        body: placement.name,
-        aspect: contact.aspect,
-        orb: contact.orbDeg,
-        isConjunction: contact.aspect === "conjunction",
-      }] : [];
-    });
+    const canon = FIXED_STAR_CANON_RECORDS.find(star => star.name === fs.name);
+    const activationOrbDegrees = canon?.isRoyalStar ? 5 : 2;
+    const activeContacts = activeContactsByStar.get(fs.name) ?? [];
+    const passive = passiveByStar.get(fs.name);
+    const classification: "active" | "passive" = activeContacts.length > 0 ? "active" : "passive";
+    const contacts = activeContacts.map(c => ({
+      body: c.body,
+      bodySign: c.bodySign,
+      bodyHouse: c.bodyHouse,
+      aspect: c.aspect,
+      aspectNature: c.aspectNature,
+      orb: c.orbDeg,
+      isConjunction: c.aspect === "conjunction",
+    }));
     return {
       name: fs.name,
+      isRoyalStar: Boolean(canon?.isRoyalStar),
+      classification,
+      house: fs.house,
       fixedLongitude: fs.longitude,
       display: fs.display,
       contacts,
       activationOrbDegrees,
-      reading: `Permanent stellar anchor. Historical interpretation follows the star-specific Canon.`,
+      reading:
+        classification === "active"
+          ? `Active Fixed-Star Configuration (${contacts.map(c => `${c.body} ${c.aspect} ${fs.name} ${c.orb.toFixed(2)}°`).join("; ")}). Included in synthesized reading.`
+          : passive?.exclusionReason ??
+            `Passive Fixed-Star Placement in House ${fs.house}: no qualifying major aspect to a natal planet; displayed in fixed-star details only and excluded from synthesized reading.`,
     };
   });
 
@@ -387,12 +409,17 @@ export async function buildUnifiedMasterChart(
     id: "fixed-stars-royal-watchers",
     tradition: "babylonian",
     technique: "fixed-stars-and-royal-watchers",
-    name: "Polaris-Centered Firmament & Royal Watchers",
-    status: "computed-with-result",
+    name: "Polaris-Centered Firmament & Canonical Fixed Stars",
+    status:
+      classifiedFixedStars.activeConfigurations.length > 0
+        ? "computed-with-result"
+        : "computed-no-result",
     frame: "god",
     prerequisites: ["firmament-fixed-frame"],
     calculationVersion: engineVersion,
-    evidenceIds: royalStarContacts.map(s => `star-${s.name.toLowerCase()}`),
+    evidenceIds: classifiedFixedStars.activeConfigurations.length > 0
+      ? classifiedFixedStars.activeConfigurations.map(c => c.evidenceId)
+      : ["fixed-stars-passive-only"],
     sourceIds: ["ptolemy-fixed-stars", "babylonian-mul-apin"],
     results: royalStarContacts,
   };
@@ -826,6 +853,7 @@ export async function buildUnifiedMasterChart(
       midheaven: null,
       houses: Array.from({ length: 12 }, (_, i) => i * 30),
       movingBodies: chart.movingBodies.map(body => ({ ...body, house: body.godHouse ?? Math.floor(normalizeLongitude(body.longitude) / 30) + 1 })),
+      minorBodies: chart.minorBodies?.map(body => ({ ...body, house: body.godHouse ?? Math.floor(normalizeLongitude(body.longitude) / 30) + 1 })),
       frozenStars: chart.frozenStars.map(body => ({ ...body, house: body.godHouse ?? Math.floor(normalizeLongitude(body.longitude) / 30) + 1 })),
       northNode: { ...chart.northNode, house: chart.northNode.godHouse ?? Math.floor(normalizeLongitude(chart.northNode.longitude) / 30) + 1 },
       southNode: { ...chart.southNode, house: chart.southNode.godHouse ?? Math.floor(normalizeLongitude(chart.southNode.longitude) / 30) + 1 },

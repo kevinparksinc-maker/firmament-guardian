@@ -1,6 +1,6 @@
 import type { ChartResult, ChartRow } from "../server/astronomy";
 import { FIXED_STARS, findBodyLongitude, ZODIAC_SIGNS, formatLongitude, normalizeLongitude } from "./hybrid";
-import { ENERGY_ASPECT_FLOW, ENERGY_MAX_ORB, energyIntensity } from "./energyScoring";
+import { ENERGY_ASPECT_FLOW, ENERGY_MAJOR_ASPECTS, ENERGY_MAX_ORB, energyIntensity } from "./energyScoring";
 
 const ROYAL_STARS = new Set(["Aldebaran", "Regulus", "Antares", "Fomalhaut"]);
 
@@ -10,9 +10,6 @@ const ASPECT_ANGLES = [
   { angle: 90, aspect: "square" as const, isMajor: true },
   { angle: 120, aspect: "trine" as const, isMajor: true },
   { angle: 180, aspect: "opposition" as const, isMajor: true },
-  { angle: 30, aspect: "semisextile" as const, isMajor: false },
-  { angle: 45, aspect: "semisquare" as const, isMajor: false },
-  { angle: 150, aspect: "quincunx" as const, isMajor: false },
 ] as const;
 
 export type StarRealLifeProfile = {
@@ -296,11 +293,18 @@ export interface NatalFixedStarPosition {
   houseArena: string;
   isRoyal: boolean;
   isKeyMarker: boolean;
+  activationStatus: "active" | "passive";
   archetype: string;
   nature: string;
   everydayMeaning: string;
   watchOutFor: string;
   natalConjunctions: Array<{ bodyName: string; bodyDisplay: string; orbDeg: number }>;
+  activeMajorAspects: Array<{
+    bodyName: string;
+    bodyDisplay: string;
+    aspect: "conjunction" | "sextile" | "square" | "trine" | "opposition";
+    orbDeg: number;
+  }>;
   personalHouseReading: string;
   sabotageOrShadowRisk: string;
 }
@@ -439,7 +443,7 @@ export interface ArabicLotEnergyEntry {
 }
 
 export interface EnergyStarsAndLotsResult {
-  sect: "day" | "night" | "unknown";
+  sect: "day" | "night";
   lotsAvailable: boolean;
   lotsUnavailableReason?: string;
   liveSkyStars: FixedStarEnergyActivation[];
@@ -546,22 +550,27 @@ function buildPersonalStarReading(
   sign: string,
   house: number,
   houseArena: string,
-  conjunctions: Array<{ bodyName: string; bodyDisplay: string; orbDeg: number }>
+  activeMajorAspects: Array<{
+    bodyName: string;
+    bodyDisplay: string;
+    aspect: "conjunction" | "sextile" | "square" | "trine" | "opposition";
+    orbDeg: number;
+  }>
 ): { personalHouseReading: string; sabotageOrShadowRisk: string } {
   const signFlavor = SIGN_STYLE_SNIPPET[sign] ?? "distinct and consistent";
-  const conjunctionNote = conjunctions.length
-    ? ` Directly amplified by Natal ${conjunctions.map((c) => `${c.bodyName} (${c.orbDeg.toFixed(1)}°)`).join(", ")}.`
-    : " Works directly through this house and sign even without a planet aspect.";
+  const aspectNote = activeMajorAspects.length
+    ? ` Active Fixed-Star Configuration — activated by Natal ${activeMajorAspects.map((c) => `${c.bodyName} (${c.aspect}, ${c.orbDeg.toFixed(2)}° orb)`).join(", ")} and included in synthesized readings.`
+    : " Passive Fixed-Star Placement — no qualifying major planetary aspect; displayed in chart details only and excluded from automatic synthesized readings.";
 
   if (starName === "Algol") {
     return {
-      personalHouseReading: `In your chart, Algol sits in ${sign} · House ${house} (${houseArena}). Regardless of whether a planet aspects it, this is where you have sharp radar for manipulation and handle high-pressure truths head-on—delivered in a style that is ${signFlavor}.${conjunctionNote}`,
+      personalHouseReading: `In your chart, Algol sits in ${sign} · House ${house} (${houseArena}). Its baseline symbolic terrain involves sharp radar for manipulation and handling high-pressure truths head-on—delivered in a style that is ${signFlavor}.${aspectNote}`,
       sabotageOrShadowRisk: `Inside ${houseArena} (House ${house}), watch for self-sabotage through reactive pride, suspicion, or burning a bridge all at once when you feel cornered. Slowing your response by one beat keeps control in your hands.`,
     };
   }
 
   return {
-    personalHouseReading: `In your chart, ${starName} lands in ${sign} · House ${house} (${houseArena}). Without needing an active aspect, it brings ${profile.everydayMeaning.charAt(0).toLowerCase()}${profile.everydayMeaning.slice(1)} Colored by a ${signFlavor} approach.${conjunctionNote}`,
+    personalHouseReading: `In your chart, ${starName} lands in ${sign} · House ${house} (${houseArena}). Its baseline symbolic theme is ${profile.everydayMeaning.charAt(0).toLowerCase()}${profile.everydayMeaning.slice(1)} Colored by a ${signFlavor} approach.${aspectNote}`,
     sabotageOrShadowRisk: `Around ${houseArena} (House ${house}), avoid: ${profile.watchOutFor}`,
   };
 }
@@ -585,7 +594,7 @@ export function calculateEnergyStarsAndLots(
 ): EnergyStarsAndLotsResult {
   if (!chart) {
     return {
-      sect: "unknown",
+      sect: "day",
       lotsAvailable: false,
       lotsUnavailableReason: "Calculate a chart to view Fixed Stars and Arabic Lots.",
       liveSkyStars: [],
@@ -598,19 +607,17 @@ export function calculateEnergyStarsAndLots(
   }
 
   const sun = chart.movingBodies?.find(b => b.name === "Sun");
-  const sunHouse = sun?.agentHouse ?? (chart.worldview === "agent" ? sun?.house : undefined);
-  const sect = !sunHouse ? "unknown" : sunHouse >= 7 && sunHouse <= 12 ? "day" : "night";
+  const sunHouse = sun?.agentHouse ?? sun?.house ?? 10;
+  const sect: "day" | "night" = sunHouse >= 7 && sunHouse <= 12 ? "day" : "night";
 
   // Build map of active transit-to-natal contacts to spotlight natal stars triggered today
   const natalTriggerMap = new Map<string, string>();
-  const triggerOrbs = new Map<string, number>();
   for (const t of chart.transits ?? []) {
     const allContacts = [...(t.natalContacts ?? []), ...(t.minorNatalContacts ?? [])]
-      .filter(c => c.orb <= ENERGY_MAX_ORB)
+      .filter(c => ENERGY_MAJOR_ASPECTS.has(c.aspect) && c.orb <= ENERGY_MAX_ORB)
       .sort((a, b) => a.orb - b.orb);
     for (const c of allContacts) {
-      if (c.orb < (triggerOrbs.get(c.natalName) ?? Infinity)) {
-        triggerOrbs.set(c.natalName, c.orb);
+      if (!natalTriggerMap.has(c.natalName)) {
         natalTriggerMap.set(c.natalName, `Transit ${t.name} ${c.aspect} (${c.orb.toFixed(1)}° orb)`);
       }
     }
@@ -749,13 +756,35 @@ export function calculateEnergyStarsAndLots(
       .filter((c) => c.orbDeg <= maxOrb)
       .sort((a, b) => a.orbDeg - b.orbDeg);
 
+    // Active Fixed-Star Configuration requires a qualifying major aspect to a natal planet (movingBodies)
+    const activeMajorAspects: NatalFixedStarPosition["activeMajorAspects"] = [];
+    for (const body of chart.movingBodies ?? []) {
+      if (!Number.isFinite(body.longitude)) continue;
+      const dist = angularDistanceDeg(normalizeLongitude(body.longitude), starLon);
+      for (const def of ASPECT_ANGLES) {
+        const orb = Number(Math.abs(dist - def.angle).toFixed(2));
+        if (orb <= maxOrb) {
+          activeMajorAspects.push({
+            bodyName: body.name,
+            bodyDisplay: body.display,
+            aspect: def.aspect,
+            orbDeg: orb,
+          });
+          break;
+        }
+      }
+    }
+    activeMajorAspects.sort((a, b) => a.orbDeg - b.orbDeg);
+    const activationStatus: "active" | "passive" =
+      activeMajorAspects.length > 0 ? "active" : "passive";
+
     const { personalHouseReading, sabotageOrShadowRisk } = buildPersonalStarReading(
       starName,
       profile,
       sign,
       house,
       houseArena,
-      natalConjunctions
+      activeMajorAspects
     );
 
     return {
@@ -767,19 +796,21 @@ export function calculateEnergyStarsAndLots(
       house,
       houseArena,
       isRoyal,
-      isKeyMarker: isRoyal || KEY_MARKER_STARS.has(starName) || natalConjunctions.length > 0,
+      isKeyMarker: isRoyal || KEY_MARKER_STARS.has(starName) || activeMajorAspects.length > 0,
+      activationStatus,
       archetype: profile.archetype,
       nature: profile.nature,
       everydayMeaning: profile.everydayMeaning,
       watchOutFor: profile.watchOutFor,
       natalConjunctions,
+      activeMajorAspects,
       personalHouseReading,
       sabotageOrShadowRisk,
     };
   });
 
   // 3. Hermetic / Arabic Lots & Live Transits Hitting Lots Today
-  if (sect === "unknown" || ascLon == null || !sun || !chart.movingBodies?.find(b => b.name === "Moon")) {
+  if (ascLon == null || !sun || !chart.movingBodies?.find(b => b.name === "Moon")) {
     return {
       sect,
       lotsAvailable: false,

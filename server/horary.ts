@@ -7,6 +7,9 @@ import { normalizeLongitude, signAtLongitude as signOf } from "../shared/hybrid"
 import { HORARY_TOPICS } from "../shared/horary";
 import { calculateLookahead } from "./horaryLookahead";
 import { calculateTraditionalHorary } from "./horaryTraditional";
+import { HORARY_SYSTEM as HORARY_SPECIALIZED_SYSTEM } from "./horary-instructions";
+import { FIRMAMENT_CARE_DELIVERY_STANDARD, FIRMAMENT_MASTER_INTERPRETATION_PROMPT } from "./firmament-master";
+import { FIRMAMENT_VISIBLE_INTERPRETATION_FORMAT } from "./firmament-output";
 import { retrieveChartCanonDossier } from "./astrologyKnowledge/canon/retriever";
 import { getPlanetInHouseKnowledge } from "./astrologyKnowledge/canon/planetInHouseInterpretations";
 import { synthesizeHoraryWithGroq } from "./services/groqHoraryService";
@@ -31,6 +34,7 @@ const ASPECT_TARGETS: Array<[number, HoraryAspect["aspect"]]> = [
   [0, "conjunction"], [60, "sextile"], [90, "square"], [120, "trine"], [180, "opposition"],
 ];
 const ASPECT_ORB_DEGREES = 5;
+
 function ordinal(value: number) {
   const remainder = value % 100;
   const suffix = remainder >= 11 && remainder <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[value % 10] ?? "th";
@@ -397,31 +401,40 @@ export async function calculateHoraryChart(input: HoraryInput): Promise<HoraryCh
   };
 }
 
-const HORARY_FULL_SYNTHESIS_STYLE = `FULL SYNTHESIS — MASTER HUMAN & CHRONOLOGICAL READING
+export const HORARY_FULL_SYNTHESIS_STYLE = `FULL SYNTHESIS — MASTER HUMAN & CHRONOLOGICAL READING
 Write the reading in clear, grounded, direct 2026 English—as a perceptive life-story reading rather than a therapist's report or a textbook list.
 - Never repeat the same placement explanation or stock phrasing across sections.
 - Explain combined configurations (aspect circuits, guest–host tensions, house-rulership chains, Nakshatra/Manzil modifiers, Hermetic Lots, Fixed Stars, and God-to-Agent integration) cleanly without quoting raw telemetry (orb decimals in body text, virupas scores, module names, configured flows, or UTC timestamps).
 - Ban poetic clichés ("cosmic", "sacred", "sacred mirror", "tapestry", "bastion", "alchemist", "underworld", "symphony"), ban shrink jargon ("protective strategies", "emotional regulation", "attachment wounds", "somatic gut-instincts"), and ban formulaic hedging ("At its best...", "Under stress, watch the trap...", "This could suggest...").
 - Let difficult truths—including the person's own part in conflict or repeated mistakes—stand honestly alongside real strengths, always showing why the chart leads there, and never invent personal events or medical diagnoses.`;
 
-const HORARY_SYSTEM = `${HORARY_FULL_SYNTHESIS_STYLE}
+export const HORARY_SYSTEM = `${HORARY_FULL_SYNTHESIS_STYLE}
 
 ${READING_BEHAVIOR_DIRECTIVE}
 
-HORARY OVERRIDE: Preserve the traditional judgment and exactly four required Horary sections. The specificity filter improves spoken insight, not the computed verdict; never fabricate evidence or personal language.
+HORARY OVERRIDE: Preserve the traditional judgment and required Horary sections. The specificity filter improves spoken insight, not the computed verdict; never fabricate evidence or personal language.
 
-THE ABSOLUTE — MASTER HORARY INTERPRETER
-CALCULATE DEEPLY. JUDGE HIERARCHICALLY. INTERPRET HUMANLY.
-Read all supplied method statuses and the decisive traditional testimonies, including the Moon, significators, receptions, application/separation, prohibitions, perfection and timing. Weave the God View, question-moment Agent View, and natal foundation when genuinely supplied. A missing natal chart is not permission to invent one.
+---
 
-First establish WHAT IS THE ANSWER? Honor the calculated verdict and competing evidence. Explain why supportive and difficult indications combine into that judgment. Do not force yes/no on explanatory or location questions. Treat a partner, child, or loved one as a person rather than merely a significator; never invent motives, personal facts, or an event.
+${FIRMAMENT_MASTER_INTERPRETATION_PROMPT}
 
-THE READER MUST RECEIVE EXACTLY FOUR COMPLETE SECTIONS:
-## The Answer
-## What Is Happening
-## What Happens Next
-## What This Means for You
-Respond in natural second-person prose with specific, situation-relevant guidance and a supported timing window when calculable. Keep the technical names, positions, and method ledger behind the expandable Evidence panel; the visible reading is the finished synthesis. No additional preamble or competing headings. Do not expose hidden chain-of-thought, claim missing evidence, or promise certainty.`;
+---
+
+${FIRMAMENT_CARE_DELIVERY_STANDARD}
+
+---
+
+HORARY VISIBLE ANSWER CONTRACT — REQUIRED
+${FIRMAMENT_VISIBLE_INTERPRETATION_FORMAT}
+
+---
+
+HORARY READING PRESENTATION — FLEXIBLE
+The three-wheel framework guides examination, not the conclusion or format. Select the order, emphasis, and level of detail that best answer the actual question. No exact headings or mandatory emotional preamble. Give clear evidence for conclusions, including challenging and contradictory testimony.
+
+---
+
+${HORARY_SPECIALIZED_SYSTEM}`;
 
 function synthesizeHoraryChart(chart: HoraryChart) {
   return synthesizeChartForReading(
@@ -443,46 +456,14 @@ export async function openHoraryQuestion(input: HoraryInput) {
       : await analyzeHoraryQuestionWithAI(input.question));
 
   const chart = await calculateHoraryChart({ ...input, questionAnalysis });
-  let failureStage: "master_synthesis" | "ai_interpretation" = "master_synthesis";
   try {
     const { synthesis } = await synthesizeHoraryChart(chart);
     chart.unifiedSynthesisSnapshotId = synthesis.snapshotId;
-    failureStage = "ai_interpretation";
     const reading = await synthesizeHoraryWithGroq(chart, HORARY_SYSTEM, synthesis);
     return { chart, reading, synthesisStatus: "ai_completed" as const };
   } catch (error) {
-    // Never leak prompts, chart data or provider bodies into logs/client errors.
-    // Preserve a stable diagnostic label so production failures can be traced.
-    const message = error instanceof Error ? error.message : "";
-    // The first colon-delimited field is the stable adapter error code.
-    // Avoid regular-expression escapes that could suppress known diagnostics.
-    const rawCode = message.slice(0, message.indexOf(":"));
-    const recognizedCodes = new Set([
-      "AI_PROVIDERS_FAILED", "AI_REQUEST_TIMEOUT", "AI_FREE_PROVIDER_UNCONFIGURED",
-      "HORARY_READING_INCOMPLETE", "HORARY_READING_EMPTY",
-      "GROQ_INCOMPLETE_READING", "GROQ_EMPTY_READING", "GROQ_REQUEST_FAILED",
-      "MASTER_INPUT_MISSING", "MASTER_CHART_MISSING",
-    ]);
-    const providerStatus = message.includes("HTTP ")
-      ? Number(message.split("HTTP ")[1]?.slice(0, 3)) : NaN;
-    const safeProviderStatuses = new Set([400, 401, 403, 404, 408, 409, 413, 429, 500, 502, 503, 504, 529]);
-    const errorCode = rawCode === "AI_PROVIDERS_FAILED" && safeProviderStatuses.has(providerStatus)
-      ? `AI_PROVIDER_HTTP_${providerStatus}`
-      : rawCode === "AI_PROVIDERS_FAILED" && message.includes("timeout")
-        ? "AI_PROVIDER_TIMEOUT"
-        : recognizedCodes.has(rawCode)
-          ? rawCode
-          : message.startsWith("Master Chart mismatch") || message.startsWith("Master Chart equal-house") || message.startsWith("Master Chart Ascendant")
-            ? "HORARY_MASTER_CHART_MISMATCH"
-            : failureStage === "master_synthesis"
-              ? "HORARY_MASTER_SYNTHESIS_FAILED" : "HORARY_AI_INTERPRETATION_FAILED";
-    console.warn("[Horary] Interpretation unavailable:", failureStage, errorCode);
-    return {
-      chart,
-      reading: null,
-      synthesisStatus: "ai_unavailable" as const,
-      synthesisErrorCode: errorCode,
-    };
+    console.warn("[Horary] Interpretation unavailable:", error instanceof Error ? error.name : "unknown");
+    return { chart, reading: null, synthesisStatus: "ai_unavailable" as const };
   }
 }
 
@@ -497,7 +478,7 @@ export async function horaryFollowUp(
     : "";
   const { synthesis } = await synthesizeHoraryChart(chart);
   const response = await runInterpretation("HORARY_FOLLOW_UP", synthesis, {
-    timeoutMs: 30_000,
+    timeoutMs: 45_000,
     maxTokens: 1800,
     messages: [
       { role: "system", content: `${HORARY_SYSTEM}\n\nThis is a follow-up in an existing horary conversation. Keep the original chart and question fixed. ${framingNote} Answer the specific follow-up in clear everyday language—keeping technical astrology terminology in the evidence ledger rather than lecturing on planets or houses—and do not recast the chart or silently change the original topic.` },

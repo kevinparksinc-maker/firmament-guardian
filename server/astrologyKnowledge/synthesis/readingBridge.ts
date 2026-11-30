@@ -118,8 +118,20 @@ export async function synthesizeMasterSnapshot(
   mode: "natal" | "transit" | "combined",
   question: string
 ) {
-  const result = await synthesizeSnapshotEvidence(snapshot, mode, question);
-  return { ...result, context: formatSynthesisContext(result.synthesis) };
+  const { canonicalChart, synthesis } = await synthesizeSnapshotEvidence(
+    snapshot,
+    mode,
+    question
+  );
+  let cachedContext: string | undefined;
+  return {
+    snapshot,
+    synthesis,
+    get context() {
+      return (cachedContext ??= formatSynthesisContext(synthesis));
+    },
+    canonicalChart,
+  };
 }
 
 // Reuse concurrent/repeated reads of the exact same source chart and question.

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { AlertTriangle, Plus, Trash2, Copy, Check, Compass, ShieldAlert, MessageSquare, Activity, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,8 @@ import {
 } from "@/components/ui/dialog";
 import { trpc } from "@/lib/trpc";
 import { CosmicShareCard } from "./CosmicShareCard";
+import { readingProse } from "@shared/readingProse";
+import { formatReadingError } from "@/lib/utils";
 import type { ChartResult } from "../../../server/astronomy";
 import type {
   LovedOneRecord,
@@ -85,20 +87,29 @@ export function SocialLovedOnesMatrix({
   const checkInQuery = trpc.social.checkInStatus.useMutation();
   const [activeCheckInStatus, setActiveCheckInStatus] = useState<LovedOneCheckInStatus | null>(null);
   const [lovedOneChart, setLovedOneChart] = useState<ChartResult | null>(null);
+  const [checkInRetryCount, setCheckInRetryCount] = useState(0);
+  const consultVersionRef = useRef(0);
 
   const consultation = trpc.interpretation.host.useMutation();
   const [consultationResult, setConsultationResult] = useState<{ chart: ChartResult; text: string; error?: boolean }>();
   const consultLovedOne = async () => {
     if (!lovedOneChart || !selectedLovedOne) return;
+    const version = ++consultVersionRef.current;
+    const targetChart = lovedOneChart;
     setConsultationResult(undefined);
     try {
       const text = await consultation.mutateAsync({
-        chart: lovedOneChart, mode: "combined",
+        chart: targetChart,
+        mode: "combined",
         question: `The selected chart belongs to my ${selectedLovedOne.relationship}. What symbolic themes can help me support this person? Avoid claims about their private feelings.`,
       });
-      setConsultationResult({ chart: lovedOneChart, text });
+      if (version === consultVersionRef.current) {
+        setConsultationResult({ chart: targetChart, text: readingProse(text) });
+      }
     } catch (error) {
-      setConsultationResult({ chart: lovedOneChart, text: error instanceof Error ? error.message : "The reading could not be completed.", error: true });
+      if (version === consultVersionRef.current) {
+        setConsultationResult({ chart: targetChart, text: formatReadingError(error), error: true });
+      }
     }
   };
 
@@ -106,12 +117,35 @@ export function SocialLovedOnesMatrix({
   const intersectQuery = trpc.social.systemIntersect.useMutation();
   const [activeIntersect, setActiveIntersect] = useState<(SystemIntersectAnalysis & { interpretation: string }) | null>(null);
 
+  const runIntersect = (target: ChartResult) => {
+    if (!userChart) return;
+    const expectedId = selectedLovedOne?.id;
+    intersectQuery.mutate(
+      {
+        userChart,
+        targetChart: target,
+      },
+      {
+        onSuccess: intersectData => {
+          if (selectedLovedOne?.id === expectedId) {
+            setActiveIntersect({
+              ...intersectData,
+              interpretation: readingProse(intersectData.interpretation),
+            });
+          }
+        },
+      }
+    );
+  };
+
   // When selected loved one changes, calculate their check-in status
   useEffect(() => {
     let active = true;
+    consultVersionRef.current += 1;
     setLovedOneChart(null);
     setActiveCheckInStatus(null);
     setActiveIntersect(null);
+    setConsultationResult(undefined);
     if (selectedLovedOne) {
       checkInQuery.mutate(
         {
@@ -139,7 +173,12 @@ export function SocialLovedOnesMatrix({
                 },
                 {
                   onSuccess: intersectData => {
-                    if (active) setActiveIntersect(intersectData);
+                    if (active) {
+                      setActiveIntersect({
+                        ...intersectData,
+                        interpretation: readingProse(intersectData.interpretation),
+                      });
+                    }
                   },
                 }
               );
@@ -149,7 +188,7 @@ export function SocialLovedOnesMatrix({
       );
     }
     return () => { active = false; };
-  }, [selectedLovedOne, userChart]);
+  }, [selectedLovedOne, userChart, checkInRetryCount]);
 
   const handleCopyMessage = (text: string, id: string) => {
     navigator.clipboard.writeText(text);
@@ -226,7 +265,7 @@ export function SocialLovedOnesMatrix({
                 </div>
 
                 <div className="flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-cyan-400 animate-pulse" />
+                  <span className="h-2 w-2 rounded-full bg-cyan-400" />
                 </div>
               </div>
 
@@ -264,7 +303,7 @@ export function SocialLovedOnesMatrix({
                     <Badge
                       className={`text-xs capitalize font-semibold px-2.5 py-1 ${
                         activeCheckInStatus.pressureLevel === "high" || activeCheckInStatus.pressureLevel === "severe"
-                          ? "bg-rose-500/20 border-rose-400/40 text-rose-200 animate-pulse"
+                          ? "bg-rose-500/20 border-rose-400/40 text-rose-200"
                           : activeCheckInStatus.pressureLevel === "moderate"
                           ? "bg-amber-500/20 border-amber-400/40 text-amber-200"
                           : "bg-emerald-500/20 border-emerald-400/40 text-emerald-200"
@@ -363,11 +402,35 @@ export function SocialLovedOnesMatrix({
                       </Button>
                     )}
                     {consultationResult?.chart === lovedOneChart && (
-                      <p className="whitespace-pre-wrap text-sm" role={consultationResult.error ? "alert" : undefined}>{consultationResult.text}</p>
+                      <div className="space-y-2 rounded-xl border border-white/10 bg-black/30 p-3.5">
+                        <p className="whitespace-pre-wrap text-sm" role={consultationResult.error ? "alert" : undefined}>{consultationResult.text}</p>
+                        {consultationResult.error && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => void consultLovedOne()}
+                            className="border-rose-300/40 bg-rose-400/10 text-xs text-rose-100 hover:bg-rose-400/20"
+                          >
+                            Retry Reading
+                          </Button>
+                        )}
+                      </div>
                     )}
                   </>
                 ) : checkInQuery.error ? (
-                  <p role="alert" className="text-xs text-rose-300">{checkInQuery.error.message}</p>
+                  <div role="alert" className="space-y-2.5 rounded-xl border border-rose-300/30 bg-rose-950/20 p-4 text-xs text-rose-200">
+                    <p>{formatReadingError(checkInQuery.error)}</p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setCheckInRetryCount(c => c + 1)}
+                      className="border-rose-300/40 bg-rose-400/10 text-xs text-rose-100 hover:bg-rose-400/20"
+                    >
+                      Retry Check-In Scan
+                    </Button>
+                  </div>
                 ) : null}
               </CardContent>
             </Card>
@@ -463,9 +526,24 @@ export function SocialLovedOnesMatrix({
                         </div>
                       )}
                     </>
+                  ) : intersectQuery.error ? (
+                    <div role="alert" className="space-y-2.5 rounded-xl border border-rose-300/30 bg-rose-950/20 p-4 text-center text-xs text-rose-200">
+                      <p>{formatReadingError(intersectQuery.error)}</p>
+                      {lovedOneChart && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => runIntersect(lovedOneChart)}
+                          className="border-rose-300/40 bg-rose-400/10 text-xs text-rose-100 hover:bg-rose-400/20"
+                        >
+                          Retry Bond Matrix
+                        </Button>
+                      )}
+                    </div>
                   ) : (
                     <div className="p-4 text-center text-xs text-slate-400">
-                      {intersectQuery.error?.message || (userChart ? "Waiting for a calculated comparison." : "Calculate your own chart to compare these two charts.")}
+                      {userChart ? (intersectQuery.isPending ? "Cross-examining charts…" : "Waiting for a calculated comparison.") : "Calculate your own chart to compare these two charts."}
                     </div>
                   )}
                 </CardContent>

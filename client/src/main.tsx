@@ -13,25 +13,47 @@ import { chartQueryTransport } from "@shared/trpcTransport";
 const queryClient = new QueryClient();
 
 async function fetchApiResponse(input: RequestInfo | URL, init?: RequestInit) {
-  const maxAttempts = 3;
+  const maxAttempts = 10;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    const response = await globalThis.fetch(input, {
-      ...(init ?? {}),
-      credentials: "include",
-    });
+    if (init?.signal?.aborted) {
+      throw init.signal.reason ?? new Error("Request aborted");
+    }
+    let response: Response;
+    try {
+      response = await globalThis.fetch(input, {
+        ...(init ?? {}),
+        credentials: "include",
+      });
+    } catch (networkErr) {
+      if (init?.signal?.aborted || attempt >= maxAttempts - 1) {
+        throw networkErr;
+      }
+      await new Promise(r => setTimeout(r, 1500));
+      continue;
+    }
     const contentType = response.headers.get("content-type") ?? "";
     if (!contentType.includes("application/json")) {
       const preview = (await response.clone().text()).slice(0, 240).replace(/\s+/g, " ");
-      const isServerStarting = preview.includes("Starting Server") || preview.includes("Starting Server...") || preview.includes("vite:loading");
-      if (isServerStarting && attempt < maxAttempts - 1) {
-        await new Promise(r => setTimeout(r, 1200));
-        continue;
+      const isServerStarting =
+        preview.includes("Starting Server") ||
+        preview.includes("Starting Server...") ||
+        preview.includes("vite:loading");
+      if (isServerStarting) {
+        if (attempt < maxAttempts - 1) {
+          await new Promise(r => setTimeout(r, 1500));
+          continue;
+        }
+        throw new Error(
+          "Server is finishing startup or restarting. Please try again in a few seconds."
+        );
       }
-      throw new Error(`API request failed: HTTP ${response.status} ${response.statusText}. Non-JSON response (${contentType || "no content-type"}): ${preview}`);
+      throw new Error(
+        `API request failed: HTTP ${response.status} ${response.statusText}. Non-JSON response (${contentType || "no content-type"}).`
+      );
     }
     return response;
   }
-  throw new Error("API request failed: Server starting up, please try again.");
+  throw new Error("Server is finishing startup or restarting. Please try again in a few seconds.");
 }
 
 const redirectToLoginIfUnauthorized = (error: unknown) => {

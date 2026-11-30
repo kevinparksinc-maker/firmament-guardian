@@ -1,6 +1,5 @@
-import type { BehavioralDomain, ResponseStyle } from "./catalog";
-
 export type BehavioralConfidenceLevel = 1 | 2 | 3 | 4 | 5;
+
 export type BehavioralConfidenceLabel =
   | "Level 1 — Possible"
   | "Level 2 — Supported"
@@ -12,8 +11,6 @@ export type BehavioralState =
   | "baseline"
   | "activated"
   | "suppressed"
-  | "emerging"
-  | "integrated"
   | "crisis";
 
 export type EvidenceChannelHit = {
@@ -23,10 +20,10 @@ export type EvidenceChannelHit = {
     | "house"
     | "aspect"
     | "angularity"
-    | "repetition"
-    | "development"
     | "god-agent"
-    | "overlay";
+    | "overlay"
+    | "repetition"
+    | "development";
   detail: string;
 };
 
@@ -34,7 +31,7 @@ export type EvaluatedBehaviorPattern = {
   id: string;
   codeNumber: number;
   name: string;
-  domain: BehavioralDomain;
+  domain: string;
   domainLabel: string;
   confidenceLevel: BehavioralConfidenceLevel;
   confidenceLabel: BehavioralConfidenceLabel;
@@ -52,7 +49,7 @@ export type EvaluatedBehaviorPattern = {
   externalExpression: string;
   motivationPatterns: string[];
   triggerPatterns: string[];
-  responseStyle: ResponseStyle;
+  responseStyle: string;
   repeatingCycle: string;
   compensationPattern: string;
   developmentalTrajectory: {
@@ -80,13 +77,15 @@ export type EvaluatedPolarityAxis = {
 };
 
 export type EventConfidenceCode = "E1" | "E2" | "E3" | "E4" | "E5";
+
 export type EventTemporalState =
   | "State 1 — Latent (Natal Promise)"
   | "State 2 — Approaching"
   | "State 3 — Activating"
   | "State 4 — Manifesting"
   | "State 5 — Peak Convergence"
-  | "State 6 — Integrating"
+  | "State 6 — Resolving"
+  | "State 7 — Integrating"
   | "State 8 — Consolidating";
 
 export type EvaluatedLifeEventPattern = {
@@ -124,12 +123,12 @@ export type EvaluatedSequenceChain = {
 
 export type EvaluatedPlanetInteraction = {
   pair: string;
-  aspect: string;
+  aspect: "conjunction" | "sextile" | "square" | "trine" | "opposition";
   orb: number;
   coreTheme: string;
+  behavioralMechanism: string;
   constructive: string;
   shadow: string;
-  behavioralMechanism: string;
 };
 
 export type SelfKnowledgeDimensionItem = {
@@ -141,7 +140,7 @@ export type SelfKnowledgeDimensionItem = {
 
 export type SystemConvergenceFactor = {
   system: string;
-  category: "Foundation" | "Structure" | "Traditional Overlay" | "Frame & Synthesis";
+  category: string;
   status: "convergent" | "supporting" | "contextual";
   evidenceSummary: string;
 };

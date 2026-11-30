@@ -4,7 +4,6 @@ import { runInterpretation } from "./astrologyKnowledge/synthesis/interpretation
 import { MINI_SYNTHESIS_STYLE } from "./master-interpreter";
 import { scrubNonHoraryAstrologyJargon } from "./astrologyKnowledge/synthesis/narrative";
 import { synthesizeChartForReading } from "./astrologyKnowledge/synthesis/readingBridge";
-import { packCompactSynthesisForLLM } from "./astrologyKnowledge/synthesis/context";
 import type { VedicStrength } from "./astrologyKnowledge/vedic/strength";
 
 type VerifiedSynthesis = Awaited<ReturnType<typeof synthesizeChartForReading>>;
@@ -26,13 +25,6 @@ async function executeBuildChartMethodOutcomes(
   );
   const miniReadings: Record<string, string> = {};
   if (interpreted.length) {
-    const compactPayload = packCompactSynthesisForLLM(synthesis, {
-      maxJudgmentChars: 130,
-      maxVargaRows: 4,
-      maxTransitRows: 12,
-      maxHouseRows: 8,
-      maxOtherRows: 5,
-    });
     const response = await runInterpretation("METHOD_MINIS", synthesis, {
       max_tokens: 8192,
       timeoutMs: 120_000,
@@ -46,7 +38,7 @@ async function executeBuildChartMethodOutcomes(
         {
           role: "user",
           content: JSON.stringify({
-            ...compactPayload,
+            snapshotId: synthesis.snapshotId,
             requestedMethodIds: interpreted.map(m => m.methodId),
           }),
         },

@@ -15,6 +15,11 @@ const PLANET_GLYPHS: Record<string, string> = {
   Uranus: "♅",
   Neptune: "♆",
   Pluto: "♇",
+  Chiron: "⚷",
+  Ceres: "⚳",
+  Pallas: "⚴",
+  Juno: "⚵",
+  Vesta: "⚶",
   "North Node": "☊",
   "South Node": "☋",
   Ascendant: "AC",
@@ -78,6 +83,11 @@ const PLANET_DESCRIPTIONS: Record<string, string> = {
   Uranus: "Your capacity for innovation, sudden breakthroughs, and authentic freedom.",
   Neptune: "Your spiritual connection, poetic imagination, dreams, and subtle empathy.",
   Pluto: "Your psychological depths, resilience through crisis, and power of rebirth.",
+  Chiron: "The tender wound that awakens self-compassion, mentorship, and practical healing wisdom.",
+  Ceres: "How you nurture, receive care, tend daily sustenance, and honor cycles of renewal.",
+  Pallas: "Strategic intelligence, pattern recognition, creative problem-solving, and principled craft.",
+  Juno: "Mutual commitment, partnership fairness, loyalty, and the covenants you value most.",
+  Vesta: "Undivided devotion, sacred focus, inner sanctuary, and what keeps your flame steady.",
   "North Node": "Your evolutionary growth edge and the destiny you are growing into.",
   "South Node": "Your innate masteries from the past and comfort zones to balance.",
   Ascendant: "Your personal presence, rising outlook, and the lens through which you meet life.",
@@ -115,12 +125,12 @@ function getDignityBadge(planetName: string, sign: string): { label: string; col
 
 export function CompletePlacementsTable({ chart }: { chart: ChartResult }) {
   const isMobile = useIsMobile();
-  const [filter, setFilter] = useState<"all" | "personal" | "outer" | "angles">("all");
+  const [filter, setFilter] = useState<"all" | "personal" | "outer" | "minor" | "angles">("all");
   const [expandedPlanet, setExpandedPlanet] = useState<string | null>(null);
 
-  // Combine all moving bodies and cardinal points into one list
+  // Combine all moving bodies, minor bodies, and cardinal points into one list
   const allRows = useMemo<ChartRow[]>(() => {
-    const list: ChartRow[] = [...chart.movingBodies];
+    const list: ChartRow[] = [...chart.movingBodies, ...(chart.minorBodies ?? [])];
     if (chart.ascendant) list.push(chart.ascendant);
     if (chart.descendant) list.push(chart.descendant);
     if (chart.northNode) list.push(chart.northNode);
@@ -134,6 +144,9 @@ export function CompletePlacementsTable({ chart }: { chart: ChartResult }) {
     }
     if (filter === "outer") {
       return allRows.filter(r => ["Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"].includes(r.name));
+    }
+    if (filter === "minor") {
+      return allRows.filter(r => ["Chiron", "Ceres", "Pallas", "Juno", "Vesta"].includes(r.name));
     }
     if (filter === "angles") {
       return allRows.filter(r => ["Ascendant", "Descendant", "North Node", "South Node"].includes(r.name));
@@ -169,6 +182,7 @@ export function CompletePlacementsTable({ chart }: { chart: ChartResult }) {
             { id: "all", label: `All (${allRows.length})` },
             { id: "personal", label: "Personal Planets" },
             { id: "outer", label: "Outer & Social" },
+            { id: "minor", label: "Minor Bodies" },
             { id: "angles", label: "Angles & Nodes" },
           ].map(tab => (
             <button

@@ -6,7 +6,14 @@ vi.mock("./_core/llm", () => ({ invokeLLM: mocked.invokeLLM }));
 import { askHost } from "./host";
 import { followUp, generateChapter } from "./interpretation";
 import { calculateChart, type ChartResult } from "./astronomy";
-import { MASTER_INTERPRETER_PROMPT, FULL_SYNTHESIS_STYLE, DEEP_SYNTHESIS_METHOD, MINI_SYNTHESIS_STYLE, READING_BEHAVIOR_DIRECTIVE, buildAstrologyInterpreterSystem } from "./master-interpreter";
+import {
+  MASTER_INTERPRETER_PROMPT,
+  FULL_SYNTHESIS_STYLE,
+  DEEP_SYNTHESIS_METHOD,
+  MINI_SYNTHESIS_STYLE,
+  READING_BEHAVIOR_DIRECTIVE,
+  buildAstrologyInterpreterSystem,
+} from "./master-interpreter";
 
 let chart: ChartResult;
 beforeAll(async () => {
@@ -52,8 +59,13 @@ describe("Master Interpreter prompt coverage", () => {
     expect(READING_BEHAVIOR_DIRECTIVE).toContain("IF YES — KILL IT");
     expect(READING_BEHAVIOR_DIRECTIVE).toContain("DO NOT rewrite it");
     expect(READING_BEHAVIOR_DIRECTIVE).toContain("Could this describe almost anybody?");
+    expect(READING_BEHAVIOR_DIRECTIVE).toContain("AUTOMATIC KILL LIST");
+    expect(READING_BEHAVIOR_DIRECTIVE).toContain("CHART-ONLY BOUNDARY");
     expect(READING_BEHAVIOR_DIRECTIVE).toContain("VERBATIM");
     expect(MINI_SYNTHESIS_STYLE).toContain(READING_BEHAVIOR_DIRECTIVE);
+    expect(
+      buildAstrologyInterpreterSystem(MINI_SYNTHESIS_STYLE).split("IF YES — KILL IT").length - 1
+    ).toBe(1);
     expect(MASTER_INTERPRETER_PROMPT).toContain("Write the life the reader recognizes");
     expect(MASTER_INTERPRETER_PROMPT).toContain("Give natural gifts the same weight as difficult patterns");
     expect(MASTER_INTERPRETER_PROMPT).toContain("Use short, bold section titles specific to this reader and topic");

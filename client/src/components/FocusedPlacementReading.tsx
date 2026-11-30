@@ -43,6 +43,7 @@ export function FocusedPlacementReading({
     chart.transitDate,
     chart.worldview,
     chart.movingBodies.map(body => [body.name, body.longitude]),
+    (chart.minorBodies ?? []).map(body => [body.name, body.longitude]),
   ]);
   useEffect(() => {
     const current = ++version.current;

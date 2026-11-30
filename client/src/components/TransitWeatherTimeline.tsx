@@ -1,13 +1,69 @@
 import { readingCacheIdentity } from "@shared/readingIdentity";
-import { useEffect, useMemo, useState } from "react";
+import { readingProse } from "@shared/readingProse";
+import { formatReadingError } from "@/lib/utils";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import type { ChartResult } from "../../../server/astronomy";
-import { calculateEnergyRead } from "@/lib/energyScoring";
 import { Link } from "wouter";
 
 interface Props {
   chart: ChartResult | null;
   className?: string;
+}
+const TYPES: Record<string, { kind: "flow" | "friction"; factor: number }> = {
+  conjunction: { kind: "flow", factor: 1 },
+  semisextile: { kind: "flow", factor: 0.5 },
+  sextile: { kind: "flow", factor: 0.5 },
+  trine: { kind: "flow", factor: 1 },
+  semisquare: { kind: "friction", factor: 0.5 },
+  square: { kind: "friction", factor: 1 },
+  quincunx: { kind: "friction", factor: 0.5 },
+  opposition: { kind: "friction", factor: 1 },
+};
+const STARS: Record<string, number> = {
+  Sun: 5,
+  Moon: 5,
+  Mars: 5,
+  Jupiter: 5,
+  Saturn: 5,
+  Pluto: 5,
+  Mercury: 4,
+  Neptune: 4,
+  Venus: 3,
+  Uranus: 3,
+};
+type Contact = {
+  transit: string;
+  natal: string;
+  aspect: string;
+  orb: number;
+  kind: "flow" | "friction";
+  weight: number;
+};
+function contactsFor(chart: ChartResult): Contact[] {
+  const contacts: Contact[] = [];
+  for (const t of chart.transits) {
+    for (const c of [
+      ...(t.natalContacts || []),
+      ...(t.minorNatalContacts || []),
+    ]) {
+      const rule = TYPES[c.aspect];
+      if (!rule || c.orb > 5) continue;
+      contacts.push({
+        transit: t.name,
+        natal: c.natalName,
+        aspect: c.aspect,
+        orb: c.orb,
+        kind: rule.kind,
+        weight:
+          rule.factor *
+          Math.max(1, 5 - Math.floor(c.orb)) *
+          (STARS[t.name] ?? 3) *
+          (STARS[c.natalName] ?? 3),
+      });
+    }
+  }
+  return contacts.sort((a, b) => b.weight - a.weight);
 }
 export function TransitWeatherTimeline({ chart, className = "" }: Props) {
   const [selected, setSelected] = useState(0);
@@ -19,25 +75,28 @@ export function TransitWeatherTimeline({ chart, className = "" }: Props) {
     text: string;
     error?: boolean;
   }>();
+  const interpretVersion = useRef(0);
   const interpretDay = async (selectedChart: ChartResult) => {
+    const version = ++interpretVersion.current;
     setResult(undefined);
     try {
       const text = await reading.mutateAsync({
         chart: selectedChart,
-        mode: "combined",
+        mode: "transit",
         question:
           "Interpret the personal transit patterns at this selected forecast moment.",
       });
-      setResult({ chart: selectedChart, text });
+      if (version === interpretVersion.current) {
+        setResult({ chart: selectedChart, text: readingProse(text) });
+      }
     } catch (error) {
-      setResult({
-        chart: selectedChart,
-        text:
-          error instanceof Error
-            ? error.message
-            : "The reading could not be completed.",
-        error: true,
-      });
+      if (version === interpretVersion.current) {
+        setResult({
+          chart: selectedChart,
+          text: formatReadingError(error),
+          error: true,
+        });
+      }
     }
   };
   const days = useMemo(() => {
@@ -94,8 +153,14 @@ export function TransitWeatherTimeline({ chart, className = "" }: Props) {
       active = false;
     };
   }, [chart, key, day, cached]);
-  const score = calculateEnergyRead(cached);
-  const contacts = [...(score?.contacts ?? [])].sort((a, b) => b.strength - a.strength);
+  const contacts = cached ? contactsFor(cached) : [];
+  const flow = contacts
+    .filter(c => c.kind === "flow")
+    .reduce((a, c) => a + c.weight, 0);
+  const friction = contacts
+    .filter(c => c.kind === "friction")
+    .reduce((a, c) => a + c.weight, 0);
+  const total = flow + friction;
   return (
     <section
       className={`space-y-4 ${className}`}
@@ -161,7 +226,7 @@ export function TransitWeatherTimeline({ chart, className = "" }: Props) {
               <p className="text-sm text-slate-200">
                 {contacts.length === 0
                   ? "No natal-transit contacts within the configured 5° orb at this moment."
-                  : `Weighted harmony ${score?.flowPct}% · Friction ${score?.frictionPct}% · ${contacts.length} contacts`}
+                  : `Weighted harmony ${Math.round((100 * flow) / total)}% · Friction ${Math.round((100 * friction) / total)}% · ${contacts.length} contacts`}
               </p>
               <div className="space-y-2">
                 {contacts.slice(0, 12).map((c, i) => (
@@ -174,13 +239,13 @@ export function TransitWeatherTimeline({ chart, className = "" }: Props) {
                     </span>
                     <span
                       className={
-                        c.flow === 1
+                        c.kind === "flow"
                           ? "text-emerald-300"
                           : "text-amber-300"
                       }
                     >
-                      {c.orb.toFixed(2)}° · {c.flow === 1 ? "flow" : "friction"} · weight{" "}
-                      {c.strength.toFixed(1)}
+                      {c.orb.toFixed(2)}° · {c.kind} · weight{" "}
+                      {c.weight.toFixed(1)}
                     </span>
                   </div>
                 ))}
@@ -197,12 +262,23 @@ export function TransitWeatherTimeline({ chart, className = "" }: Props) {
                 <p role="status">Synthesizing the selected day…</p>
               )}
               {result?.chart === cached && (
-                <p
-                  role={result.error ? "alert" : undefined}
-                  className="whitespace-pre-wrap text-sm"
-                >
-                  {result.text}
-                </p>
+                <div className="space-y-2 rounded-xl border border-white/10 bg-slate-950/60 p-3.5 text-sm">
+                  <p
+                    role={result.error ? "alert" : undefined}
+                    className={result.error ? "whitespace-pre-wrap text-rose-200" : "whitespace-pre-wrap text-slate-200"}
+                  >
+                    {result.text}
+                  </p>
+                  {result.error && !reading.isPending && (
+                    <button
+                      type="button"
+                      onClick={() => void interpretDay(cached)}
+                      className="rounded-lg border border-rose-300/40 bg-rose-400/10 px-3 py-1.5 text-xs font-medium text-rose-100 hover:bg-rose-400/20"
+                    >
+                      Retry this day
+                    </button>
+                  )}
+                </div>
               )}
             </>
           )}

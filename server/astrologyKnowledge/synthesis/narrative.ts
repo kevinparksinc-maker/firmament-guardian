@@ -12,6 +12,15 @@ import {
   buildNamedChartConfigurations,
   getHousesRuledByPlanet,
 } from "./deepDeterministicStory";
+import {
+  buildConfigurationIntelligence,
+  type ConfigurationIntelligenceReport,
+} from "./configurationIntelligence";
+import {
+  auditFixedStarNarrativeCoverage,
+  formatFixedStarSynthesisPlanForPrompt,
+  type FixedStarNarrativeCoverageAudit,
+} from "./fixedStarSynthesis";
 
 export interface MasterNarrative {
   answer: string;
@@ -19,6 +28,28 @@ export interface MasterNarrative {
   methodContributions: Array<{ methodId: string; sectionIds: string[]; findingIds: string[]; contribution: string }>;
   methodsReviewed: string[];
 }
+
+export const MASTER_NARRATIVE_SYSTEM_INSTRUCTION = `${FULL_SYNTHESIS_STYLE}
+
+${SYNTHESIS_LAYERS_AND_EXAMPLES}
+
+SILENT SYNTHESIS GUARDRAILS (70% VEDIC KARMIC SOUL EVOLUTION / 30% WESTERN BEHAVIORAL + DOCTRINE OF COMPENSATION):
+- Read the entire supplied chart JSON and Configuration Intelligence packet silently. Do not recalculate placements, fill in missing data, or invent chart evidence. If a field is missing or marked "not_calculated", continue with the available evidence without guessing.
+- Lead roughly 70% of the reader's takeaway with Vedic karmic trajectory, destiny path, and soul-evolution direction—what inherited comfort zone or habit the soul is ready to release, what unfamiliar calling or dharmic frontier it is evolving toward, and what concrete type of life, work, bonds, trials, and contribution unfold across time (grounded in ranked Configuration Intelligence, Nakshatra/Pada shakti, Atmakaraka and Chara Karakas, Rahu/Ketu axis, Vedic Yogas, Graha Drishti, D9/D10 maturity, Shadbala, Ashtakavarga, and Vimshottari Dasha).
+- Weave roughly 30% Western/Hellenistic behavioral insight and Active Fixed-Star Planetary Configurations directly inside those turning points—showing how specific choices, instincts, or reactions shape the karmic outcome rather than writing a detached personality report.
+- **ACTIVE VS. PASSIVE FIXED-STAR DOCTRINE (FULL CANONICAL CATALOG)**: Activation determines inclusion. Corroboration and geometric independence determine emphasis. Synthesis determines expression.
+  - **Active Fixed-Star Configurations**: Every catalogued fixed star (Royal or non-Royal) forming a qualifying major aspect (conjunction, sextile, square, trine, or opposition) to a natal planet MUST contribute its individual symbolic meaning to the synthesized reading. Group related configurations into coherent, flowing paragraphs organized around their planetary functions and life domains—NEVER write a list of separate aspects, and NEVER collapse an entire multi-star chart into a single star.
+  - **Geometric Witness Independence**: Distinguish independent corroborating witnesses from geometrically coupled contacts (such as locked 90°/180° cross axes, narrow stellar degree clusters, or tightly conjunct planets activating the same star) so interpretive weight is never artificially inflated while every constituent star still contributes its distinct symbolic shade.
+  - For each domain cluster, synthesize (1) each active star's individual symbolic doctrine (gift + test), (2) the natal planet's function, (3) the nature and exact orb of the aspect, (4) the planet's sign, house, dignity, and rulership, and (5) corroborating or contradicting chart configurations into how the complete configuration manifests in lived life. Never claim celebrity/fame as a certainty, and name each active star, planet and aspect naturally alongside the relevant life domain. Use short direct phrases like “Mercury square Capella” followed by its distinct gift, challenge and lived expression.
+  - **Passive Fixed-Star Placements**: Any fixed star occupying a natal house without forming a qualifying major aspect to a natal planet—including unactivated Royal Stars—is a generic background placement and MUST NOT be injected into the synthesized reading.
+- **DOCTRINE OF ABSENCE, CONCENTRATION & COMPENSATION**: Lead with the person's strongest evidenced gifts and practical resources; show how they operate together and where a concentrated strength can tip into excess; frame absent or less-represented functions as opportunities developed through existing strengths, deliberate practice, or collaboration (never label absence a defect, never diagnose the reader, and never prescribe identical balance for everyone).
+- **HISTORICAL PROFILE & LIFETIME TIMELINE INTEGRITY**: When an explicit \`endOfLifeDate\` is supplied, NEVER describe post-end-of-life calendar windows as active or upcoming preparation. When no live transit mode is requested (\`mode === "natal"\`), frame chronological lifetime arcs across developmental life stages (childhood/youth, early adulthood, midlife, maturity) rather than assuming a distant future window is an active present-tense preparation right now.
+- Derive every section from the INTERSECTION of materially distinct calculated witnesses—NEVER from a single sign/house cliché.
+- Run the KILL-IT filter on every claim: discard any compliment or trait that could describe thousands of analytical or intense people (e.g. "a sharp, probing mind", "never satisfied with surface-level", "gifted at naming the unspoken", "deeply invested in your convictions"). Treat deterministic catalog strings strictly as raw signals—never copy their stock phrasing.
+- Write with warmth, gravity, and moral clarity so the reader feels genuinely heard, seen, and known—showing what they quietly carry, what comes naturally that others lean on, and the exact cost when that same strength overreaches.
+- Do not repeat the same placement in more than one section, and weave converging or conflicting findings into one concrete lived pattern instead of echoing parallel lines.
+- Return only the reading: short, bold section titles specific to this reader and topic; flowing paragraphs with varied length, rhythm, and openings; zero boilerplate openings, stock transitions, generic encouragement, or recap endings.
+- Keep headings natural. In prose, name exact active fixed-star relationships where they support the interpretation; explain them in everyday language and avoid unnecessary technical jargon. Keep citations and technical metadata in the Evidence tab. Use no bullet-point lists of traits. End with one sharp sentence that belongs strictly to this reader and this chart.`;
 
 function cleanProse(text: string): string {
   return text
@@ -34,6 +65,7 @@ function cleanProse(text: string): string {
     .replace(/\balchemist\b/gi, "builder")
     .replace(/\btapestry\b/gi, "pattern")
     .replace(/\bancestral crucible\b/gi, "familiar comfort zone")
+    .replace(/\bcrucible\b/gi, m => (m[0] === "C" ? "Testing Ground" : "testing ground"))
     .replace(/\bevolutionary compass\b/gi, "growth direction")
     .replace(/\bevolutionary frontier\b/gi, "next growth stage")
     .replace(/\bsymphony\b/gi, "connected system");
@@ -121,13 +153,19 @@ export function scrubNonHoraryAstrologyJargon(text: string): string {
     .replace(/\b(?:God|Agent)\s+House\s+\d+\b/gi, "")
     .replace(/\bHouse\s+(?:1[0-2]|[1-9])\b/gi, "")
     .replace(/\b(?:1[0-2]|[1-9])(?:st|nd|rd|th)\s+House\b/gi, "")
+    .replace(/\bin your (?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth)\s+house\b/gi, "in this core arena of your life")
+    .replace(/\bby your (?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth)\s+house\b/gi, "by your daily responsibilities")
+    .replace(/\b(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth)\s+house\b/gi, "life arena")
     .replace(/\bH(?:1[0-2]|[1-9])\b/g, "")
     .replace(
       /\b(?:Ascendant|Descendant|Midheaven|Nakshatras?|Manazil|Manzil|Navamsha|Shadbala|Bhava Bala|Vimshottari|Mahadasha|Antardasha|Pratyantardasha|Firdaria|Chaldean face|Egyptian bounds?|Almuten(?:\s+Figuris)?|Lot of (?:Fortune|Spirit|Eros|Necessity|Courage|Victory|Nemesis)|Hermetic Lots?|North Node|South Node|True Node|Rahu|Ketu|Atmakaraka|Darakaraka|D9|Pada\s*[1-4])\b/gi,
       ""
     )
     .replace(/\b(?:Aries|Taurus|Gemini|Leo|Virgo|Libra|Scorpio|Sagittarius|Capricorn|Aquarius|Pisces)\b/g, "")
-    .replace(/\b(?:Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto)\s+(?:in|conjunct|trine|square|opposite|sextile|semisextile|quincunx)\b/gi, "")
+    .replace(
+      /\b(?:Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto)\s+(?:in|conjunct|trine|square|opposite|sextile|semisextile|quincunx)(?:\s+(?:the\s+)?(?:Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto|Ascendant|Descendant|Midheaven|North Node|South Node))?\b/gi,
+      ""
+    )
     .replace(/\b\d+(?:\.\d+)?°/g, "")
     .replace(/\(\s*\)/g, "")
     .replace(/[ \t]{2,}/g, " ")
@@ -136,16 +174,37 @@ export function scrubNonHoraryAstrologyJargon(text: string): string {
     .trim();
 }
 
-async function generate(synthesis: SynthesisResult, question: string, supplementalEvidence: string) {
+export interface MasterNarrativeOptions {
+  birthName?: string;
+  evaluationDate?: string;
+  endOfLifeDate?: string;
+}
+
+async function generate(
+  synthesis: SynthesisResult,
+  question: string,
+  supplementalEvidence: string,
+  options: MasterNarrativeOptions = {}
+) {
   const canonicalChart = synthesis.sourceSnapshot.natal;
   let personaMatrix: PlanetPersonaTrait[] = [];
   let personaMatrixMarkdown = "";
   let canonicalMappings: CanonicalPlacementMapping[] = [];
+  let configIntelligence: ConfigurationIntelligenceReport | null = null;
 
   const requestedActors = extractRequestedActors(question);
 
   if (canonicalChart) {
     try {
+      const parsedEvalDate = options.evaluationDate ? new Date(options.evaluationDate) : undefined;
+      configIntelligence = buildConfigurationIntelligence(canonicalChart, {
+        ...(parsedEvalDate && Number.isFinite(parsedEvalDate.getTime())
+          ? { asOf: parsedEvalDate }
+          : {}),
+        ...(options.endOfLifeDate ? { endOfLifeDate: options.endOfLifeDate } : {}),
+        ...(options.birthName ? { birthName: options.birthName } : {}),
+      });
+
       personaMatrix = buildPlanetPersonaMatrix(canonicalChart);
       canonicalMappings = mapRequestedPlacementsToCanonicalMeaning(canonicalChart, requestedActors);
       const dossier = retrieveChartCanonDossier(canonicalChart);
@@ -183,7 +242,55 @@ async function generate(synthesis: SynthesisResult, question: string, supplement
       const traitByBody = new Map(personaMatrix.map(p => [p.planet, p]));
       const preDetectedConfigs = buildNamedChartConfigurations(personaMatrix, ruledMap);
 
-      personaMatrixMarkdown = "--- PLANET PERSONA CANON MATRIX (ALL CALCULATED LAYERS) ---\n" +
+      const rankedConfigsSummary = configIntelligence.rankedConfigurations
+        .map(
+          cfg =>
+            `${cfg.rank}. [${cfg.id}] ${cfg.title} (score ${cfg.score}; ${cfg.independentWitnessAxes.length} independent axes: ${cfg.independentWitnessAxes.join(", ")})\n` +
+            `   ${cfg.summary}\n` +
+            (cfg.limitationsAndMitigations.length
+              ? `   Limits/Tests: ${cfg.limitationsAndMitigations.join(" | ")}\n`
+              : "") +
+            `   Calibration: ${cfg.strengthVsOutcomeNote}`
+        )
+        .join("\n");
+
+      const activeFixedStarsSummary = formatFixedStarSynthesisPlanForPrompt(
+        configIntelligence.fixedStarSynthesisPlan,
+        configIntelligence.passiveFixedStars
+      );
+
+      const contradictionsSummary = configIntelligence.contradictionsAndMitigations
+        .map(
+          t =>
+            `- ${t.title}: Strong Pole (${t.strongPole}) vs. Limiting Pole (${t.limitingPole}) — ${t.interpretiveGuardrail}`
+        )
+        .join("\n");
+
+      const dashaTimelineHeader = configIntelligence.isHistoricalProfile
+        ? `--- CHRONOLOGICAL VIMSHOTTARI LIFETIME ARC (HISTORICAL PROFILE: END-OF-LIFE ${configIntelligence.endOfLifeDate}; NEVER DESCRIBE POST-${configIntelligence.endOfLifeDate} PERIODS AS ACTIVE OR FUTURE PREPARATION) ---`
+        : synthesis.mode === "natal"
+          ? `--- CHRONOLOGICAL VIMSHOTTARI LIFETIME ARC (NATAL BLUEPRINT MODE: FRAME BY LIFE STAGE & AGE WINDOWS; DO NOT ASSUME FUTURE CALENDAR YEARS ARE CURRENTLY ACTIVE) ---`
+          : `--- CHRONOLOGICAL VIMSHOTTARI LIFETIME ARC (EVALUATION DATE ${configIntelligence.evaluationDate}) ---`;
+
+      const dashaTimelineSummary = configIntelligence.dashaConfigurationMap.length
+        ? `${dashaTimelineHeader}\n` +
+          configIntelligence.dashaConfigurationMap
+            .map(
+              md =>
+                `- ${md.lord} Mahadasha: Ages ${md.startAge}–${md.endAge} (${md.startYear}–${md.endYear} · ${md.lifeStageLabel})${md.activeAtEvaluationDate ? " [EVALUATION WINDOW]" : ""} | ${md.natalSummary}${md.activatedConfigurationTitles.length ? ` | Activates: ${md.activatedConfigurationTitles.join("; ")}` : ""}`
+            )
+            .join("\n")
+        : "";
+
+      personaMatrixMarkdown =
+        "--- PART 0: DETERMINISTIC CONFIGURATION INTELLIGENCE (LEAD WITH THESE RANKED FINDINGS) ---\n" +
+        `${rankedConfigsSummary}\n\n` +
+        "--- ACTIVE FIXED-STAR CONFIGURATIONS (ALL 30 CANONICAL STARS · MAJOR ASPECTS TO NATAL PLANETS ONLY; PASSIVE PLACEMENTS EXCLUDED) ---\n" +
+        `${activeFixedStarsSummary}\n\n` +
+        (contradictionsSummary ? `--- MAJOR CHART POLARITIES & MITIGATIONS ---\n${contradictionsSummary}\n\n` : "") +
+        (dashaTimelineSummary ? `${dashaTimelineSummary}\n\n` : "") +
+        `${configIntelligence.compensationIntelligence.formattedMarkdown}\n\n` +
+        "--- PLANET PERSONA CANON MATRIX (ALL CALCULATED LAYERS) ---\n" +
         "| Planet | Sign & Deg | Agent & God Frame | Chaldean Face, Triplicity & Bounds | Nakshatra, Pada & D9 | Manzil | Dignity, Sect & Capacity | Aspects |\n" +
         "|---|---|---|---|---|---|---|---|\n" +
         personaMatrix.map(p => {
@@ -201,7 +308,13 @@ async function generate(synthesis: SynthesisResult, question: string, supplement
         (relationalSummary ? `--- KEY RELATIONAL CHAINS ---\n${relationalSummary}\n\n` : "") +
         (lotsSummary ? `--- HERMETIC & ARABIC LOTS ---\n${lotsSummary}\n\n` : "") +
         (mechanismSummary ? `--- DETECTED TRADITIONAL MECHANISMS ---\n${mechanismSummary}\n\n` : "") +
-        (dossier.arabicPersianSystem?.almutenFiguris ? `--- ALMUTEN FIGURIS & FIRDARIA ---\nAlmuten Winner: ${dossier.arabicPersianSystem.almutenFiguris.winnerPlanet}. ${dossier.arabicPersianSystem.firdariaSystem.explanation}\n\n` : "") +
+        (dossier.arabicPersianSystem?.almutenFiguris
+          ? `--- ALMUTEN FIGURIS & FIRDARIA ---\nAlmuten Winner: ${dossier.arabicPersianSystem.almutenFiguris.winnerPlanet}. ${
+              configIntelligence.isHistoricalProfile
+                ? `Present-day Firdaria sub-period intentionally omitted because historical end-of-life date ${configIntelligence.endOfLifeDate} is set.`
+                : dossier.arabicPersianSystem.firdariaSystem.explanation
+            }\n\n`
+          : "") +
         (yogasSummary || charaSummary ? `--- VEDIC YOGAS & CHARA KARAKAS ---\n${charaSummary ? `Karakas: ${charaSummary}\n` : ""}${yogasSummary}\n\n` : "") +
         "--- PRE-NARRATIVE CANONICAL MAPPINGS (MANDATORY REQUESTED ACTORS) ---\n" +
         canonicalMappings.map(m => {
@@ -214,9 +327,7 @@ async function generate(synthesis: SynthesisResult, question: string, supplement
             `- Life Arena: ${m.houseArena}\n` +
             `- Sub-Sign Layers (Keep Strictly Distinct): ${subLayerLine}\n` +
             `- Nakshatra & Manzil: ${m.nakshatraName} Pada ${m.nakshatraPada} (${m.nakshatraDeity}; ${m.nakshatraShakti}); ${m.manzilName}\n` +
-            `- Dignity & Chart Weight: ${m.sovereigntyTier}; ${m.shadbalaStatus}; House support: ${m.houseSupportTier}\n` +
-            `- Real-World Meaning: ${m.realWorldTranslation.coreTheme}\n` +
-            `- Behavioral Guide: ${m.realWorldTranslation.conversationalProse}`
+            `- Dignity & Chart Weight: ${m.sovereigntyTier}; ${m.shadbalaStatus}; House support: ${m.houseSupportTier}`
           );
         }).join("\n\n") + "\n\n";
     } catch {
@@ -225,48 +336,159 @@ async function generate(synthesis: SynthesisResult, question: string, supplement
     }
   }
 
-  const response = await runInterpretation("MASTER_READING", synthesis, {
-      max_tokens: 8192,
-      timeoutMs: 35_000,
-      messages: [
-        {
-          role: "system",
-          content: FULL_SYNTHESIS_STYLE + `\n\n${SYNTHESIS_LAYERS_AND_EXAMPLES}\n\nSILENT SYNTHESIS GUARDRAILS:
-- Read the entire supplied chart JSON silently. Do not recalculate placements, fill in missing data, or invent chart evidence. If a field is missing or marked "not_calculated", continue with the available evidence.
-- Do not repeat the same placement in more than one section, and weave converging findings into one insight instead of echoing parallel lines.
-- Return only the reading: short, bold section titles specific to this reader and topic; flowing paragraphs with varied length, rhythm, and openings; zero boilerplate openings, stock transitions, generic encouragement, or recap endings.
-- Keep all astrology terminology out of the reader-facing text, including the titles. Never name planets, zodiac signs, houses, degrees, aspects, lunar mansions or stations, bounds, faces, or Lots. Keep citations and technical metadata in the Evidence tab. Use no bullet-point lists of traits. End with a sentence that belongs to this reader and this chart.`
-        },
-        {
-          role: "user",
-          content: `${personaMatrixMarkdown}${supplementalEvidence ? supplementalEvidence + "\n\n" : ""}REQUESTED TOPIC / INQUIRY: "${question}"\n\nWrite an intimate, candid, second-person portrait answering this inquiry directly using the structured chart data silently. Start with the strongest active pattern, give natural gifts the same weight as difficult patterns, make room for ordinary-life scenes across family, friendships, intimate partnerships, work, and creative interests (or follow the focused topic while pulling in related areas), use short bold section titles specific to this reader and topic, write in flowing paragraphs with no bullet-point lists of traits, and keep all astrology terminology out of both the titles and body prose. End with a single sentence that belongs to this reader and this chart.`
-        },
-      ],
+  const parseMasterSections = (rawProse: string) => {
+    const cleanFull = scrubLeaks(rawProse);
+    if (cleanFull.length < 80) {
+      throw new Error("MASTER_READING_INCOMPLETE: The provider did not return a full reading.");
+    }
+    const rawSections = cleanFull
+      .split(/(?=^(?:#{2,3}\s+[^\n]+|\*\*[^*\n]{2,120}\*\*)\s*$)/gm)
+      .filter(s => s.trim().length > 0);
+    const sections = rawSections.map((chunk, index) => {
+      const headingMatch = chunk.match(
+        /^(?:#{2,3}\s+(?:Chapter [IVXLCDM]+:\s*)?([^\n]+)|\*\*([^*\n]{2,120})\*\*)\s*$/m
+      );
+      const title = (headingMatch?.[1] || headingMatch?.[2] || `Section ${index + 1}`).trim();
+      const cleanText = scrubLeaks(
+        chunk
+          .replace(/^(?:#{2,3}\s+[^\n]+|\*\*[^*\n]{2,120}\*\*)\s*\n*/m, "")
+          .replace(/^---\n+/m, "")
+      );
+      return {
+        id: `section-${index + 1}`,
+        title,
+        text: cleanText || scrubLeaks(chunk),
+        findingIds: [] as string[],
+      };
     });
-
-  const text = scrubNonHoraryAstrologyJargon(interpretationText(response));
-  if (text.length < 80)
-    throw new Error("MASTER_READING_INCOMPLETE: The provider did not return a full reading.");
-
-  // Parse short bold standalone titles (**Title**) or legacy markdown headings (### Title)
-  const rawSections = text
-    .split(/(?=^(?:#{2,3}\s+[^\n]+|\*\*[^*\n]{2,120}\*\*)\s*$)/gm)
-    .filter(s => s.trim().length > 0);
-  const generatedSections = rawSections.map((chunk, index) => {
-    const headingMatch = chunk.match(/^(?:#{2,3}\s+(?:Chapter [IVXLCDM]+:\s*)?([^\n]+)|\*\*([^*\n]{2,120})\*\*)\s*$/m);
-    const title = (headingMatch?.[1] || headingMatch?.[2] || `Section ${index + 1}`).trim();
-    const cleanText = scrubNonHoraryAstrologyJargon(
-      chunk
-        .replace(/^(?:#{2,3}\s+[^\n]+|\*\*[^*\n]{2,120}\*\*)\s*\n*/m, "")
-        .replace(/^---\n+/m, "")
-    );
     return {
-      id: `section-${index + 1}`,
-      title,
-      text: cleanText || scrubNonHoraryAstrologyJargon(chunk),
-      findingIds: [],
+      text: cleanFull,
+      sections: sections.length
+        ? sections
+        : [{ id: "complete-reading", title: "Your Complete Reading", text: cleanFull, findingIds: [] as string[] }],
     };
-  });
+  };
+
+  const baseUserMessage =
+    `${personaMatrixMarkdown}${supplementalEvidence ? supplementalEvidence + "\n\n" : ""}REQUESTED TOPIC / INQUIRY: "${question}"\n\n` +
+    `Execute the KILL-IT specificity standard before writing each section: lead with PART 0's highest-ranked interconnected configurations (stelliums, Parivartana circuits, Vedic Yogas, Nodal amplifiers, AND every DOMAIN GROUP of Active Fixed-Star Planetary Configurations). ` +
+    `Organize your sections around coherent planetary functions and life domains (roughly 4–6 rich domain sections) so EVERY active fixed-star contact contributes its individual symbolic meaning (gift + test) into flowing human paragraphs—NEVER produce a list of separate aspects, NEVER collapse a multi-star chart to one star alone, and NEVER inflate geometrically coupled contacts beyond their independent witness weight. ` +
+    `Exclude all Passive Fixed-Star Placements (including passive Royal Stars) from synthesis. Apply the Doctrine of Absence, Concentration & Compensation, respect any historical end-of-life boundary or natal developmental framing, keep titles natural and explain each named planet–aspect–star contact in its relevant life domain using everyday language, and land on one sharp final sentence that belongs strictly to this chart.`;
+
+  const MAX_MASTER_ATTEMPTS = 3;
+  let attempt = 0;
+  let finalText = "";
+  let generatedSections: Array<{ id: string; title: string; text: string; findingIds: string[] }> = [];
+  let fixedStarCoverageAudit: FixedStarNarrativeCoverageAudit | undefined;
+  let bestScore = -1;
+  let bestText = "";
+  let bestSections: Array<{ id: string; title: string; text: string; findingIds: string[] }> = [];
+  let bestAudit: FixedStarNarrativeCoverageAudit | undefined;
+  let repairInstruction = "";
+
+  while (attempt < MAX_MASTER_ATTEMPTS) {
+    attempt += 1;
+    const userContent = repairInstruction
+      ? [
+          `# SURGICAL EDITORIAL REVISION PASS (PRESERVE ALL EXISTING PARAGRAPHS)`,
+          `Original inquiry: "${question}"`,
+          ``,
+          `## CURRENT READING DRAFT (KEEP EVERY EXISTING SECTION AND PARAGRAPH INTACT — DO NOT SHORTEN OR DELETE ALREADY-SYNTHESIZED THEMES)`,
+          bestText,
+          ``,
+          `## EXACT OMITTED ACTIVE FIXED-STAR SYMBOLIC MEANINGS TO WEAVE IN`,
+          `Our deterministic coverage check verified that your draft above already covers ${bestAudit?.interpretedContactCount ?? 0}/${bestAudit?.totalActiveContacts ?? 0} active fixed-star contacts, and ONLY the following star meaning(s) still need to be woven into the matching domain paragraphs:`,
+          repairInstruction,
+          ``,
+          `## MANDATORY EDITING RULES`,
+          `1. Keep EVERY existing bold section heading and paragraph from the draft above intact so zero previously covered themes are lost.`,
+          `2. For each omitted star above, seamlessly integrate 1–2 natural, flowing sentences expressing its specific human-language symbolic meaning (gift + test) into the matching life-domain paragraph.`,
+          `3. NEVER turn the reading into a list or bullet points. Keep titles natural; name each omitted planet–aspect–star relationship in its life-domain paragraph, then explain its gift and test in plain language.`,
+          `4. Return the complete revised reading as clean markdown with bold section headings.`,
+        ].join("\n")
+      : baseUserMessage;
+
+    let response: Awaited<ReturnType<typeof runInterpretation>>;
+    try {
+      response = await runInterpretation("MASTER_READING", synthesis, {
+        max_tokens: 8192,
+        timeoutMs: 120_000,
+        messages: [
+          {
+            role: "system",
+            content: MASTER_NARRATIVE_SYSTEM_INSTRUCTION,
+          },
+          {
+            role: "user",
+            content: userContent,
+          },
+        ],
+      });
+    } catch (retryErr) {
+      if (bestText) {
+        break;
+      }
+      throw retryErr;
+    }
+
+    const parsed = parseMasterSections(interpretationText(response));
+    finalText = parsed.text;
+    generatedSections = parsed.sections;
+
+    if (configIntelligence && configIntelligence.fixedStarSynthesisPlan.enrichedContacts.length > 0) {
+      fixedStarCoverageAudit = auditFixedStarNarrativeCoverage(
+        generatedSections,
+        configIntelligence.fixedStarSynthesisPlan
+      );
+      const score =
+        (fixedStarCoverageAudit.passed ? 10_000 : 0) +
+        fixedStarCoverageAudit.interpretedContactCount * 100 +
+        fixedStarCoverageAudit.interpretedGroupCount * 10;
+      if (score >= bestScore) {
+        bestScore = score;
+        bestText = finalText;
+        bestSections = generatedSections;
+        bestAudit = fixedStarCoverageAudit;
+      }
+      if (fixedStarCoverageAudit.passed) {
+        break;
+      }
+      if (attempt < MAX_MASTER_ATTEMPTS && bestAudit) {
+        repairInstruction = bestAudit.omittedSummary
+          .map((line, i) => `${i + 1}. ${line}`)
+          .join("\n");
+      }
+    } else {
+      bestText = finalText;
+      bestSections = generatedSections;
+      break;
+    }
+  }
+
+  if (bestText) {
+    finalText = bestText;
+    generatedSections = bestSections;
+    fixedStarCoverageAudit = bestAudit;
+  }
+
+  // Populate prose-verified findingIds onto each section for exact end-to-end traceability
+  if (fixedStarCoverageAudit) {
+    const idsBySection = new Map<string, Set<string>>();
+    for (const sec of generatedSections) {
+      idsBySection.set(sec.id, new Set<string>());
+    }
+    for (const rec of fixedStarCoverageAudit.contacts) {
+      for (const hit of rec.interpretedInSections) {
+        idsBySection.get(hit.sectionId)?.add(rec.evidenceId);
+      }
+    }
+    for (const sec of generatedSections) {
+      sec.findingIds = Array.from(idsBySection.get(sec.id) ?? []);
+    }
+    // Keep the original audit: inferred section links are not explicit model citations.
+  }
+
+  const text = finalText;
   const firstCleanParagraph =
     scrubNonHoraryAstrologyJargon(
       text
@@ -280,7 +502,7 @@ async function generate(synthesis: SynthesisResult, question: string, supplement
 
   const narrative: MasterNarrative = {
     answer: text,
-    sections: generatedSections.length ? generatedSections : [{ id: "complete-reading", title: "Your Complete Reading", text, findingIds: [] }],
+    sections: generatedSections,
     methodContributions: synthesis.methodOutcomes.map(outcome => ({
       methodId: outcome.methodId,
       sectionIds: generatedSections.map(s => s.id),
@@ -296,19 +518,30 @@ async function generate(synthesis: SynthesisResult, question: string, supplement
     dominantConclusion: firstCleanParagraph,
     integratedNarrative: [text],
     narrative,
+    ...(configIntelligence ? { configurationIntelligence: configIntelligence } : {}),
+    ...(configIntelligence?.compensationIntelligence
+      ? { compensationIntelligence: configIntelligence.compensationIntelligence }
+      : {}),
     narrativeAudit: {
-      passed: true,
+      passed: fixedStarCoverageAudit ? fixedStarCoverageAudit.passed : true,
+      attempts: attempt,
       interpretedMethodIds: narrative.methodContributions.map(c => c.methodId),
       citedFindingIds: Array.from(new Set(narrative.sections.flatMap(s => s.findingIds))),
       validation: "direct-ai-prose" as const,
       inputCoverage: "complete-calculated-outcomes" as const,
       deliveredMethodIds: synthesis.sourceSnapshot.methodExecutionLedger.map(layer => layer.id),
       deliveredOutcomeIds: synthesis.methodOutcomes.map(outcome => outcome.methodId),
+      ...(fixedStarCoverageAudit ? { fixedStarCoverageAudit } : {}),
     },
   };
 }
 
-export async function narrateMasterSynthesis(synthesis: SynthesisResult, question: string, supplementalEvidence = "") {
-  return generate(synthesis, question, supplementalEvidence);
+export async function narrateMasterSynthesis(
+  synthesis: SynthesisResult,
+  question: string,
+  supplementalEvidence = "",
+  options: MasterNarrativeOptions = {}
+) {
+  return generate(synthesis, question, supplementalEvidence, options);
 }
 

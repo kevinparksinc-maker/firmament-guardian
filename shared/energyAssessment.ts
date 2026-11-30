@@ -92,7 +92,7 @@ function explain(chart: ChartResult, contact: Contact) {
   ) {
     return `${contact.transit} ${contact.aspect} natal ${contact.natal}: interpretation unavailable because the required placement or planet rule is missing. Refresh the chart to verify this contact.`;
   }
-  const weight = `${contact.strength.toFixed(1)} weighted points; intensity ${contact.intensity}/5${contact.majorFactor === 0.5 ? "; minor aspect at half weight" : ""}`;
+  const weight = `${contact.strength.toFixed(1)} weighted points; intensity ${contact.intensity}/5`;
   const meaning = describeAspectPair(
     first,
     second,

@@ -4,7 +4,7 @@ import type { ChartResult } from "../../../server/astronomy";
 import { trpc } from "@/lib/trpc";
 import { ENERGY_ASPECT_FLOW } from "@/lib/energyScoring";
 import { FocusedPlacementReading } from "@/components/FocusedPlacementReading";
-import { Activity, Clock, RefreshCw, Sparkles, TrendingDown, TrendingUp } from "lucide-react";
+import { Clock, RefreshCw, Sparkles, TrendingDown, TrendingUp } from "lucide-react";
 
 const PLANET_GLYPHS: Record<string, string> = {
   Sun: "☉",
@@ -63,7 +63,7 @@ interface AspectLane {
   points: AspectLanePoint[];
 }
 
-const FORECAST_CACHE_KEY = "fg:d3-harmonic-forecast:v1";
+const FORECAST_CACHE_KEY = "fg:d3-harmonic-forecast:v2";
 
 function buildForecastCacheKey(chart: ChartResult): string {
   const bucketMs = 30 * 60 * 1000;
@@ -72,10 +72,8 @@ function buildForecastCacheKey(chart: ChartResult): string {
   return JSON.stringify([
     chart.input.date,
     chart.input.time,
-    chart.input.timezone,
     chart.input.latitude,
     chart.input.longitude,
-    chart.input.transitTimezone || chart.input.timezone,
     chart.input.transitLocation || chart.input.location,
     chart.input.transitLatitude ?? chart.input.latitude,
     chart.input.transitLongitude ?? chart.input.longitude,
@@ -116,9 +114,8 @@ export function D3DailyEnergyChart({ chart }: D3DailyEnergyChartProps) {
   const cacheKey = useMemo(() => buildForecastCacheKey(chart), [chart]);
   const [data, setData] = useState<ForecastResult | null>(() => readCachedForecast(cacheKey));
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [patternFilter, setPatternFilter] = useState<"all" | "major" | "minor" | "flow" | "friction">("all");
+  const [patternFilter, setPatternFilter] = useState<"all" | "flow" | "friction">("all");
   const [selectedLaneId, setSelectedLaneId] = useState<string | null>(null);
-  const [showAllLanes, setShowAllLanes] = useState(false);
   const [containerWidth, setContainerWidth] = useState(860);
 
   const wrapperRef = useRef<HTMLDivElement | null>(null);
@@ -167,13 +164,12 @@ export function D3DailyEnergyChart({ chart }: D3DailyEnergyChartProps) {
   // Auto-load zero-token astronomical forecast once per cacheKey
   useEffect(() => {
     const cached = readCachedForecast(cacheKey);
-    // Never show a prior person's 24-hour aspects after the profile, frame,
-    // timezone or selected transit instant changes.
-    setData(cached);
-    setSelectedIndex(0);
-    setSelectedLaneId(null);
-    setShowAllLanes(false);
-    if (!cached) fetchForecast(false);
+    if (cached) {
+      setData(cached);
+      setSelectedIndex(0);
+      return;
+    }
+    fetchForecast(false);
     return () => {
       activeRequest.current++;
     };
@@ -272,21 +268,12 @@ export function D3DailyEnergyChart({ chart }: D3DailyEnergyChartProps) {
     });
   }, [validPoints]);
 
-  const matchingLanes = useMemo(() => {
+  const filteredLanes = useMemo(() => {
     let list = allAspectLanes;
-    if (patternFilter === "major") list = list.filter((l) => l.isMajor);
-    else if (patternFilter === "minor") list = list.filter((l) => !l.isMajor);
-    else if (patternFilter === "flow") list = list.filter((l) => l.flow === 1);
+    if (patternFilter === "flow") list = list.filter((l) => l.flow === 1);
     else if (patternFilter === "friction") list = list.filter((l) => l.flow === -1);
-    return list;
+    return list.slice(0, 12);
   }, [allAspectLanes, patternFilter]);
-
-  // Keep the initial chart compact on phones, but never silently hide rows
-  // while displaying "All (N)". The visitor can reveal every matching lane.
-  const filteredLanes = useMemo(
-    () => showAllLanes ? matchingLanes : matchingLanes.slice(0, 12),
-    [matchingLanes, showAllLanes]
-  );
 
   const selectedPoint = validPoints[selectedIndex] ?? validPoints[0] ?? null;
 
@@ -583,21 +570,10 @@ export function D3DailyEnergyChart({ chart }: D3DailyEnergyChartProps) {
       const isSelected = selectedLaneId === lane.id;
       const baseColor = lane.flow === 1 ? "#2DD4BF" : lane.flow === -1 ? "#FB7185" : "#38BDF8";
 
-      const toggleLane = () => setSelectedLaneId(current => current === lane.id ? null : lane.id);
       const rowGroup = g
         .append("g")
         .style("cursor", "pointer")
-        .attr("role", "button")
-        .attr("tabindex", 0)
-        .attr("aria-pressed", isSelected ? "true" : "false")
-        .attr("aria-label", `${lane.transit} ${lane.aspect} natal ${lane.natal}, minimum orb ${lane.minOrb.toFixed(2)} degrees. Open interpretation.`)
-        .on("click", toggleLane)
-        .on("keydown", (event: KeyboardEvent) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            toggleLane();
-          }
-        });
+        .on("click", () => setSelectedLaneId(isSelected ? null : lane.id));
 
       // Row background
       rowGroup
@@ -610,23 +586,23 @@ export function D3DailyEnergyChart({ chart }: D3DailyEnergyChartProps) {
         .attr("fill", isSelected ? "rgba(217,182,111,0.14)" : "rgba(255,255,255,0.02)")
         .attr("stroke", isSelected ? "rgba(217,182,111,0.5)" : "transparent");
 
-      // Left label (Aspect Pair + Major/Minor badge)
+      // Left label (Aspect Pair)
       const tGlyph = PLANET_GLYPHS[lane.transit] || lane.transit.slice(0, 2);
       const nGlyph = PLANET_GLYPHS[lane.natal] || lane.natal.slice(0, 2);
       const aGlyph = ASPECT_SYMBOLS[lane.aspect] || "•";
 
       const labelText = width < 560
-        ? `${tGlyph} ${aGlyph} ${nGlyph} ${lane.isMajor ? "★" : "✧"}`
-        : `${tGlyph} ${lane.transit} ${aGlyph} ${nGlyph} ${lane.natal} ${lane.isMajor ? "★" : "✧50%"}`;
+        ? `${tGlyph} ${aGlyph} ${nGlyph}`
+        : `${tGlyph} ${lane.transit} ${aGlyph} ${nGlyph} ${lane.natal}`;
 
       rowGroup
         .append("text")
         .attr("x", -10)
         .attr("y", yMid + 4)
         .attr("text-anchor", "end")
-        .attr("fill", isSelected ? "#FDE68A" : lane.isMajor ? "#F1F5F9" : "#94A3B8")
+        .attr("fill", isSelected ? "#FDE68A" : "#F1F5F9")
         .attr("font-size", width < 560 ? "10px" : "11px")
-        .attr("font-weight", lane.isMajor ? "700" : "500")
+        .attr("font-weight", "700")
         .text(labelText);
 
       // Continuous D3 intensity nodes across the 24-hour lane
@@ -634,8 +610,8 @@ export function D3DailyEnergyChart({ chart }: D3DailyEnergyChartProps) {
       lane.points.forEach((pt) => {
         const cx = x(pt.time);
         const tightness = Math.max(0.25, 1 - pt.orb / 5);
-        const opacity = (lane.isMajor ? 0.35 : 0.2) + tightness * (lane.isMajor ? 0.65 : 0.45);
-        const barH = Math.max(4, bandH * (lane.isMajor ? 0.65 : 0.4) * (0.45 + 0.55 * tightness));
+        const opacity = 0.35 + tightness * 0.65;
+        const barH = Math.max(4, bandH * 0.65 * (0.45 + 0.55 * tightness));
 
         rowGroup
           .append("rect")
@@ -690,17 +666,14 @@ export function D3DailyEnergyChart({ chart }: D3DailyEnergyChartProps) {
       {/* Header */}
       <div className="flex flex-col gap-3 border-b border-white/10 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="flex items-center gap-2">
-            <Activity className="h-4 w-4 text-cyan-300" />
-            <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-cyan-300">
-              D3 Astronomical Wave · Zero-Token Live Calculation
-            </span>
-          </div>
+          <span className="text-xs font-medium text-cyan-200">
+            24-Hour Transit Curve
+          </span>
           <h2 className="mt-1 font-serif text-2xl font-bold text-white sm:text-3xl">
-            24-Hour Energy Fluctuations & Planetary Aspect Patterns
+            24-Hour Energy Fluctuations &amp; Planetary Patterns
           </h2>
           <p className="mt-0.5 text-xs text-slate-300">
-            Scrub or tap anywhere across the next 24 hours to inspect real Swiss Ephemeris harmony vs. friction waves and when each planetary aspect peaks.
+            Scrub or tap across the next 24 hours to see harmony vs. friction waves and when each contact peaks.
           </p>
         </div>
 
@@ -708,7 +681,7 @@ export function D3DailyEnergyChart({ chart }: D3DailyEnergyChartProps) {
           type="button"
           onClick={() => fetchForecast(true)}
           disabled={forecast.isPending}
-          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-cyan-400/40 bg-cyan-950/30 px-3.5 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-900/40 disabled:opacity-50"
+          className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-cyan-400/40 bg-cyan-950/30 px-3.5 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-900/40 disabled:opacity-50"
         >
           <RefreshCw size={13} className={forecast.isPending ? "animate-spin" : ""} />
           <span>{forecast.isPending ? "Mapping 24h Sky…" : "Recalculate 24h Curve"}</span>
@@ -737,7 +710,7 @@ export function D3DailyEnergyChart({ chart }: D3DailyEnergyChartProps) {
                 <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-amber-300">
                   <Clock size={11} /> Selected Time
                 </span>
-                <p className="mt-1 font-mono text-sm font-bold text-white">
+                <p className="mt-1 font-mono text-sm font-bold text-white tabular-nums">
                   {formatDateTime(selectedPoint.moment)}
                 </p>
                 <p className="text-[11px] text-slate-400">{selectedPoint.signal}</p>
@@ -750,7 +723,7 @@ export function D3DailyEnergyChart({ chart }: D3DailyEnergyChartProps) {
                 <p className="mt-1 font-serif text-2xl font-bold text-[#2DD4BF] tabular-nums">
                   {selectedPoint.flowPct !== null ? `${selectedPoint.flowPct}%` : "—"}
                 </p>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-slate-400 tabular-nums">
                   {Math.round(selectedPoint.flowWeight)} weighted pts
                 </p>
               </div>
@@ -762,7 +735,7 @@ export function D3DailyEnergyChart({ chart }: D3DailyEnergyChartProps) {
                 <p className="mt-1 font-serif text-2xl font-bold text-[#FB7185] tabular-nums">
                   {selectedPoint.frictionPct !== null ? `${selectedPoint.frictionPct}%` : "—"}
                 </p>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-slate-400 tabular-nums">
                   {Math.round(selectedPoint.frictionWeight)} weighted pts
                 </p>
               </div>
@@ -776,7 +749,7 @@ export function D3DailyEnergyChart({ chart }: D3DailyEnergyChartProps) {
                     <p className="mt-1 text-xs font-bold text-white">
                       {selectedPoint.score.tightest.transit} {ASPECT_SYMBOLS[selectedPoint.score.tightest.aspect] || selectedPoint.score.tightest.aspect} {selectedPoint.score.tightest.natal}
                     </p>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px] text-slate-400 tabular-nums">
                       {selectedPoint.score.tightest.orb.toFixed(2)}° orb · {selectedPoint.contactsCount} total active
                     </p>
                   </>
@@ -804,7 +777,7 @@ export function D3DailyEnergyChart({ chart }: D3DailyEnergyChartProps) {
               </span>
             </div>
             {peakFlowPoint && (
-              <span className="font-mono text-[11px] text-teal-300">
+              <span className="font-mono text-[11px] text-teal-300 tabular-nums">
                 Best window: {formatClock(peakFlowPoint.date)} ({peakFlowPoint.flowPct}% flow)
               </span>
             )}
@@ -823,23 +796,21 @@ export function D3DailyEnergyChart({ chart }: D3DailyEnergyChartProps) {
                   Planetary Aspect Patterns Across 24 Hours
                 </h3>
                 <p className="text-xs text-slate-400">
-                  Major aspects carry 100% weight (★); minor aspects carry 50% subtle nuance (✧). Gold diamonds mark exactness peaks. Click any row for plain-English insight.
+                  Gold diamonds mark exactness peaks. Click any row for plain-English insight.
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-white/5 p-1 text-[11px]">
+              <div className="flex flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-white/5 p-1 text-xs">
                 {[
                   { id: "all", label: `All (${allAspectLanes.length})` },
-                  { id: "major", label: "★ Major 100%" },
-                  { id: "minor", label: "✧ Minor 50%" },
                   { id: "flow", label: "Flow" },
                   { id: "friction", label: "Friction" },
                 ].map((f) => (
                   <button
                     key={f.id}
                     type="button"
-                    onClick={() => { setPatternFilter(f.id as any); setShowAllLanes(false); setSelectedLaneId(null); }}
-                    className={`rounded-lg px-2.5 py-1 font-semibold transition ${
+                    onClick={() => setPatternFilter(f.id as any)}
+                    className={`whitespace-nowrap shrink-0 rounded-lg px-2.5 py-1 font-semibold transition ${
                       patternFilter === f.id
                         ? "bg-[#D9B66F] text-black"
                         : "text-slate-300 hover:text-white"
@@ -861,20 +832,6 @@ export function D3DailyEnergyChart({ chart }: D3DailyEnergyChartProps) {
               </p>
             )}
 
-            {matchingLanes.length > 12 && (
-              <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-300">
-                <span>Showing {filteredLanes.length} of {matchingLanes.length} matching aspect patterns.</span>
-                <button
-                  type="button"
-                  aria-expanded={showAllLanes}
-                  onClick={() => setShowAllLanes(value => !value)}
-                  className="rounded-lg border border-cyan-400/40 bg-cyan-950/40 px-3 py-2 font-semibold text-cyan-200 hover:bg-cyan-900/50"
-                >
-                  {showAllLanes ? "Show first 12 patterns" : `Show all ${matchingLanes.length} patterns`}
-                </button>
-              </div>
-            )}
-
             {/* Selected Aspect Pattern Everyday Human Explanation */}
             {activeLane && (() => {
               const peakTime = validPoints[activeLane.peakIndex]?.moment;
@@ -883,7 +840,7 @@ export function D3DailyEnergyChart({ chart }: D3DailyEnergyChartProps) {
                   <div className="flex flex-wrap items-start justify-between gap-2 border-b border-white/10 pb-3">
                     <div>
                       <span className="text-[10px] font-bold uppercase tracking-wider text-[#D9B66F]">
-                        {activeLane.isMajor ? "★ Major Pattern (100%)" : "✧ Minor Pattern (50%)"} · Tightest orb {activeLane.minOrb.toFixed(2)}°
+                        ★ Major Pattern · Tightest orb {activeLane.minOrb.toFixed(2)}°
                         {peakTime ? ` around ${formatClock(peakTime)}` : ""}
                       </span>
                       <h4 className="mt-0.5 font-serif text-lg font-bold text-white">

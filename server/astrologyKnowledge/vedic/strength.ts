@@ -1,4 +1,4 @@
-import { ephemerisXYZ } from "../../ephemeris";
+import { heliocentricOrbitalStateXYZ } from "../../ephemeris";
 import sweph from "sweph";
 import {
   noaaSunriseUtc,
@@ -385,7 +385,7 @@ function meanOrbitalLongitude(jd: number, id: number) {
     orbit.flag >= 0 && orbit.data?.slice(6, 8).every(Number.isFinite),
     `Orbital anomalies missing for ${id}.`
   );
-  const { xyz, velocity } = ephemerisXYZ(jd, id, 8 | 16);
+  const { xyz, velocity } = heliocentricOrbitalStateXYZ(jd, id);
   const r = [xyz.x, xyz.y, xyz.z],
     v = velocity;
   const h = [

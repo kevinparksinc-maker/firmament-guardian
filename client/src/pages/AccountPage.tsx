@@ -34,12 +34,7 @@ export default function AccountPage() {
       if (mode === "register") await register.mutateAsync({ name, email, password });
       else await login.mutateAsync({ email, password });
       setPassword("");
-      try {
-        sessionStorage.removeItem("manus-cookie");
-      } catch {
-        // Cookie authentication can continue; never log credentials or session values.
-        console.warn("[Account] Browser session storage cleanup was blocked.");
-      }
+      try { sessionStorage.removeItem("manus-cookie"); } catch { /* Cookie login does not require browser token storage. */ }
       const account = await utils.auth.me.fetch();
       if (!account) throw new Error("The browser did not retain your sign-in session. Open this app directly in your browser and try again.");
       navigate(returnPath());
@@ -61,6 +56,9 @@ export default function AccountPage() {
       </form>}
       {availability.data?.legacySignInAvailable && <button type="button" disabled={submitting} onClick={() => void startLegacyLogin().catch(cause => setError(cause.message))} className="rounded-xl border border-white/20 p-3 text-sm">Sign in with your original Manus account</button>}
     </>}
-    <Link href="/" className="inline-flex rounded-xl border border-white/20 px-5 py-3">Continue to the observatory</Link>
+    <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+      <Link href="/" className="inline-flex rounded-xl border border-white/20 px-5 py-3">Continue to the observatory</Link>
+      <Link href="/admin/prompts" className="text-xs text-slate-400 underline-offset-4 hover:text-amber-200 hover:underline">AI Prompt &amp; Filter Audit (Admin)</Link>
+    </div>
   </main>;
 }

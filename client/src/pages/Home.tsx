@@ -91,12 +91,7 @@ export default function Home({ section = "home" }: { section?: ProfileSection })
 
   const handleAskMasterInterpreter = (question: string) => {
     if (section !== "reading") {
-      try {
-        sessionStorage.setItem("fg:pending-interpreter-prompt", question);
-      } catch {
-        toast.error("Your browser blocked temporary storage. Your question was not sent. Please open the Reading page and enter it there.");
-        return;
-      }
+      try { sessionStorage.setItem("fg:pending-interpreter-prompt", question); } catch {}
       navigate("/reading");
       return;
     }
@@ -346,7 +341,7 @@ export default function Home({ section = "home" }: { section?: ProfileSection })
   return (
     <div className="relative min-h-screen isolate bg-transparent text-slate-100 selection:bg-violet-400/30">
       <div
-        className="pointer-events-none fixed inset-0 z-0 bg-[linear-gradient(180deg,rgba(3,5,12,.10),rgba(3,5,12,.34)_62%,rgba(3,5,12,.56))]"
+        className="pointer-events-none fixed inset-0 z-0 bg-[linear-gradient(180deg,rgba(3,5,12,.10),rgba(3,5,12,.58)_62%,rgba(3,5,12,.86)),url('/assets/firmament-starfield.png')] bg-cover bg-top bg-fixed"
         aria-hidden="true"
       />
       <ObservatorySoundscape />

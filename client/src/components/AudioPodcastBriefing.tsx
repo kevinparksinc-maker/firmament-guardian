@@ -5,6 +5,8 @@ import { Headphones, Play, Pause, RotateCcw, RotateCw, Sparkles, Radio, FileText
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { readingProse } from "@shared/readingProse";
+import { formatReadingError } from "@/lib/utils";
 import type { ChartResult } from "../../../server/astronomy";
 
 interface AudioPodcastBriefingProps {
@@ -41,8 +43,18 @@ export function AudioPodcastBriefing({
     setBriefingChapters([]); setBriefingError(""); setActiveChapterIndex(0); setIsPlaying(false);
     if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
     if (chart) briefing.mutate({ chart }, {
-      onSuccess: result => { if (version === briefingVersion.current) setBriefingChapters(result.chapters); },
-      onError: error => { if (version === briefingVersion.current) setBriefingError(error.message); },
+      onSuccess: result => {
+        if (version === briefingVersion.current) {
+          setBriefingChapters(
+            result.chapters.map(ch => ({ ...ch, text: readingProse(ch.text) }))
+          );
+        }
+      },
+      onError: error => {
+        if (version === briefingVersion.current) {
+          setBriefingError(formatReadingError(error));
+        }
+      },
     });
     return () => { briefingVersion.current++; };
   }, [chart, briefingRetry]);
@@ -163,7 +175,7 @@ export function AudioPodcastBriefing({
                 Voice-First Daily Cosmic Podcast
               </span>
               {isPlaying && (
-                <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-500/30 animate-pulse text-[10px]">
+                <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-500/30 text-[10px]">
                   ON AIR
                 </Badge>
               )}
@@ -336,7 +348,7 @@ export function AudioPodcastBriefing({
                       {ch.title}
                     </span>
                     {isActive && isPlaying && (
-                      <span className="flex h-2 w-2 rounded-full bg-cyan-400 animate-pulse" />
+                      <span className="flex h-2 w-2 rounded-full bg-cyan-400" />
                     )}
                   </div>
                   <p className="text-[11px] text-slate-400 mt-1 line-clamp-1">

@@ -37,6 +37,7 @@ import {
   runAstrologyEngineAudit,
   generateLifeStoryChapter,
 } from "./lifeStoryEngine";
+import { generateSoulJourneyReading } from "./soulJourneyEngine";
 import {
   followUp,
   generateChapter,
@@ -133,6 +134,7 @@ const chartPayloadShape = z.object({
   utc: z.string().min(1).max(60),
   julianDay: z.number().finite(),
   movingBodies: z.array(chartRowPayload).min(1).max(50),
+  minorBodies: z.array(chartRowPayload).max(30).optional(),
   frozenStars: z.array(chartRowPayload).max(100),
   transits: z.array(chartRowPayload).max(80),
   houses: z.array(z.number().finite()).length(12),
@@ -517,16 +519,64 @@ export const appRouter = router({
             .trim()
             .max(2000)
             .default("What is the core life purpose and integrated trajectory of this chart?"),
+          birthName: z.string().trim().max(200).optional(),
+          evaluationDate: z
+            .string()
+            .regex(/^\d{4}-\d{2}-\d{2}$/, "evaluationDate must be YYYY-MM-DD")
+            .optional(),
+          endOfLifeDate: z
+            .string()
+            .regex(/^\d{4}-\d{2}-\d{2}$/, "endOfLifeDate must be YYYY-MM-DD")
+            .optional(),
         })
       )
       .mutation(async ({ input }) => {
+        const narrativeOptions = {
+          birthName: input.birthName,
+          evaluationDate: input.evaluationDate,
+          endOfLifeDate: input.endOfLifeDate,
+        };
         if (input.chart) {
           const { synthesis } = await synthesizeChartForReading(input.chart, input.mode, input.question);
-          return narrateMasterSynthesis(synthesis, input.question);
+          return narrateMasterSynthesis(synthesis, input.question, "", narrativeOptions);
         }
         const snapshot = await buildUnifiedMasterChart({ ...input, mode: input.mode });
         const { synthesis } = await synthesizeMasterSnapshot(snapshot, input.mode, input.question);
-        return narrateMasterSynthesis(synthesis, input.question);
+        return narrateMasterSynthesis(synthesis, input.question, "", narrativeOptions);
+      }),
+    soulJourney: aiProcedure
+      .input(
+        chartResultInput.extend({
+          mode: z.enum(["natal", "transit", "combined"]).default("natal"),
+          question: z
+            .string()
+            .trim()
+            .max(2000)
+            .default(
+              "Reveal my karmic life path, active Dasha unfolding, nodal evolution, and dharmic calling."
+            ),
+          birthName: z.string().trim().max(200).optional(),
+          evaluationDate: z
+            .string()
+            .regex(/^\d{4}-\d{2}-\d{2}$/, "evaluationDate must be YYYY-MM-DD")
+            .optional(),
+          endOfLifeDate: z
+            .string()
+            .regex(/^\d{4}-\d{2}-\d{2}$/, "endOfLifeDate must be YYYY-MM-DD")
+            .optional(),
+        })
+      )
+      .mutation(async ({ input }) => {
+        return generateSoulJourneyReading(
+          input.chart as ChartResult,
+          input.mode,
+          input.question,
+          {
+            birthName: input.birthName,
+            evaluationDate: input.evaluationDate,
+            endOfLifeDate: input.endOfLifeDate,
+          }
+        );
       }),
     chapter: aiProcedure
       .input(

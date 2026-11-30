@@ -140,7 +140,7 @@ function selectRepresentativeFindings<T extends { subject: string; strength?: st
   if (findings.length <= limit) return findings;
 
   // Keep highest-strength and core luminary/angle subjects first.
-  const priorityRe = /\b(Sun|Moon|Ascendant|Descendant|Midheaven|North Node|South Node|Mercury|Venus|Mars|Jupiter|Saturn|D9|D10|Lagna|Shadbala|Bhava Bala|Mansion|Manzil|Nakshatra|Decan)\b/i;
+  const priorityRe = /\b(Sun|Moon|Ascendant|Midheaven|North Node|Mercury|Venus|Mars|Jupiter|Saturn|D9|D10|Lagna)\b/i;
   const sorted = [...findings].sort((a, b) => {
     const aPri = priorityRe.test(a.subject) ? 1 : 0;
     const bPri = priorityRe.test(b.subject) ? 1 : 0;
@@ -151,21 +151,22 @@ function selectRepresentativeFindings<T extends { subject: string; strength?: st
 }
 
 /**
- * Compact LLM packet preserving all method IDs, evidence IDs, Canon rules,
- * and sufficient finding depth across every calculated system.
+ * Compact LLM packet (~12k-20k tokens vs ~555k tokens in packSynthesis).
+ * Drops duplicate fullMethodOutcomes/sourceSnapshot/audit blobs and bounds high-cardinality
+ * tables (D2-D60 vargas, 57 transit essays) while preserving method IDs, evidence IDs, and Canon rules.
  */
 export function packCompactSynthesisForLLM(
   synthesis: SynthesisResult,
   options: CompactSynthesisOptions = {}
 ) {
   const opts = {
-    maxJudgmentChars: options.maxJudgmentChars ?? 300,
-    maxVargaRows: options.maxVargaRows ?? 8,
-    maxTransitRows: options.maxTransitRows ?? 16,
-    maxHouseRows: options.maxHouseRows ?? 12,
-    maxOtherRows: options.maxOtherRows ?? 12,
+    maxJudgmentChars: options.maxJudgmentChars ?? 135,
+    maxVargaRows: options.maxVargaRows ?? 4,
+    maxTransitRows: options.maxTransitRows ?? 12,
+    maxHouseRows: options.maxHouseRows ?? 8,
+    maxOtherRows: options.maxOtherRows ?? 6,
   };
-  const preserveFullMethodRegistry = options.preserveFullMethodRegistry ?? true;
+  const preserveFullMethodRegistry = options.preserveFullMethodRegistry ?? false;
 
   const allSources = Array.from(
     new Map(
@@ -206,55 +207,38 @@ export function packCompactSynthesisForLLM(
     ? fullSourceIndex
     : new Map(sources.map((rule, index) => [`${rule.ruleId}:${rule.sourceTitle ?? ""}`, index]));
 
-  const findingsTotal = rawOutcomes.reduce((n, item) => n + item.outcome.findingJudgments.length, 0);
-  const findingsIncluded = rawOutcomes.reduce((n, item) => n + item.selected.length, 0);
-  const omittedFindings = rawOutcomes.reduce(
-    (n, item) => n + item.outcome.findingJudgments.length - item.selected.length,
-    0
-  );
-  const shortenedJudgments = rawOutcomes.reduce(
-    (n, item) =>
-      n +
-      item.selected.filter(
-        f => f.judgment.replace(/\s+/g, " ").trim().length > opts.maxJudgmentChars
-      ).length,
-    0
-  );
-  const truncated =
-    rawOutcomes.some(
-      item =>
-        item.selected.length < item.outcome.findingJudgments.length ||
-        item.selected.some(
-          f =>
-            f.judgment.replace(/\s+/g, " ").trim().length > opts.maxJudgmentChars ||
-            f.evidenceIds.length > 5
-        )
-    ) ||
-    synthesis.methodFindings.some(
-      method => preserveFullMethodRegistry && method.evidenceIds.length > 24
-    ) ||
-    synthesis.contradictionsAndTensions.length > 8 ||
-    synthesis.themes.length > 12 ||
-    synthesis.themes
-      .slice(0, 12)
-      .some(theme => theme.humanTheme.replace(/\s+/g, " ").trim().length > 240);
-
   return {
     snapshotId: synthesis.snapshotId,
     coverage: {
-      summaryOnly: truncated,
-      findingsTotal,
-      findingsIncluded,
-      omittedFindings,
-      shortenedJudgments,
-      truncated,
-      upstreamAuditPassed: synthesis.qualityAudit?.passed ?? null,
+      summaryOnly: true,
+      findingsTotal: rawOutcomes.reduce((n, item) => n + item.outcome.findingJudgments.length, 0),
+      findingsIncluded: rawOutcomes.reduce((n, item) => n + item.selected.length, 0),
+      omittedFindings: rawOutcomes.reduce((n, item) => n + item.outcome.findingJudgments.length - item.selected.length, 0),
+      shortenedJudgments: rawOutcomes.reduce((n, item) => n + item.selected.filter(f => f.judgment.replace(/\s+/g, " ").trim().length > opts.maxJudgmentChars).length, 0),
+      truncated:
+        rawOutcomes.some(
+          item =>
+            item.selected.length < item.outcome.findingJudgments.length ||
+            item.selected.some(
+              f =>
+                f.judgment.replace(/\s+/g, " ").trim().length > opts.maxJudgmentChars ||
+                f.evidenceIds.length > 3
+            )
+        ) ||
+        synthesis.methodFindings.some(
+          method => preserveFullMethodRegistry && method.evidenceIds.length > 16
+        ) ||
+        synthesis.contradictionsAndTensions.length > 6 ||
+        synthesis.themes.length > 10 ||
+        synthesis.themes
+          .slice(0, 10)
+          .some(theme => theme.humanTheme.replace(/\s+/g, " ").trim().length > 160),
     },
     methodFindings: (synthesis.methodFindings ?? []).map(({ findings: _raw, ...metadata }) => {
       if (preserveFullMethodRegistry) {
         return {
           ...metadata,
-          evidenceIds: (metadata.evidenceIds ?? []).slice(0, 24),
+          evidenceIds: (metadata.evidenceIds ?? []).slice(0, 16),
         };
       }
       return {
@@ -282,7 +266,7 @@ export function packCompactSynthesisForLLM(
       findingJudgments: selected.map(f => [
         f.subject,
         truncateSentence(f.judgment ?? "", opts.maxJudgmentChars),
-        (f.evidenceIds ?? []).slice(0, 5),
+        (f.evidenceIds ?? []).slice(0, 3),
         Array.from(
           new Set(
             (f.rules ?? []).map(rule =>
@@ -296,10 +280,10 @@ export function packCompactSynthesisForLLM(
       ]),
     })),
     canonApplications: sources,
-    contradictionsAndTensions: (synthesis.contradictionsAndTensions ?? []).slice(0, 8),
-    themes: (synthesis.themes ?? []).slice(0, 12).map(theme => ({
+    contradictionsAndTensions: (synthesis.contradictionsAndTensions ?? []).slice(0, 6),
+    themes: (synthesis.themes ?? []).slice(0, 10).map(theme => ({
       id: theme.id,
-      humanTheme: truncateSentence(theme.humanTheme, 240),
+      humanTheme: truncateSentence(theme.humanTheme, 160),
     })),
     ...(synthesis.timingOverview ? { timingOverview: synthesis.timingOverview } : {}),
   };
@@ -315,3 +299,4 @@ export function formatCompactSynthesisContext(
     JSON.stringify(packCompactSynthesisForLLM(synthesis, options)),
   ].join("\n");
 }
+

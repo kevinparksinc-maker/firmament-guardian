@@ -12,16 +12,16 @@ import {
 import { synthesizeChartForReading, synthesizeMasterSnapshot } from "./astrologyKnowledge/synthesis/readingBridge";
 import { retrievePlacementDossier } from "./astrologyKnowledge/canon/retriever";
 import { FIXED_STAR_CANON_RECORDS } from "./astrologyKnowledge/canon/fixedStarsAndLots";
-import { describeAspectPair, describeAspectFallback } from "../shared/energyInterpretation";
+import { describeAspectPair } from "../shared/energyInterpretation";
 import { calculateEnergyStarsAndLots } from "../shared/energyStarsAndLots";
 import { runInterpretation } from "./astrologyKnowledge/synthesis/interpretationPipeline";
 import { MINI_SYNTHESIS_STYLE } from "./master-interpreter";
 import { scrubNonHoraryAstrologyJargon } from "./astrologyKnowledge/synthesis/narrative";
 
 /** A short AI interpretation for a clicked contact; detailed calculated evidence stays intact. */
-async function narrateFocusedContactMini(reading: FocusedReading, synthesis: SynthesisResult, lens?: FocusTarget["lens"], focusedPlacement?: string): Promise<string> {
+async function narrateFocusedContactMini(reading: FocusedReading, synthesis: SynthesisResult, lens?: FocusTarget["lens"]): Promise<string> {
   const result = await runInterpretation("FOCUSED_MINI", synthesis, {
-    maxTokens: focusedPlacement ? 900 : 450,
+    maxTokens: 450,
     timeoutMs: 60_000,
     messages: [
       {
@@ -31,6 +31,7 @@ async function narrateFocusedContactMini(reading: FocusedReading, synthesis: Syn
           "\nReturn only one 90–130-word flowing second-person paragraph translating this exact focus through the full calculated chart silently. Show what you actually do in ordinary life, what you are trying to protect or get, and how it lands on others, balancing natural strength with friction. Keep ALL astrology terminology out of the paragraph (never name planets, signs, houses, degrees, aspects, mansions, bounds, faces, or Lots). No headings, bullet lists, invented history, or recap endings.",
       },
       { role: "user", content: stringifyEvidence({
+        snapshotId: synthesis.snapshotId,
         title: reading.title,
         lens: lens && lens !== "all" ? { mind: "mood and focus", work: "work and money", love: "relationships and conversation" }[lens] : "everyday life",
         moment: reading.moment,
@@ -39,7 +40,7 @@ async function narrateFocusedContactMini(reading: FocusedReading, synthesis: Syn
         gaps: reading.gaps,
       }) },
     ],
-  }, focusedPlacement ? { focusedPlacement } : "complete");
+  });
   if (["length", "max_tokens"].includes(result.choices[0]?.finish_reason ?? ""))
     throw new Error("FOCUSED_MINI_INCOMPLETE: AI response was truncated.");
   const content = result.choices[0]?.message?.content;
@@ -63,7 +64,7 @@ export type FocusTarget = {
 export type FocusedReading = {
   title: string;
   miniNarrative?: string;
-  synthesisUnavailable?: true;
+  synthesisUnavailable?: boolean;
   snapshotId: string;
   moment: string;
   sections: Array<{
@@ -95,8 +96,10 @@ export async function buildFocusedReading(
     : verification;
   const bodies: ChartRow[] = [
     ...canonicalChart.movingBodies,
+    ...(canonicalChart.minorBodies ?? []),
     canonicalChart.ascendant,
     canonicalChart.descendant,
+    canonicalChart.midheaven,
     canonicalChart.northNode,
     canonicalChart.southNode,
   ].filter((row): row is ChartRow => Boolean(row));
@@ -138,9 +141,6 @@ export async function buildFocusedReading(
     const starLayer = calculateEnergyStarsAndLots(canonicalChart).natalStarPositions.find(
       pos => pos.starName === star.name
     );
-    const transitStar = target.layer === "transit";
-    const placementLabel = transitStar ? "Placement at the selected transit time" : "Your natal placement";
-    const frame = transitStar ? "event" : "natal";
     reading.title = star.name;
     reading.evidence.push({
       id: `star-${star.name}`,
@@ -148,16 +148,20 @@ export async function buildFocusedReading(
       value: `${star.firmamentLockedLongitude.toFixed(4)}° · ${star.constellation}`,
     });
     if (starLayer) {
+      const statusLabel =
+        starLayer.activationStatus === "active"
+          ? `Active Fixed-Star Configuration (${starLayer.activeMajorAspects.map(a => `${a.bodyName} ${a.aspect} ${a.orbDeg.toFixed(2)}°`).join(", ")})`
+          : "Passive Fixed-Star Placement (chart detail only; not automatically included in synthesized readings)";
       reading.evidence.push({
         id: `star-house-${star.name}`,
-        label: placementLabel,
-        value: `${starLayer.starDisplay} · House ${starLayer.house} (${starLayer.houseArena})`,
+        label: "Your natal placement",
+        value: `${starLayer.starDisplay} · House ${starLayer.house} (${starLayer.houseArena}) · ${statusLabel}`,
       });
       section(
-        `star-${frame}-position`,
-        `${placementLabel} · ${starLayer.sign} · House ${starLayer.house}`,
-        transitStar ? [`At the selected moment, ${star.name} falls in House ${starLayer.house} (${starLayer.houseArena}).`] : [starLayer.personalHouseReading, starLayer.sabotageOrShadowRisk],
-        [`Calculated ${frame} house frame; fixed-star position layer`]
+        "star-natal-position",
+        `Your natal placement · ${starLayer.sign} · House ${starLayer.house} · ${starLayer.activationStatus === "active" ? "Active Configuration" : "Passive Placement"}`,
+        [starLayer.personalHouseReading, starLayer.sabotageOrShadowRisk],
+        ["Calculated natal house frame; fixed-star activation layer"]
       );
     }
     if (star.ptolemaicPlanetaryNature === "Not yet source-verified")
@@ -203,25 +207,14 @@ export async function buildFocusedReading(
         "star-house-solo",
         "Un-aspected standalone placement",
         [
-          `No ${frame} body sits within 5° of ${star.name}. Instead, ${star.name} operates directly through House ${starLayer.house} (${starLayer.houseArena}) in ${starLayer.sign}.`,
+          `No natal planet sits within 5° of ${star.name}. Instead, ${star.name} operates directly through House ${starLayer.house} (${starLayer.houseArena}) in ${starLayer.sign}.`,
         ],
-        [`Calculated ${frame} house frame; fixed-star catalog`]
+        ["Calculated natal house frame; fixed-star catalog"]
       );
     }
     reading.sourceNotes.push(star.firmamentOrbRule.statement);
-    if (includeMiniNarrative && !reading.miniNarrative) {
-      try {
-        reading.miniNarrative = await narrateFocusedContactMini(reading, verification.synthesis, target.lens, star.name);
-      } catch (error) {
-        // Stellar calculations and their sourced Canon must remain readable
-        // even when all configured language-model providers are unavailable.
-        const message = error instanceof Error ? error.message : "";
-        const code = message.match(/^[A-Z][A-Z_]+:/)?.[0] ?? "SYNTHESIS_FAILED:";
-        const status = message.match(/HTTP \d{3}/)?.[0];
-        console.warn("[focusedReading] Star synthesis unavailable", code, status ?? "");
-        reading.synthesisUnavailable = true;
-      }
-    }
+    if (includeMiniNarrative && !reading.miniNarrative)
+      reading.miniNarrative = await narrateFocusedContactMini(reading, verification.synthesis, target.lens);
     return reading;
   }
   const row = bodies.find(row => row.name === target.name);
@@ -236,8 +229,10 @@ export async function buildFocusedReading(
         : canonicalChart;
     const rooted = [
       ...rootedChart.movingBodies,
+      ...(rootedChart.minorBodies ?? []),
       rootedChart.ascendant,
       rootedChart.descendant,
+      rootedChart.midheaven,
       rootedChart.northNode,
       rootedChart.southNode,
     ].find(body => body?.name === target.otherName);
@@ -381,20 +376,8 @@ export async function buildFocusedReading(
         rootedDossier.planetInHouseKnowledge.sourceCaveat,
         rootedDossier.planetInHouseKnowledge.interpretiveGuardrail
       );
-    if (includeMiniNarrative) {
-      try {
-        reading.miniNarrative = await narrateFocusedContactMini(reading, verification.synthesis, target.lens, `${row.name}|${rooted.name}`);
-      } catch (error) {
-        // The contact geometry and Canon have already been computed. An exhausted
-        // AI provider must not turn a valid aspect into a customer-facing 429.
-        const message = error instanceof Error ? error.message : "";
-        const code = message.match(/^[A-Z][A-Z_]+:/)?.[0] ?? "SYNTHESIS_FAILED:";
-        const status = message.match(/HTTP \d{3}/)?.[0];
-        console.warn("[focusedReading] Contact synthesis unavailable", code, status ?? "");
-        reading.miniNarrative = describeAspectFallback(row.name, rooted.name, contact.aspect);
-        reading.synthesisUnavailable = true;
-      }
-    }
+    if (includeMiniNarrative)
+      reading.miniNarrative = await narrateFocusedContactMini(reading, verification.synthesis, target.lens);
     return reading;
   }
   const sun = canonicalChart.movingBodies.find(body => body.name === "Sun");
@@ -563,14 +546,14 @@ export async function buildFocusedReading(
   }
   for (const contact of dossier.fixedStarContacts) {
     reading.evidence.push({
-      id: `star-contact-${contact.star.name}`,
-      label: contact.star.name,
-      value: `${contact.orbDeg.toFixed(2)}° orb`,
+      id: `star-contact-${contact.star.name}-${contact.aspect}`,
+      label: `${row.name} ${contact.aspect} ${contact.star.name}`,
+      value: `${contact.aspect} · ${contact.orbDeg.toFixed(2)}° orb`,
     });
     if (contact.star.ptolemaicPlanetaryNature !== "Not yet source-verified")
       section(
-        `star-${contact.star.name}`,
-        `Fixed star · ${contact.star.name}`,
+        `star-${contact.star.name}-${contact.aspect}`,
+        `Active fixed star · ${row.name} ${contact.aspect} ${contact.star.name} (${contact.orbDeg.toFixed(2)}° orb)`,
         [
           contact.star.traditionalMeaning,
           `Constructive expression: ${contact.star.giftWhenIntegrated}`,
@@ -615,21 +598,8 @@ export async function buildFocusedReading(
       "This is the selected transit moment. Event-house meanings describe current context; natal personality and life-history claims are not inferred from a temporary transit placement."
     );
   }
-  if (includeMiniNarrative) {
-    try {
-      reading.miniNarrative = await narrateFocusedContactMini(
-        reading, verification.synthesis, target.lens, row.name
-      );
-    } catch (error) {
-      // Preserve the already calculated placement and its Canon even on a
-      // transit-specific AI outage. Retry can request fresh prose later.
-      const message = error instanceof Error ? error.message : "";
-      const code = message.match(/^[A-Z][A-Z_]+:/)?.[0] ?? "SYNTHESIS_FAILED:";
-      const status = message.match(/HTTP \d{3}/)?.[0];
-      console.warn("[focusedReading] Natal placement synthesis unavailable", code, status ?? "");
-      reading.synthesisUnavailable = true;
-    }
-  }
+  if (includeMiniNarrative)
+    reading.miniNarrative = await narrateFocusedContactMini(reading, verification.synthesis, target.lens);
   return reading;
 }
 
@@ -658,11 +628,7 @@ export async function readFocusedPlacement(chart: ChartResult, target: FocusTarg
   focusedCache.set(key, { expiresAt: Date.now() + 30 * 60_000, reading });
   while (focusedCache.size > 32) focusedCache.delete(focusedCache.keys().next().value!);
   try {
-    const result = await reading;
-    if (result.synthesisUnavailable && focusedCache.get(key)?.reading === reading) {
-      focusedCache.delete(key);
-    }
-    return result;
+    return await reading;
   } catch (error) {
     if (focusedCache.get(key)?.reading === reading) focusedCache.delete(key);
     throw error;

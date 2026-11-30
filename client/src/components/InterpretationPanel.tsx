@@ -5,6 +5,7 @@ import {
   Brain,
   Check,
   Compass,
+  Flame,
   Loader2,
   MessageCircle,
   Mic,
@@ -20,6 +21,9 @@ import { AIChatBox, type Message } from "@/components/AIChatBox";
 import { AudioReader } from "@/components/AudioReader";
 import { BehavioralIntelligencePanel } from "@/components/BehavioralIntelligencePanel";
 import { Interpreter2050 } from "@/components/Interpreter2050";
+import { SoulJourneyPanel } from "@/components/SoulJourneyPanel";
+import { readingProse } from "@shared/readingProse";
+import { formatReadingError } from "@/lib/utils";
 import type { ChartResult } from "../../../server/astronomy";
 import type { AstrologyEvidencePacket } from "../../../server/astrologyKnowledge/types";
 import { startLogin } from "@/const";
@@ -251,6 +255,7 @@ function InterpretationPanelInner({
     () => loadCachedReading(chart, initialMode, initialQuestion, cacheScope)?.messages ?? []
   );
   const [isGeneratingReading, setIsGeneratingReading] = useState(false);
+  const [readingLens, setReadingLens] = useState<"karmic_evolution" | "behavioral">("behavioral");
   const [collapsedChapters, setCollapsedChapters] = useState<
     Record<string, boolean>
   >({});
@@ -304,12 +309,14 @@ function InterpretationPanelInner({
     return () => { masterSynthesisRequest.current++; };
   }, [chart, mode, activeQuestion]);
   const chapterMutation = trpc.interpretation.chapter.useMutation();
+  const readingRunVersion = useRef(0);
   const chat = trpc.interpretation.followUp.useMutation({
     onSuccess: answer => {
-      setLastAnswer(answer);
+      const cleaned = readingProse(answer);
+      setLastAnswer(cleaned);
       setMessages(current => [
         ...current,
-        { role: "assistant", content: answer },
+        { role: "assistant", content: cleaned },
       ]);
     },
   });
@@ -331,8 +338,10 @@ function InterpretationPanelInner({
   const generateChapterAt = async (
     base: Interpretation,
     index: number,
-    questionOverride = readingQuestion
+    questionOverride = readingQuestion,
+    runVersion = readingRunVersion.current
   ) => {
+    if (runVersion !== readingRunVersion.current) return;
     const chapter = base.chapters[index];
     if (!chapter) return;
     updateChapter(chapter.id, { status: "loading", error: undefined });
@@ -341,7 +350,7 @@ function InterpretationPanelInner({
       .filter(item => item.status === "complete")
       .map(item => `## ${item.title}\n${item.content ?? ""}`);
     try {
-      const result = await chapterMutation.mutateAsync({
+      const rawResult = await chapterMutation.mutateAsync({
         chart,
         mode,
         intelligence: base.intelligence,
@@ -350,6 +359,8 @@ function InterpretationPanelInner({
         analysis: base.analysis ?? "",
         question: questionOverride.trim(),
       });
+      if (runVersion !== readingRunVersion.current) return;
+      const result = readingProse(rawResult);
       const updatedBase: Interpretation = {
         ...base,
         chapters: base.chapters.map(item =>
@@ -363,18 +374,17 @@ function InterpretationPanelInner({
       setCollapsedChapters(prev => ({ ...prev, [chapter.id]: false }));
       const nextIndex = index + 1;
       if (nextIndex < base.chapters.length)
-        await generateChapterAt(updatedBase, nextIndex, questionOverride);
+        await generateChapterAt(updatedBase, nextIndex, questionOverride, runVersion);
     } catch (error) {
+      if (runVersion !== readingRunVersion.current) return;
       updateChapter(chapter.id, {
         status: "error",
-        error:
-          error instanceof Error
-            ? error.message
-            : "This chapter could not be completed.",
+        error: formatReadingError(error, "This chapter could not be completed. Please retry."),
       });
     }
   };
   const run = async (questionOverride?: string) => {
+    const version = ++readingRunVersion.current;
     const q = (questionOverride ?? activeQuestion).trim();
     setReadingQuestion(q);
     if (questionOverride !== undefined) setActiveQuestion(questionOverride);
@@ -389,21 +399,33 @@ function InterpretationPanelInner({
         mode,
         question: q || undefined,
       });
-      const initial = { ...base, chapters: base.chapters as Chapter[] };
+      if (version !== readingRunVersion.current) return;
+      const initial: Interpretation = {
+        ...base,
+        reading: readingProse(base.reading),
+        chapters: base.chapters as Chapter[],
+      };
       setInterpretation(initial);
       saveCachedReading(chart, mode, initial, [], q, cacheScope);
-      await generateChapterAt(initial, 0, q);
+      await generateChapterAt(initial, 0, q, version);
+    } catch {
+      // Handled via generate.error alert state with Retry button
     } finally {
-      setIsGeneratingReading(false);
+      if (version === readingRunVersion.current) {
+        setIsGeneratingReading(false);
+      }
     }
   };
   const retryChapter = async (index: number) => {
     if (!interpretation) return;
+    const version = readingRunVersion.current;
     setIsGeneratingReading(true);
     try {
-      await generateChapterAt(interpretation, index);
+      await generateChapterAt(interpretation, index, readingQuestion, version);
     } finally {
-      setIsGeneratingReading(false);
+      if (version === readingRunVersion.current) {
+        setIsGeneratingReading(false);
+      }
     }
   };
   const send = (question: string, questionMode: ReadingMode = mode) => {
@@ -526,6 +548,58 @@ function InterpretationPanelInner({
       id="ai-reading"
       className="mt-10 scroll-mt-8 space-y-7 border-t border-white/10 pt-10 sm:mt-14 sm:pt-14"
     >
+      <div className="mx-auto max-w-4xl rounded-2xl border border-white/10 bg-slate-950/75 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-amber-300/90">
+            Interpretation Lens
+          </div>
+          <p className="mt-0.5 text-xs text-slate-300">
+            {readingLens === "karmic_evolution"
+              ? "Soul Journey (70% Vedic karmic path · 30% Western archetypes): Dasha cycles, Rahu/Ketu nodal evolution & Dharma/Karma houses."
+              : "Standard Behavioral reading: unified multi-tradition behavioral synthesis & full chapters."}
+          </p>
+        </div>
+        <div role="group" aria-label="Switch reading lens" className="inline-flex rounded-xl border border-white/10 bg-slate-900/90 p-1 shrink-0">
+          <button
+            type="button"
+            aria-pressed={readingLens === "karmic_evolution"}
+            onClick={() => setReadingLens("karmic_evolution")}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all ${
+              readingLens === "karmic_evolution"
+                ? "bg-gradient-to-r from-amber-500/25 to-orange-500/20 text-amber-200 border border-amber-400/45"
+                : "text-slate-400 hover:text-slate-100 border border-transparent"
+            }`}
+          >
+            <Flame className="h-3.5 w-3.5 text-amber-300" />
+            Karmic Evolution
+          </button>
+          <button
+            type="button"
+            aria-pressed={readingLens === "behavioral"}
+            onClick={() => setReadingLens("behavioral")}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all ${
+              readingLens === "behavioral"
+                ? "bg-cyan-500/20 text-cyan-200 border border-cyan-400/45"
+                : "text-slate-400 hover:text-slate-100 border border-transparent"
+            }`}
+          >
+            <Sparkles className="h-3.5 w-3.5 text-cyan-300" />
+            Standard Behavioral
+          </button>
+        </div>
+      </div>
+      {readingLens === "karmic_evolution" ? (
+        <div className="mx-auto max-w-4xl">
+          <SoulJourneyPanel
+            chart={chart}
+            mode={mode}
+            question={
+              activeQuestion ||
+              "Reveal my karmic life path, active Dasha unfolding, nodal evolution, and dharmic calling."
+            }
+          />
+        </div>
+      ) : (
       <div className="mx-auto max-w-4xl rounded-2xl border border-cyan-300/25 bg-slate-950/60 p-5">
         <h3 className="text-xl font-semibold text-cyan-100">Unified Master Chart Synthesis</h3>
         <p className="mt-2 text-sm text-slate-300">Your calculated doctrines and their evidence-backed synthesis load automatically with the chart. Unavailable methods are identified rather than invented.</p>
@@ -559,6 +633,7 @@ function InterpretationPanelInner({
           {visibleMasterSynthesis.themes.map(theme => <details key={theme.id} className="rounded-lg border border-white/10 p-3"><summary className="cursor-pointer font-medium">{theme.humanTheme}</summary><p className="mt-2">{theme.primaryConclusion}</p><p className="mt-2">{theme.whyHow}</p><p className="mt-2 text-xs text-cyan-200">Evidence: {theme.evidenceIds.join(", ") || "Not recorded"}</p></details>)}
         </div>}
       </div>
+      )}
       <div className="mx-auto max-w-4xl text-center">
         <div className="mb-3 flex items-center justify-center gap-2 text-xs uppercase tracking-[0.28em] text-cyan-300">
           <BookOpen className="h-4 w-4" /> Your personal reading
@@ -684,9 +759,9 @@ function InterpretationPanelInner({
         <ReadingProgress chart={chart} />
       )}
       {generate.error && (
-        <div className="mx-auto max-w-5xl rounded-2xl border border-rose-300/20 bg-rose-400/10 p-5 text-sm leading-6 text-rose-100">
-          <div className="font-medium">The chart map could not be opened.</div>
-          <div className="mt-1 text-rose-200/80">{generate.error.message}</div>
+        <div role="alert" className="mx-auto max-w-5xl rounded-2xl border border-rose-300/20 bg-rose-400/10 p-5 text-sm leading-6 text-rose-100">
+          <div className="font-medium">The reading could not be completed.</div>
+          <div className="mt-1 text-rose-200/80">{formatReadingError(generate.error)}</div>
           <Button
             variant="outline"
             onClick={() => void run()}
@@ -756,7 +831,7 @@ function InterpretationPanelInner({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/40 bg-cyan-400/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-cyan-200">
-                      <Sparkles className="h-3 w-3 text-cyan-300 animate-pulse" />
+                      <Sparkles className="h-3 w-3 text-cyan-300" />
                       Life Storytelling Mode Active
                     </span>
                     <span className="hidden sm:inline-flex rounded-full border border-violet-400/30 bg-violet-400/10 px-2.5 py-1 text-[11px] font-medium text-violet-200">
@@ -784,7 +859,7 @@ function InterpretationPanelInner({
                     Translated for Modern 2026 Living
                   </span>
                 </div>
-                <Streamdown>{interpretation.reading}</Streamdown>
+                <Streamdown>{readingProse(interpretation.reading)}</Streamdown>
               </CardContent>
             </Card>
           )}
@@ -934,7 +1009,7 @@ function InterpretationPanelInner({
                           focus a calculation to inspect the evidence behind it.
                         </p>
                       </div>
-                      <Streamdown>{chapter.content}</Streamdown>
+                      <Streamdown>{readingProse(chapter.content ?? "")}</Streamdown>
                     </CardContent>
                   )}
                 </Card>
@@ -1011,7 +1086,7 @@ function InterpretationPanelInner({
                   </div>
                   <AudioReader text={lastAnswer} label="Listen to the answer" />
                   <div className={prose}>
-                    <Streamdown>{lastAnswer}</Streamdown>
+                    <Streamdown>{readingProse(lastAnswer)}</Streamdown>
                   </div>
                 </div>
               )}
@@ -1074,7 +1149,7 @@ function InterpretationPanelInner({
             </CardContent>
           </Card>
           {chat.error && (
-            <p className="text-sm text-rose-300">{chat.error.message}</p>
+            <p role="alert" className="text-sm text-rose-300">{formatReadingError(chat.error)}</p>
           )}
         </div>
       ) : (

@@ -91,6 +91,42 @@ describe("November 16 placement reference", () => {
       "PLACEMENT_SYNTHESIS_INCOMPLETE"
     );
   });
+
+  it("extracts and strips the private <<<AUDIT ... AUDIT>>> pre-prose gate cleanly", async () => {
+    const chart = await calculateMasterChart({
+      ...birth,
+      readingScope: "natal",
+    });
+    const rawWithAudit = [
+      "<<<AUDIT",
+      "WITNESSES:",
+      "- Sun at 28° Scorpio in House 11 collides with Mars rulership and Fortune.",
+      "- Fixed star and lunar station sharpen loyalty into private vigilance.",
+      "KILLED:",
+      "- A sharp, probing mind that is never satisfied with surface-level information. KILLED.",
+      "- You are deeply invested in your convictions. KILLED.",
+      "THESIS: You wait until someone proves their word in action before you open the door, even when you already care.",
+      "AUDIT>>>",
+      "",
+      "You hold back your first impression until you have watched what someone actually does. [evidence: sy-natal-double-sun] People trust you with the part of a problem that requires patience and discretion. [evidence: sy-four-worlds]",
+      "",
+      "You can keep watching long after you know enough to speak. [evidence: arabic-lot-fortune] When that happens, people have to guess what you need while you are waiting for them to show you that they mean what they say. [evidence: sy-natal-double-sun]",
+    ].join("\n");
+    vi.mocked(invokeLLM).mockClear().mockResolvedValue({
+      choices: [{ message: { content: rawWithAudit }, finish_reason: "stop" }],
+    } as never);
+
+    const result = await synthesizePlacement(chart, "Sun");
+    expect(result.synthesis).toBe(text);
+    expect(result.synthesis).not.toContain("<<<AUDIT");
+    expect(result.synthesis).not.toContain("KILLED");
+    expect(result.synthesis).not.toContain("surface-level");
+    expect(result.audit?.controllingThesis).toBe(
+      "You wait until someone proves their word in action before you open the door, even when you already care."
+    );
+    expect(result.audit?.stackedWitnesses?.length).toBe(2);
+    expect(result.claimTrace.length).toBe(4);
+  });
 });
 
 describe("placement calculations", () => {

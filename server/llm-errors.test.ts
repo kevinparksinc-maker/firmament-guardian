@@ -1,45 +1,52 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-
 vi.mock("./_core/env", () => ({
-  ENV: {
-    geminiApiKey: "",
-    groqApiKey: "test-key",
-    groqModel: "test-model",
-    openrouterApiKey: "",
-    anthropicApiKey: "",
-  },
+  ENV: { groqApiKey: "test-key", groqModel: "openai/gpt-oss-120b", geminiApiKey: "", openrouterApiKey: "" },
 }));
 import { invokeLLM } from "./_core/llm";
-
-afterEach(() => vi.unstubAllGlobals());
-
-describe("AI provider request error handling", () => {
-  it("does not retry a rejected 400 or reveal provider response bodies", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
-      error: { message: "Private chart and financial details from provider" },
-    }), { status: 400, statusText: "Bad Request" }));
-    vi.stubGlobal("fetch", fetchMock);
-    const error = await invokeLLM({
-      messages: [{ role: "user", content: "Private chart details" }],
-    }).catch(value => value as Error);
-    expect(error.message).toContain("groq");
-    expect(error.message).toContain("HTTP 400");
-    expect(error.message).not.toMatch(/Private chart|financial details/i);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+describe("AI request error handling", () => {
+  it("reports a 400 provider error without retrying or leaking private chart details", async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            error: { code: "invalid_request_error", message: "Private chart echo" },
+          }),
+          { status: 400, statusText: "Bad Request" }
+        )
+      );
+    vi.stubGlobal("fetch", fetch);
+    const err = await invokeLLM({
+      messages: [{ role: "user", content: "Summary" }],
+    }).catch(e => e as Error);
+    expect(err.message).toContain("GROQ_REQUEST_FAILED: HTTP 400");
+    expect(err.message).not.toContain("Private chart echo");
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
-
-  it("times out a hanging provider call without retrying or leaking the prompt", async () => {
-    const fetchMock = vi.fn((_url: string, init: RequestInit) =>
-      new Promise<Response>((_resolve, reject) => {
-        init.signal?.addEventListener("abort", () => reject(new Error("aborted")), { once: true });
-      }));
-    vi.stubGlobal("fetch", fetchMock);
-    const error = await invokeLLM({
-      messages: [{ role: "user", content: "Private chart details" }],
-      timeoutMs: 40,
-    }).catch(value => value as Error);
-    expect(error.message).toMatch(/AI_PROVIDERS_FAILED: groq .*timeout/i);
-    expect(error.message).not.toContain("Private chart");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+  it("reports the requested timeout and avoids resending the same timed-out generation", async () => {
+    vi.useFakeTimers();
+    const fetch = vi.fn(
+      (_url, init) =>
+        new Promise((_resolve, reject) =>
+          init.signal.addEventListener("abort", () =>
+            reject(new Error("aborted"))
+          )
+        )
+    );
+    vi.stubGlobal("fetch", fetch);
+    const pending = invokeLLM({
+      messages: [{ role: "user", content: "Summary" }],
+      timeoutMs: 180000,
+    });
+    const assertion = expect(pending).rejects.toThrow(
+      /AI_REQUEST_TIMEOUT:.*timeout \(180s\)/
+    );
+    await vi.advanceTimersByTimeAsync(180000);
+    await assertion;
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 });

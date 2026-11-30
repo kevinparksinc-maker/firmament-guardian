@@ -1,6 +1,7 @@
 import { invokeLLM } from "../../_core/llm";
 import { READING_BEHAVIOR_DIRECTIVE } from "../../master-interpreter";
 import { COMBINATION_INTELLIGENCE_CANON } from "../canon/combinationIntelligence";
+import { packCompactSynthesisForLLM } from "./context";
 import { stringifyEvidence } from "./evidenceTransport";
 import type { SynthesisResult } from "./types";
 
@@ -17,17 +18,17 @@ function truncateEvidenceText(text: unknown, maxChars: number): string {
 
 function compactCalculationResults(value: unknown, depth = 0): unknown {
   if (value === null || typeof value === "number" || typeof value === "boolean") return value;
-  if (typeof value === "string") return truncateEvidenceText(value, 180);
+  if (typeof value === "string") return truncateEvidenceText(value, 65);
   if (Array.isArray(value)) {
-    if (depth >= 2) return `[${value.length} items]`;
-    const limit = depth === 0 ? 16 : 8;
+    if (depth >= 1) return `[${value.length} items]`;
+    const limit = 4;
     const head = value.slice(0, limit).map(item => compactCalculationResults(item, depth + 1));
     return value.length > limit ? [...head, `…(+${value.length - limit})`] : head;
   }
   if (typeof value === "object") {
-    if (depth >= 3) return "[summary]";
+    if (depth >= 1) return "[summary]";
     const entries = Object.entries(value as Record<string, unknown>);
-    const limit = depth === 0 ? 18 : 12;
+    const limit = 5;
     const out: Record<string, unknown> = {};
     for (const [k, v] of entries.slice(0, limit)) {
       out[k] = compactCalculationResults(v, depth + 1);
@@ -42,7 +43,7 @@ function compactCalculationResults(value: unknown, depth = 0): unknown {
 
 function findingPriorityScore(finding: { subject?: string; strength?: string | number }): number {
   const subj = finding.subject ?? "";
-  const primaryMatch = /\b(Sun|Moon|Ascendant|Descendant|Midheaven|North Node|South Node|Mercury|Venus|Mars|Jupiter|Saturn|D9|D10|Lagna|Shadbala|Bhava Bala|Mansion|Manzil|Nakshatra|Decan)\b/i.test(subj) ? 10 : 0;
+  const primaryMatch = /\b(Sun|Moon|Ascendant|Descendant|Midheaven|North Node|Mercury|Venus|Mars|Jupiter|Saturn|D9|D10|Lagna)\b/i.test(subj) ? 10 : 0;
   const s = finding.strength;
   const strScore =
     typeof s === "number"
@@ -58,29 +59,73 @@ function findingPriorityScore(finding: { subject?: string; strength?: string | n
 }
 
 export function interpretationEvidence(synthesis: SynthesisResult) {
-  const canon = Array.from(
-    new Map(
-      [
-        ...synthesis.canonApplications,
-        ...synthesis.methodOutcomes.flatMap(method =>
-          method.findingJudgments.flatMap(finding => finding.rules)
-        ),
-      ].map(rule => [rule.canonEvidenceId, rule])
-    ).values()
-  );
+  const selectedFindingsByMethod = new Map<
+    string,
+    SynthesisResult["methodOutcomes"][number]["findingJudgments"]
+  >();
+
+  for (const method of synthesis.methodOutcomes) {
+    const findings = method.findingJudgments ?? [];
+    const baseId = method.methodId.replace(/^transit:/, "");
+    const maxForMethod =
+      baseId === "transit-activation-layer"
+        ? 4
+        : baseId === "vedic-vargas-divisional"
+          ? 2
+          : 3;
+    const picked =
+      findings.length <= maxForMethod
+        ? findings
+        : [...findings]
+            .sort((a, b) => findingPriorityScore(b) - findingPriorityScore(a))
+            .slice(0, maxForMethod);
+    selectedFindingsByMethod.set(`${method.methodId}:${method.frame}`, picked);
+  }
+
+  const canonMap = new Map<
+    string,
+    SynthesisResult["canonApplications"][number]
+  >();
+  for (const findings of Array.from(selectedFindingsByMethod.values())) {
+    for (const finding of findings) {
+      for (const rule of (finding.rules ?? []).slice(0, 1)) {
+        if (!canonMap.has(rule.canonEvidenceId)) {
+          canonMap.set(rule.canonEvidenceId, rule);
+        }
+      }
+    }
+  }
+  if (canonMap.size === 0) {
+    for (const rule of synthesis.canonApplications.slice(0, 8)) {
+      canonMap.set(rule.canonEvidenceId, rule);
+    }
+  }
+  const canon = Array.from(canonMap.values());
   const canonIndex = new Map(
     canon.map((rule, index) => [rule.canonEvidenceId, index])
   );
+
+  const findingsTotal = synthesis.methodOutcomes.reduce(
+    (n, method) => n + method.findingJudgments.length,
+    0
+  );
+  const findingsIncluded = synthesis.methodOutcomes.reduce((n, method) => {
+    const picked =
+      selectedFindingsByMethod.get(`${method.methodId}:${method.frame}`) ??
+      method.findingJudgments;
+    return n + picked.length;
+  }, 0);
+
   return {
     snapshotId: synthesis.snapshotId,
     scope: synthesis.mode,
     coverage: {
       methodsTotal: synthesis.methodOutcomes.length,
       methodsIncluded: synthesis.methodOutcomes.length,
-      findingsTotal: synthesis.methodOutcomes.reduce((n, method) => n + method.findingJudgments.length, 0),
-      findingsIncluded: synthesis.methodOutcomes.reduce((n, method) => n + method.findingJudgments.length, 0),
-      omittedFindings: 0,
-      truncated: false,
+      findingsTotal,
+      findingsIncluded,
+      omittedFindings: Math.max(0, findingsTotal - findingsIncluded),
+      truncated: findingsIncluded < findingsTotal,
     },
     methodColumns: [
       "id",
@@ -92,7 +137,6 @@ export function interpretationEvidence(synthesis: SynthesisResult) {
       "limitations",
       "judgmentFailure",
       "findingJudgments",
-      "calculatedFindings",
     ],
     findingColumns: [
       "id",
@@ -107,30 +151,50 @@ export function interpretationEvidence(synthesis: SynthesisResult) {
       "frame",
       "limitation",
     ],
-    methods: synthesis.methodOutcomes.map(method => [
-      method.methodId,
-      method.methodName,
-      method.tradition,
-      method.chartScope,
-      method.frame,
-      method.status,
-      method.strengthAndLimitations,
-      method.status === "failed" ? method.interpretation : null,
-      method.findingJudgments.map(finding => [
-        finding.id,
-        finding.subject,
-        finding.domain,
-        finding.judgment,
-        finding.mechanism,
-        finding.valence,
-        finding.strength,
-        finding.evidenceIds,
-        finding.rules.map(rule => canonIndex.get(rule.canonEvidenceId)),
-        finding.frame ?? method.frame,
-        finding.limitation ?? null,
-      ]),
-      method.calculatedFindings,
-    ]),
+    methods: synthesis.methodOutcomes.map(method => {
+      const picked =
+        selectedFindingsByMethod.get(`${method.methodId}:${method.frame}`) ??
+        method.findingJudgments;
+      const limitations =
+        method.status === "failed" || method.status === "reference-only"
+          ? Array.isArray(method.strengthAndLimitations)
+            ? method.strengthAndLimitations
+                .slice(0, 1)
+                .map(entry => truncateEvidenceText(entry, 65))
+                .filter(Boolean)
+            : method.strengthAndLimitations
+              ? [truncateEvidenceText(method.strengthAndLimitations, 65)]
+              : []
+          : [];
+      return [
+        method.methodId,
+        method.methodName,
+        method.tradition,
+        method.chartScope,
+        method.frame,
+        method.status,
+        limitations,
+        method.status === "failed"
+          ? truncateEvidenceText(method.interpretation ?? "", 90)
+          : null,
+        picked.map(finding => [
+          finding.id,
+          finding.subject,
+          finding.domain,
+          truncateEvidenceText(finding.judgment ?? "", 120),
+          truncateEvidenceText(finding.mechanism ?? "", 95),
+          finding.valence,
+          finding.strength,
+          (finding.evidenceIds ?? []).slice(0, 1),
+          (finding.rules ?? [])
+            .slice(0, 1)
+            .map(rule => canonIndex.get(rule.canonEvidenceId))
+            .filter((idx): idx is number => typeof idx === "number"),
+          finding.frame ?? method.frame,
+          finding.limitation ? truncateEvidenceText(finding.limitation, 60) : null,
+        ]),
+      ];
+    }),
     calculationColumns: [
       "id",
       "executionStatus",
@@ -145,13 +209,13 @@ export function interpretationEvidence(synthesis: SynthesisResult) {
     calculations: synthesis.sourceSnapshot.methodExecutionLedger.map(method => [
       method.id,
       method.status,
-      method.results,
-      method.evidenceIds,
+      compactCalculationResults(method.results),
+      (method.evidenceIds ?? []).slice(0, 1),
       method.prerequisites,
       method.sourceIds,
       method.technique,
       method.errorCode ?? null,
-      method.notes ?? null,
+      method.notes ? truncateEvidenceText(method.notes, 65) : null,
     ]),
     canonColumns: [
       "id",
@@ -169,155 +233,23 @@ export function interpretationEvidence(synthesis: SynthesisResult) {
       rule.canonEvidenceId,
       rule.ruleId,
       rule.sourceId,
-      rule.sourceTitle,
+      truncateEvidenceText(rule.sourceTitle ?? "", 28),
       rule.technique,
       rule.subject,
-      rule.statement,
-      rule.calculationEvidenceIds,
+      truncateEvidenceText(rule.statement ?? "", 115),
+      (rule.calculationEvidenceIds ?? []).slice(0, 1),
       rule.confidence,
       rule.implementationStatus ?? null,
     ]),
-    convergences: synthesis.themes.map(theme => ({
+    convergences: synthesis.themes.slice(0, 5).map(theme => ({
       id: theme.id,
-      theme: theme.humanTheme,
-      conclusion: theme.primaryConclusion,
+      theme: truncateEvidenceText(theme.humanTheme ?? "", 100),
+      conclusion: truncateEvidenceText(theme.primaryConclusion ?? "", 115),
       convergence: theme.convergenceAssessment,
-      evidenceIds: theme.evidenceIds,
+      evidenceIds: (theme.evidenceIds ?? []).slice(0, 3),
     })),
-    tensions: synthesis.contradictionsAndTensions,
+    tensions: synthesis.contradictionsAndTensions.slice(0, 3),
     timing: synthesis.timingOverview,
-  };
-}
-
-export function horaryInterpretationEvidence(synthesis: SynthesisResult) {
-  const methods = synthesis.methodOutcomes;
-  const perMethod = Math.max(700, Math.floor(12_000 / Math.max(1, methods.length)));
-  let findingsIncluded = 0, findingsTotal = 0, calculationsIncluded = 0, calculationsTotal = 0;
-  const compactMethods = methods.map(method => {
-    let left = perMethod;
-    const judgments: unknown[] = [], calculations: unknown[] = [];
-    findingsTotal += method.findingJudgments.length;
-    calculationsTotal += method.calculatedFindings.length;
-    for (const finding of method.findingJudgments) {
-      const item = [finding.id, finding.subject, String(finding.judgment ?? "").slice(0, 175),
-        String(finding.mechanism ?? "").slice(0, 110), finding.valence, finding.strength,
-        finding.evidenceIds.slice(0, 4)];
-      const size = JSON.stringify(item).length;
-      if (size > left) break;
-      judgments.push(item); left -= size; findingsIncluded++;
-    }
-    for (const finding of method.calculatedFindings) {
-      const item = [finding.evidenceId, String(finding.label ?? "").slice(0, 95),
-        JSON.stringify(finding.calculatedValue ?? null).slice(0, 140)];
-      const size = JSON.stringify(item).length;
-      if (size > left) break;
-      calculations.push(item); left -= size; calculationsIncluded++;
-    }
-    return { id: method.methodId, name: method.methodName, tradition: method.tradition,
-      scope: method.chartScope, frame: method.frame, status: method.status,
-      limitation: String(method.strengthAndLimitations ?? "").slice(0, 220),
-      findingsTotal: method.findingJudgments.length, findingsIncluded: judgments.length,
-      calculationsTotal: method.calculatedFindings.length, calculationsIncluded: calculations.length,
-      judgments, calculations };
-  });
-  return { snapshotId: synthesis.snapshotId, scope: synthesis.mode,
-    coverage: { methodsTotal: methods.length, methodsIncluded: compactMethods.length,
-      findingsTotal, findingsIncluded, omittedFindings: findingsTotal - findingsIncluded,
-      calculationsTotal, calculationsIncluded, omittedCalculations: calculationsTotal - calculationsIncluded,
-      detailsCompacted: true,
-      note: "Every method and status is included; individual findings are budgeted with explicit omissions. Full evidence remains in the chart ledger." },
-    methodExecution: synthesis.sourceSnapshot.methodExecutionLedger.map(entry => [
-      entry.id, entry.status, entry.errorCode ?? null,
-    ]),
-    judgmentColumns: ["findingId","subject","judgment","mechanism","valence","strength","evidenceIds"],
-    calculationColumns: ["evidenceId","label","calculatedValue"],
-    methods: compactMethods,
-    convergences: synthesis.themes.slice(0, 8).map(theme => ({
-      theme: theme.humanTheme, conclusion: theme.primaryConclusion,
-    })),
-  };
-}
-
-function focusedPlacementEvidence(synthesis: SynthesisResult, focus: string) {
-  // A contact has two bodies. Keep both sides' method findings while
-  // excluding unrelated chart-wide content from the provider payload.
-  // The separator is internal and comes from canonical chart body names.
-  const bodyPatterns = focus.split("|").map(name => name.trim()).filter(Boolean)
-    .map(name => new RegExp(`(?:^|[^a-z])${name.toLowerCase().replaceAll(" ", "[-_ ]")}(?:$|[^a-z])`, "i"));
-  const matchesBody = (value: string) => bodyPatterns.some(pattern => pattern.test(value));
-  // Complete method coverage is not the same as resending every unrelated
-  // paragraph. This is a focused *reading* packet, not a raw chart archive.
-  // Keep every method/status and explicit omission counts when a method's
-  // selected details exceed its share of the model request budget.
-  const perMethodBudget = Math.max(210, Math.floor(10_000 / Math.max(1, synthesis.methodOutcomes.length)));
-  const short = (value: unknown, limit: number) => {
-    const text = typeof value === "string" ? value : value == null ? "" : String(value);
-    return text.length > limit ? text.slice(0, limit) + "…" : text;
-  };
-  let omittedJudgments = 0;
-  let omittedCalculations = 0;
-  const methods = synthesis.methodOutcomes.map(method => {
-    const namedCalculations = new Set(method.calculatedFindings
-      .filter(finding => matchesBody(finding.label) || matchesBody(finding.evidenceId))
-      .map(finding => finding.evidenceId));
-    const judgments = method.findingJudgments.filter(finding =>
-      matchesBody(finding.subject) ||
-      finding.evidenceIds.some(id => matchesBody(id) || namedCalculations.has(id))
-    );
-    const citedIds = new Set(judgments.flatMap(finding => finding.evidenceIds));
-    const calculations = method.calculatedFindings.filter(finding =>
-      namedCalculations.has(finding.evidenceId) || citedIds.has(finding.evidenceId)
-    );
-    const selectedJudgments: unknown[] = [];
-    const selectedCalculations: unknown[] = [];
-    let used = 0;
-    const add = (destination: unknown[], value: unknown) => {
-      const size = JSON.stringify(value).length;
-      if (used + size > perMethodBudget) return false;
-      destination.push(value);
-      used += size;
-      return true;
-    };
-    // Direct, calculated judgments take precedence over long nested objects.
-    for (const finding of judgments) {
-      const item = [
-        finding.id, finding.subject,
-        short(finding.judgment, 240), short(finding.mechanism, 160),
-        finding.evidenceIds, finding.limitation ?? null,
-      ];
-      if (!add(selectedJudgments, item)) omittedJudgments++;
-    }
-    for (const finding of calculations) {
-      const item = [
-        finding.evidenceId, finding.label,
-        short(finding.calculatedValue, 220),
-      ];
-      if (!add(selectedCalculations, item)) omittedCalculations++;
-    }
-    return [
-      method.methodId, method.methodName, method.status, method.frame,
-      selectedJudgments, selectedCalculations,
-      { selected: [selectedJudgments.length, selectedCalculations.length],
-        omitted: [judgments.length - selectedJudgments.length, calculations.length - selectedCalculations.length] },
-    ];
-  });
-  return {
-    snapshotId: synthesis.snapshotId,
-    focus,
-    coverage: {
-      methodsTotal: synthesis.methodOutcomes.length,
-      methodsIncluded: methods.length,
-      omittedJudgments,
-      omittedCalculations,
-      detailsCompacted: true,
-      note: "Every method and status is included. Only focus-linked judgments and calculations are summarized. Omitted detail counts are explicit; full calculated evidence remains available in the technical ledger.",
-    },
-    methodColumns: ["id", "name", "status", "frame", "focusedJudgments", "focusedCalculations", "detailCounts"],
-    judgmentColumns: ["id", "subject", "judgment", "mechanism", "evidenceIds", "limitation"],
-    focusedCalculationColumns: ["id", "label", "calculatedValue"],
-    methods,
-    calculationColumns: ["id", "executionStatus"],
-    calculations: synthesis.sourceSnapshot.methodExecutionLedger.map(method => [method.id, method.status]),
   };
 }
 
@@ -365,12 +297,12 @@ export function parseLlmJsonObject(
   }
 }
 
-/** A single evidence handoff. Placement retains the original wire format. */
+/** A single evidence handoff. Placement retains the original wire format; authoritative-packet sends one lossless caller-assembled packet without duplicating or truncating it. */
 export async function runInterpretation(
   route: string,
   synthesis: SynthesisResult | readonly SynthesisResult[],
   request: Request,
-  layout: "complete" | "placement-reference" | "horary-compact" | { focusedPlacement: string } = "complete"
+  layout: "complete" | "placement-reference" | "authoritative-packet" = "complete"
 ) {
   const ledgers = (
     Array.isArray(synthesis) ? synthesis : [synthesis]
@@ -381,7 +313,14 @@ export async function runInterpretation(
     );
   const messages = [...request.messages];
   const firstUser = messages.findIndex(message => message.role === "user");
-  if (layout === "placement-reference") {
+  if (layout === "authoritative-packet") {
+    if (firstUser < 0) {
+      throw new Error(
+        `${route}_EVIDENCE_MISSING: Authoritative packet layout requires a user evidence message.`
+      );
+    }
+    // Preserve the single lossless structured evidence packet supplied by the caller.
+  } else if (layout === "placement-reference") {
     const placement = messages[firstUser];
     if (
       ledgers.length !== 1 ||
@@ -396,27 +335,23 @@ export async function runInterpretation(
       content:
         placement.content +
         "\n\nFULL CALCULATED CHART AND METHOD OUTCOMES:\n" +
-        stringifyEvidence(interpretationEvidence(ledgers[0]))
+        stringifyEvidence(
+          packCompactSynthesisForLLM(ledgers[0], {
+            maxJudgmentChars: 75,
+            maxVargaRows: 1,
+            maxTransitRows: 3,
+            maxHouseRows: 2,
+            maxOtherRows: 2,
+            preserveFullMethodRegistry: false,
+          })
+        ),
     };
   } else {
-    const sharedContract = {
-      role: "system" as const,
-      content: "UNIVERSAL EVIDENCE-WEAVING CONTRACT: Read all applicable calculated methods and their statuses. Do not list parallel methods as a substitute for interpretation. Explain their convergence, contradictions and implications without invented facts. Preserve route-specific Horary verdicts, JSON schemas and evidence IDs.",
-    };
-    const evidence =
-      typeof layout === "object"
-        ? stringifyEvidence(ledgers.map(ledger => focusedPlacementEvidence(ledger, layout.focusedPlacement)))
-        : layout === "horary-compact"
-          ? stringifyEvidence(ledgers.map(horaryInterpretationEvidence))
-          : stringifyEvidence(ledgers.map(interpretationEvidence));
+    const evidence = stringifyEvidence(ledgers.map(interpretationEvidence));
     const dossier = {
       role: "user" as const,
       content:
-        (typeof layout === "object"
-          ? "FOCUSED PLACEMENT DOSSIER. Read every method row. Apply chart-wide context only when it bears directly on the selected placement. Treat missing findings and method statuses as limits on interpretation.\n"
-          : layout === "horary-compact"
-            ? "HORARY CALCULATED METHOD DOSSIER. Every registered method and status is present. The specific Horary judgment testimony is in the preceding user message. Findings are budgeted and exact omitted counts are supplied; never invent evidence omitted for size.\n"
-            : "COMPLETE CALCULATED INTERPRETATION DOSSIER. Consider every applicable method, connecting agreement and tension to the specific question. Read each table using its matching column names. canonRefs index the canon table. Respect frames, evidence IDs and method status. Never fill gaps from inference. Previous prose is conversation context only.\n") +
+        "COMPLETE CALCULATED INTERPRETATION DOSSIER. Consider every applicable method, connecting agreement and tension to the specific question. Read each table using its matching column names. canonRefs index the canon table. Respect frames, evidence IDs and method status. Never fill gaps from inference. Previous prose is conversation context only.\n" +
         evidence,
     };
     // Preserve the domain packet and keep the current turn last in conversations.
@@ -426,34 +361,46 @@ export async function runInterpretation(
         : firstUser === messages.length - 1
           ? firstUser + 1
           : messages.length - 1;
-    messages.splice(index, 0, sharedContract, dossier);
+    messages.splice(index, 0, dossier);
   }
-  // Apply the behavior contract to every route, including placement-reference,
-  // while avoiding duplicate instructions in routes using the Master Interpreter.
+  // Apply the behavior contract to standard routes while avoiding duplicate or
+  // conflicting instructions on dedicated Karmic Evolution (SOUL_JOURNEY) and LIFE_STORY routes.
   const alreadyUsesReadingBehavior = messages.some(
     message =>
       message.role === "system" &&
       typeof message.content === "string" &&
-      message.content.includes("THE ABSOLUTE — AS REAL AS IT GETS: SOUL-DEEP READING-BEHAVIOR CONTRACT")
+      message.content.includes("NON-NEGOTIABLE SPECIFICITY FILTER — KILL IT")
   );
-  // Life Story is a distinct chronological biography, not the Who Are You
-  // identity portrait. Share knowledge, not conflicting reading instructions.
+  const alreadyUsesCombinationCanon = messages.some(
+    message =>
+      message.role === "system" &&
+      typeof message.content === "string" &&
+      message.content.includes("COMBINATION INTELLIGENCE — TRADITIONAL RULES AND OPEN DISCOVERY")
+  );
+  // Life Story and Soul Journey have dedicated architectural system contracts;
+  // never overwrite them with the Standard Behavioral WHO ARE YOU directive.
   const isLifeStory = route === "LIFE_STORY";
-  if (isLifeStory || !alreadyUsesReadingBehavior) {
+  const isSoulJourney = route === "SOUL_JOURNEY";
+  if (isLifeStory && !alreadyUsesCombinationCanon) {
     const firstNonSystem = messages.findIndex(m => m.role !== "system");
     const insertAt = firstNonSystem < 0 ? messages.length : firstNonSystem;
     messages.splice(insertAt, 0, {
       role: "system",
-      content: isLifeStory
-        ? [
-            COMBINATION_INTELLIGENCE_CANON,
-            "LIFE STORY — CHRONOLOGICAL BIOGRAPHY AND DEPTH CONTRACT",
-            "The dedicated Life Historian instructions control this route. Use the Genesis inquiry, complete supplied chart testimony and stage-specific timing to construct a distinct life chapter, not a psychological portrait. The Canon is shared with Who Are You, but its application here is to changing worldly circumstances across time.",
-            "Aim for 6–9 substantial, connected paragraphs (roughly 600–1000 words where the evidence supports that depth). Establish the stage's opening circumstances, develop the strongest connected life domains, show turning points and their consequences, and close on the transition to the next era. Do not stretch weak evidence or repeat a central personality label just to meet length.",
-            "Give supported achievements, opportunities, relationships, family responsibilities, education, work, material conditions, setbacks, recoveries and contribution their rightful place. Select the domains from the chart rather than forcing a fixed life script. Use distinct configurations and cross-method testimony to explain each development; do not manufacture dates, events, diagnoses or actual biographical knowledge.",
-            "Write in direct second person with profound, accessible, literary human language. Avoid clinical terminology, generic motivational advice, repetitive abstractions, and canned moral endings. Keep technical evidence in the evidence view. Preserve uncertainty for unverified past events and future possibilities, and distinguish supplied timing from symbolic inference.",
-          ].join("\n\n")
-        : READING_BEHAVIOR_DIRECTIVE,
+      content: [
+        COMBINATION_INTELLIGENCE_CANON,
+        "LIFE STORY — CHRONOLOGICAL BIOGRAPHY AND DEPTH CONTRACT",
+        "The dedicated Life Historian instructions control this route. Use the Genesis inquiry, complete supplied chart testimony and stage-specific timing to construct a distinct life chapter, not a psychological portrait. The Canon is shared with Who Are You, but its application here is to changing worldly circumstances across time.",
+        "Aim for 6–9 substantial, connected paragraphs (roughly 600–1000 words where the evidence supports that depth). Establish the stage's opening circumstances, develop the strongest connected life domains, show turning points and their consequences, and close on the transition to the next era. Do not stretch weak evidence or repeat a central personality label just to meet length.",
+        "Give supported achievements, opportunities, relationships, family responsibilities, education, work, material conditions, setbacks, recoveries and contribution their rightful place. Select the domains from the chart rather than forcing a fixed life script. Use distinct configurations and cross-method testimony to explain each development; do not manufacture dates, events, diagnoses or actual biographical knowledge.",
+        "Write in direct second person with profound, accessible, literary human language. Avoid clinical terminology, generic motivational advice, repetitive abstractions, and canned moral endings. Keep technical evidence in the evidence view. Preserve uncertainty for unverified past events and future possibilities, and distinguish supplied timing from symbolic inference.",
+      ].join("\n\n"),
+    });
+  } else if (!isLifeStory && !isSoulJourney && !alreadyUsesReadingBehavior) {
+    const firstNonSystem = messages.findIndex(m => m.role !== "system");
+    const insertAt = firstNonSystem < 0 ? messages.length : firstNonSystem;
+    messages.splice(insertAt, 0, {
+      role: "system",
+      content: READING_BEHAVIOR_DIRECTIVE,
     });
   }
   const response = await invokeLLM({

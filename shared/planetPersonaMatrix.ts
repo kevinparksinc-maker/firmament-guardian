@@ -208,7 +208,7 @@ export function buildPlanetPersonaMatrix(chart: ChartResult): PlanetPersonaTrait
     }
 
     const fixedStarContact = dossier.fixedStarContacts.length > 0
-      ? dossier.fixedStarContacts.map(fc => `${fc.star.name} (${fc.orbDeg.toFixed(2)}° orb)${fc.star.isRoyalStar ? " [Royal Watcher Star]" : ""}`).join("; ")
+      ? dossier.fixedStarContacts.map(fc => `${fc.aspect} ${fc.star.name} (${fc.orbDeg.toFixed(2)}° orb)${fc.star.isRoyalStar ? " [Royal Star]" : ""}`).join("; ")
       : undefined;
 
     const godFrameArchetype = `${row.name} in ${sign}: Core Chart Principle`;

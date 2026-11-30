@@ -53,9 +53,8 @@ export function GuardianNavigation() {
               {tab.label}
             </Link>
           ))}
-          <Link href="/horary" aria-current={path === "/horary" ? "page" : undefined} className={path === "/horary" ? "active" : ""}>Horary</Link>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <AccountControl />
           <button
             type="button"

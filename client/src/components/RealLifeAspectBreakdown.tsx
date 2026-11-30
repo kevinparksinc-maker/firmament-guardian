@@ -3,15 +3,16 @@ import type { ChartResult } from "../../../server/astronomy";
 import { FocusedPlacementReading } from "@/components/FocusedPlacementReading";
 import { ENERGY_ASPECT_FLOW } from "@/lib/energyScoring";
 import {
-  Sparkles,
   Briefcase,
-  Heart,
-  Zap,
-  MessageSquare,
-  Compass,
   ChevronDown,
   ChevronUp,
+  Compass,
+  Heart,
+  MessageSquare,
+  Sparkles,
+  Zap,
 } from "lucide-react";
+import { Link } from "wouter";
 
 const MAJOR_ASPECTS = new Set(["conjunction", "trine", "sextile", "square", "opposition"]);
 
@@ -26,22 +27,44 @@ const ASPECT_GLYPHS: Record<string, string> = {
   opposition: "☍",
 };
 
+const AREA_HOUSES: Record<"work" | "love" | "mind", Set<number>> = {
+  work: new Set([2, 6, 10]),
+  love: new Set([3, 7, 11]),
+  mind: new Set([1, 4, 8, 12]),
+};
+
+const AREA_BODIES: Record<"work" | "love" | "mind", Set<string>> = {
+  work: new Set(["Sun", "Mercury", "Jupiter", "Saturn", "Midheaven"]),
+  love: new Set(["Moon", "Venus", "Mercury", "Mars", "Descendant"]),
+  mind: new Set(["Moon", "Sun", "Mercury", "Mars", "Neptune", "Pluto", "Ascendant"]),
+};
+
 interface RealLifeAspectBreakdownProps {
   chart: ChartResult;
   contacts: any[];
   onAskQuestion?: (question: string) => void;
+  compact?: boolean;
+  totalContactsCount?: number;
+  selectedContactId?: string | null;
 }
 
 const DEFAULT_VISIBLE_LIMIT = 6;
+const COMPACT_VISIBLE_LIMIT = 4;
 
-export function RealLifeAspectBreakdown({ chart, contacts, onAskQuestion }: RealLifeAspectBreakdownProps) {
+export function RealLifeAspectBreakdown({
+  chart,
+  contacts,
+  onAskQuestion,
+  compact = false,
+  totalContactsCount,
+  selectedContactId,
+}: RealLifeAspectBreakdownProps) {
   const [lifeArea, setLifeArea] = useState<"all" | "work" | "love" | "mind">("all");
-  const [impactFilter, setImpactFilter] = useState<"all" | "major" | "minor" | "flow" | "friction">("all");
+  const [impactFilter, setImpactFilter] = useState<"all" | "flow" | "friction">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
   const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
 
-  // Process & sort contacts by weighted impact first (Major 100% ahead of minor 50%), then tightest orb
   const aspectItems = useMemo(() => {
     return (contacts || [])
       .map((c: any) => {
@@ -58,7 +81,8 @@ export function RealLifeAspectBreakdown({ chart, contacts, onAskQuestion }: Real
           isFlow,
           isFriction,
           strength: Number(c.strength ?? 0),
-          natalHouse: chart.movingBodies.find(body => body.name === c.natal)?.house ??
+          natalHouse:
+            chart.movingBodies.find(body => body.name === c.natal)?.house ??
             (c.natal === "Ascendant" ? chart.ascendant?.house : undefined),
           transitHouse: chart.transits.find(body => body.name === c.transit)?.house,
         };
@@ -70,26 +94,25 @@ export function RealLifeAspectBreakdown({ chart, contacts, onAskQuestion }: Real
       });
   }, [chart, contacts]);
 
-  // Filtered contacts
   const filteredItems = useMemo(() => {
     return aspectItems.filter(item => {
-      // Life-area tabs filter by calculated natal/transit houses, not merely by the prose lens.
-      // House categories overlap intentionally; "Overview" preserves the complete ledger.
-      const areaHouses: Record<Exclude<typeof lifeArea, "all">, number[]> = {
-        mind: [1, 3, 6, 12],
-        work: [2, 6, 10, 11],
-        love: [3, 5, 7, 11],
-      };
-      if (lifeArea !== "all") {
-        const houses = areaHouses[lifeArea];
-        if (!houses.includes(item.natalHouse ?? -1) && !houses.includes(item.transitHouse ?? -1)) return false;
+      if (!compact) {
+        if (impactFilter === "flow" && !item.isFlow) return false;
+        if (impactFilter === "friction" && !item.isFriction) return false;
       }
-      if (impactFilter === "major" && !item.isMajor) return false;
-      if (impactFilter === "minor" && item.isMajor) return false;
-      if (impactFilter === "flow" && !item.isFlow) return false;
-      if (impactFilter === "friction" && !item.isFriction) return false;
 
-      if (searchQuery.trim()) {
+      if (lifeArea !== "all") {
+        const houses = AREA_HOUSES[lifeArea];
+        const bodies = AREA_BODIES[lifeArea];
+        const matchesArea =
+          (item.natalHouse !== undefined && houses.has(item.natalHouse)) ||
+          (item.transitHouse !== undefined && houses.has(item.transitHouse)) ||
+          bodies.has(item.transit) ||
+          bodies.has(item.natal);
+        if (!matchesArea) return false;
+      }
+
+      if (!compact && searchQuery.trim()) {
         const query = searchQuery.toLowerCase();
         const matchesMeta =
           item.transit.toLowerCase().includes(query) ||
@@ -101,15 +124,14 @@ export function RealLifeAspectBreakdown({ chart, contacts, onAskQuestion }: Real
 
       return true;
     });
-  }, [aspectItems, impactFilter, searchQuery, lifeArea]);
+  }, [aspectItems, compact, impactFilter, lifeArea, searchQuery]);
 
-  const majorCount = useMemo(() => aspectItems.filter(i => i.isMajor).length, [aspectItems]);
-  const minorCount = useMemo(() => aspectItems.filter(i => !i.isMajor).length, [aspectItems]);
 
   const visibleItems = useMemo(() => {
+    if (compact) return filteredItems.slice(0, COMPACT_VISIBLE_LIMIT);
     if (showAll || searchQuery.trim()) return filteredItems;
     return filteredItems.slice(0, DEFAULT_VISIBLE_LIMIT);
-  }, [filteredItems, showAll, searchQuery]);
+  }, [compact, filteredItems, showAll, searchQuery]);
 
   const toggleCardDetail = (id: string) => {
     setExpandedCards(prev => ({ ...prev, [id]: !prev[id] }));
@@ -117,27 +139,24 @@ export function RealLifeAspectBreakdown({ chart, contacts, onAskQuestion }: Real
 
   return (
     <section
-      aria-label="Real-Life Human Aspect Breakdown"
-      className="space-y-6 rounded-3xl border border-white/10 bg-[#080B14]/90 p-5 shadow-2xl sm:p-8"
+      aria-label={compact ? "Top Active Drivers" : "Contact Ledger"}
+      className="space-y-5 rounded-3xl border border-white/10 bg-[#080B14]/90 p-5 sm:p-7"
     >
-      {/* Section Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-4">
         <div>
-          <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-cyan-300">
-            Chart-Anchored Aspect Grid
-          </span>
-          <h2 className="mt-1 font-serif text-2xl font-bold tracking-tight text-white sm:text-3xl">
-            What Today&apos;s Aspects Mean in Real Life
-          </h2>
-          <p className="mt-1 text-xs text-slate-300 max-w-2xl leading-relaxed">
-            Sorted by major/minor category and contact strength. Life-area tabs show contacts touching the relevant calculated houses; a contact may appear in more than one area.
+          <p className="text-xs font-medium text-cyan-200">
+            {compact ? "Strongest Influences Right Now" : "Transit-to-Natal Contact Ledger"}
           </p>
+          <h2 className="mt-0.5 font-serif text-2xl font-bold tracking-tight text-white">
+            {compact
+              ? "Top Active Drivers"
+              : `All Active Contacts (${filteredItems.length} of ${aspectItems.length})`}
+          </h2>
         </div>
 
-        {/* Life-Area Focus Tabs */}
-        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 p-1 text-xs">
+        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-white/5 p-1 text-xs">
           {[
-            { id: "all", label: "Overview", icon: Sparkles },
+            { id: "all", label: "All Areas", icon: Sparkles },
             { id: "mind", label: "Mood & Focus", icon: Zap },
             { id: "work", label: "Work & Money", icon: Briefcase },
             { id: "love", label: "People & Talk", icon: Heart },
@@ -145,11 +164,14 @@ export function RealLifeAspectBreakdown({ chart, contacts, onAskQuestion }: Real
             <button
               key={tab.id}
               type="button"
-              onClick={() => { setLifeArea(tab.id as any); setShowAll(false); }}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-semibold transition-all cursor-pointer ${
+              onClick={() => {
+                setLifeArea(tab.id as any);
+                setShowAll(false);
+              }}
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg px-2.5 py-1.5 font-semibold transition-colors cursor-pointer ${
                 lifeArea === tab.id
-                  ? "bg-[#D9B66F] text-slate-950 font-bold shadow-sm"
-                  : "text-slate-400 hover:text-white"
+                  ? "bg-[#D9B66F] text-slate-950 font-bold"
+                  : "text-slate-300 hover:text-white"
               }`}
             >
               <tab.icon size={12} />
@@ -159,98 +181,112 @@ export function RealLifeAspectBreakdown({ chart, contacts, onAskQuestion }: Real
         </div>
       </div>
 
-      {/* Filter & Search Strip */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          {[
-            { id: "all", label: `All (${aspectItems.length})` },
-            { id: "major", label: `★ Major 100% (${majorCount})` },
-            { id: "minor", label: `✧ Minor 50% (${minorCount})` },
-            { id: "flow", label: "Smooth Flow" },
-            { id: "friction", label: "Growth Friction" },
-          ].map(btn => (
-            <button
-              key={btn.id}
-              type="button"
-              onClick={() => {
-                setImpactFilter(btn.id as any);
-                setShowAll(false);
-              }}
-              className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition-all cursor-pointer ${
-                impactFilter === btn.id
-                  ? "border border-cyan-400 bg-cyan-950/60 text-cyan-200"
-                  : "border border-white/10 bg-black/30 text-slate-400 hover:text-slate-200"
-              }`}
-            >
-              {btn.label}
-            </button>
-          ))}
-        </div>
+      {!compact && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            {[
+              { id: "all", label: `All (${aspectItems.length})` },
+              { id: "flow", label: "Flow" },
+              { id: "friction", label: "Friction" },
+            ].map(btn => (
+              <button
+                key={btn.id}
+                type="button"
+                onClick={() => {
+                  setImpactFilter(btn.id as any);
+                  setShowAll(false);
+                }}
+                className={`whitespace-nowrap shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                  impactFilter === btn.id
+                    ? "border border-cyan-400/60 bg-cyan-950/60 text-cyan-100"
+                    : "border border-white/10 bg-black/30 text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                {btn.label}
+              </button>
+            ))}
+          </div>
 
-        <div className="w-full sm:w-56">
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            placeholder="Filter by planet, house, or aspect…"
-            className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none"
-          />
+          <div className="w-full sm:w-60">
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              placeholder="Filter by planet, house, or aspect…"
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none"
+            />
+          </div>
         </div>
-      </div>
+      )}
 
-      {/* Aspects Cards Grid */}
       {visibleItems.length === 0 ? (
-        <div className="rounded-2xl border border-white/10 bg-black/40 p-8 text-center text-sm text-slate-400">
-          <Compass className="mx-auto mb-2 h-7 w-7 text-cyan-400/60" />
-          <p>No active aspects match these filters. Select Overview and All to see every contact.</p>
+        <div className="rounded-2xl border border-white/10 bg-black/40 p-6 text-center text-sm text-slate-400">
+          <Compass className="mx-auto mb-2 h-6 w-6 text-cyan-400/60" />
+          <p>
+            {aspectItems.length === 0
+              ? "No personal transit-to-natal contacts fall within the 5° orb at this calculated moment."
+              : "No active aspects match your current lens or filter."}
+          </p>
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="grid gap-5 md:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-2">
             {visibleItems.map(item => {
               const aspectGlyph = ASPECT_GLYPHS[item.aspect] || "";
               const aspectName = item.aspect.charAt(0).toUpperCase() + item.aspect.slice(1);
               const showReading = Boolean(expandedCards[item.id]);
+              const isHighlighted = selectedContactId === item.id;
 
               return (
                 <article
                   key={item.id}
-                  className={`relative flex flex-col justify-between overflow-hidden rounded-2xl border p-5 transition-all shadow-lg ${
-                    item.isMajor
-                      ? "border-white/15 bg-[linear-gradient(135deg,#0B1124_0%,#090E1D_100%)] hover:border-amber-400/40"
-                      : "border-white/10 bg-[#070A14]/90 hover:border-white/20"
+                  className={`flex flex-col justify-between rounded-2xl border p-4 sm:p-5 transition-colors ${
+                    isHighlighted
+                      ? "border-[#D9B66F]/70 bg-[#101628]"
+                      : "border-white/15 bg-[#0B1124]/90 hover:border-amber-400/40"
                   }`}
                 >
                   <div>
-                    {/* Clean Metadata Header */}
-                    <div className="space-y-1.5 border-b border-white/10 pb-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                        <span className="font-semibold text-[#D9B66F]">
-                          {item.transit} {aspectGlyph} {aspectName} {item.natal}
-                        </span>
-                        <span
-                          className={`font-mono font-semibold tabular-nums ${
-                            item.isMajor ? "text-[#2DD4BF]" : "text-amber-300"
-                          }`}
-                        >
-                          {item.transitHouse && item.natalHouse ? `House ${item.transitHouse} → ${item.natalHouse} · ` : ""}{item.isMajor ? "Major 100%" : "Minor 50%"} · {item.orb.toFixed(2)}°
-                        </span>
-                      </div>
-
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-white/10 pb-3">
+                      <h3 className="text-sm font-semibold text-amber-200">
+                        {item.transit} {aspectGlyph} {aspectName} {item.natal}
+                      </h3>
+                      <span className="font-mono text-xs text-slate-400 tabular-nums">
+                        {item.transitHouse && item.natalHouse ? `H${item.transitHouse} → H${item.natalHouse} · ` : ""}
+                        {item.orb.toFixed(2)}° orb
+                      </span>
                     </div>
+
                     {showReading && (
-                      <FocusedPlacementReading chart={chart} name={item.transit}
-                        otherName={item.natal} kind="contact" layer="transit" lens={lifeArea} />
+                      <div className="mt-3">
+                        <FocusedPlacementReading
+                          chart={chart}
+                          name={item.transit}
+                          otherName={item.natal}
+                          kind="contact"
+                          layer="transit"
+                          lens={lifeArea}
+                        />
+                      </div>
                     )}
                   </div>
 
-                  <div className="mt-4 pt-3 border-t border-white/5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <button type="button" onClick={() => toggleCardDetail(item.id)}
-                      aria-expanded={showReading} className="text-[11px] font-medium text-slate-300 hover:text-white">
-                      {showReading ? "Hide interpretation" : "Read this contact"}
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/5 pt-3 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => toggleCardDetail(item.id)}
+                      aria-expanded={showReading}
+                      className="font-medium text-slate-200 hover:text-white cursor-pointer"
+                    >
+                      {showReading ? "Hide reading" : "Read contact"}
                     </button>
-                    <span className="text-[11px] font-mono text-slate-400 tabular-nums">
-                      Force {item.strength.toFixed(1)} pts · {item.isFlow ? "Flow" : item.isFriction ? "Friction" : "Neutral"}
+
+                    <span
+                      className={`font-mono text-[11px] tabular-nums ${
+                        item.isFlow ? "text-[#2DD4BF]" : item.isFriction ? "text-[#FB7185]" : "text-slate-400"
+                      }`}
+                    >
+                      {item.isFlow ? "Flow" : item.isFriction ? "Friction" : "Dynamic"} · {item.strength.toFixed(1)} pts
                     </span>
 
                     {onAskQuestion && (
@@ -261,10 +297,10 @@ export function RealLifeAspectBreakdown({ chart, contacts, onAskQuestion }: Real
                             `In plain everyday terms: how does transit ${item.transit} ${item.aspect} my natal ${item.natal} show up today, and what should I do?`
                           )
                         }
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-300 hover:text-cyan-200 transition cursor-pointer"
+                        className="inline-flex items-center gap-1 font-semibold text-cyan-300 hover:text-cyan-200 cursor-pointer"
                       >
-                        <MessageSquare size={13} />
-                        <span>Ask Master Interpreter →</span>
+                        <MessageSquare size={12} />
+                        <span>Ask</span>
                       </button>
                     )}
                   </div>
@@ -273,26 +309,41 @@ export function RealLifeAspectBreakdown({ chart, contacts, onAskQuestion }: Real
             })}
           </div>
 
-          {!searchQuery.trim() && filteredItems.length > DEFAULT_VISIBLE_LIMIT && (
-            <div className="flex justify-center pt-2">
-              <button
-                type="button"
-                onClick={() => setShowAll(v => !v)}
-                className="inline-flex items-center gap-2 rounded-xl border border-cyan-400/35 bg-cyan-950/35 px-4 py-2 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-900/45 cursor-pointer"
+          {compact ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3 text-xs">
+              <span className="text-slate-400 font-mono tabular-nums">
+                Showing {visibleItems.length} of {totalContactsCount ?? aspectItems.length} active contacts
+              </span>
+              <Link
+                href="/energy/contacts"
+                className="font-semibold text-cyan-300 hover:text-cyan-200 hover:underline"
               >
-                {showAll ? (
-                  <>
-                    <ChevronUp size={14} />
-                    <span>Show Top {DEFAULT_VISIBLE_LIMIT} Strongest Aspects</span>
-                  </>
-                ) : (
-                  <>
-                    <ChevronDown size={14} />
-                    <span>Show All {filteredItems.length} Matching Aspects</span>
-                  </>
-                )}
-              </button>
+                Open full contact ledger, sky map &amp; stars →
+              </Link>
             </div>
+          ) : (
+            !searchQuery.trim() &&
+            filteredItems.length > DEFAULT_VISIBLE_LIMIT && (
+              <div className="flex justify-center pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowAll(v => !v)}
+                  className="inline-flex items-center gap-2 rounded-xl border border-cyan-400/35 bg-cyan-950/35 px-4 py-2 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-900/45 cursor-pointer"
+                >
+                  {showAll ? (
+                    <>
+                      <ChevronUp size={14} />
+                      <span>Show Top {DEFAULT_VISIBLE_LIMIT} Contacts</span>
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown size={14} />
+                      <span>Show All {filteredItems.length} Matching Contacts</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            )
           )}
         </div>
       )}

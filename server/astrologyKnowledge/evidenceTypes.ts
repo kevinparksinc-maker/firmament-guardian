@@ -1,14 +1,19 @@
-export type Tradition = "western" | "vedic" | "arabic" | "firmament";
-export type KnowledgeKind = "deterministic-rule" | "source-correspondence";
+export type Tradition = "firmament" | "western" | "vedic" | "arabic";
+
+export type KnowledgeKind =
+  | "calculated-fact"
+  | "deterministic-rule"
+  | "traditional-doctrine"
+  | "source-correspondence"
+  | "reference-only"
+  | "uncertainty";
+
 export type RuleStatus = "implemented" | "incomplete";
+
 export type EvidenceRelation =
   | "reinforcement"
-  | "amplification"
   | "qualification"
-  | "contradiction"
-  | "tension"
-  | "different-layer"
-  | "timing-difference";
+  | "contradiction";
 
 export type AstrologySource = {
   id: string;
@@ -28,18 +33,14 @@ export type AstrologyRule = {
   kind: KnowledgeKind;
   sourceId: string;
   status: RuleStatus;
-  statement: string;
   doctrine?: string;
+  statement: string;
 };
 
 export type KnowledgePlan = {
   question: string;
-  coreLayers: [
-    "genesis-astro-engine",
-    "genesis-pattern-engine",
-    "genesis-yoga-detector",
-  ];
-  genesisPolicy: "mandatory-evaluate-before-prioritization";
+  coreLayers: string[];
+  genesisPolicy: string;
   domains: string[];
   subjects: string[];
   techniques: string[];
@@ -48,14 +49,24 @@ export type KnowledgePlan = {
   reasons: string[];
 };
 
+export type SourceTrace = {
+  sourceId: string;
+  tradition: Tradition;
+  technique: string;
+  sourceTitle: string;
+  sourceUrl?: string;
+  provider?: string;
+  retrievedAt: string;
+  ruleId?: string;
+  confidence: "high" | "moderate" | "low" | "reference-only";
+  implementationStatus?: RuleStatus;
+  calculationSettings?: Record<string, unknown>;
+};
+
 export type EvidenceItem = {
   id: string;
   tradition: Tradition;
-  category:
-    | "calculated-fact"
-    | "deterministic-rule"
-    | "source-correspondence"
-    | "uncertainty";
+  category: KnowledgeKind;
   technique: string;
   subject: string;
   statement: string;
@@ -65,20 +76,6 @@ export type EvidenceItem = {
   ruleId?: string;
   sourceId: string;
   sourceTrace: SourceTrace;
-};
-
-export type SourceTrace = {
-  sourceId: string;
-  tradition: Tradition;
-  technique: string;
-  sourceUrl?: string;
-  sourceTitle: string;
-  retrievedAt: string;
-  ruleId?: string;
-  confidence: "high" | "moderate" | "low" | "reference-only";
-  provider?: string;
-  calculationSettings?: Record<string, unknown>;
-  implementationStatus?: RuleStatus;
 };
 
 export type EvidenceRelationship = {

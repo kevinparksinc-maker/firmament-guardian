@@ -3,21 +3,13 @@ import express from "express";
 import fs from "fs";
 import path from "path";
 import { createServer } from "http";
-import { createExpressMiddleware } from "@trpc/server/adapters/express";
-import { chartQueryServerTransport } from "../../shared/trpcTransport";
 import { sessionConfiguration } from "./env";
-import { applicationReadiness } from "./readiness";
-import { rateLimit, sameOriginGuard, securityHeaders } from "./security";
 
 async function startServer() {
   sessionConfiguration();
   const app = express();
   app.set("trust proxy", 1);
   const server = createServer(app);
-  app.use(securityHeaders());
-  app.use(sameOriginGuard());
-  // Place API request throttling before body parsing and router execution.
-  app.use("/api/trpc", rateLimit({ name: "trpc", limit: 240, windowMs: 60_000 }));
 
   app.get(["/health", "/healthz"], (_req, res) => {
     res.status(200).json({ ok: true });
@@ -25,57 +17,52 @@ async function startServer() {
 
   // Readiness reports configuration, not an unverified claim that external services work.
   app.get("/ready", (_req, res) => {
-    const readiness = applicationReadiness(process.env);
-    res.status(readiness.ready ? 200 : 503).json(readiness);
+    const checks = {
+      sessionSigning: Boolean((process.env.MANUS_JWT_SECRET ?? process.env.JWT_SECRET)?.length),
+      interpreterKey: Boolean(process.env.GROQ_API_KEY || process.env.GEMINI_API_KEY || process.env.ANTHROPIC_API_KEY || process.env.OPENAI_API_KEY),
+      databaseConfigured: Boolean(process.env.DATABASE_URL),
+    };
+    res.status(checks.sessionSigning ? 200 : 503).json({ ready: checks.sessionSigning, checks });
   });
 
   app.get("/api/runtime-config", (_req, res) => {
     res.json({
+      apiUrl: process.env.MANUS_API_URL ?? "",
+      browserKey: process.env.MANUS_API_BROWSER_KEY ?? "",
       appId: sessionConfiguration().appId,
       oauthPortalUrl: process.env.MANUS_OAUTH_PORTAL_URL ?? process.env.VITE_OAUTH_PORTAL_URL ?? "",
     });
   });
 
-  // Proxy the Maps script with a server-owned referrer; callers cannot impersonate domains.
-  const mapsLimiter = rateLimit({ name: "maps", limit: 60, windowMs: 60_000 });
-  const MAPS_CACHE_MS = 6 * 60 * 60_000;
-  let mapsCache: { body: string; expires: number } | null = null;
-  app.get("/api/maps/javascript", mapsLimiter, async (_req, res) => {
-    const appOrigin = process.env.APP_ORIGIN ||
-      (process.env.RENDER_EXTERNAL_HOSTNAME ? "https://" + process.env.RENDER_EXTERNAL_HOSTNAME : "");
-    const apiUrl = process.env.MANUS_API_URL || "";
-    const browserKey = process.env.MANUS_API_BROWSER_KEY || "";
+  app.get("/api/maps/javascript", async (req, res) => {
+    const apiUrl = process.env.MANUS_API_URL ?? "";
+    const browserKey = process.env.MANUS_API_BROWSER_KEY ?? "";
+    const requestedOrigin = typeof req.query.origin === "string" ? req.query.origin : "";
     let origin: URL;
     try {
-      origin = new URL(appOrigin);
-      if (!["http:", "https:"].includes(origin.protocol)) throw new Error("Invalid scheme");
+      origin = new URL(requestedOrigin);
+      if (origin.protocol !== "https:" && origin.protocol !== "http:") throw new Error("Unsupported origin protocol");
     } catch {
-      res.status(503).json({ error: "A trusted APP_ORIGIN is required for Maps." });
+      res.status(400).json({ error: "A valid application origin is required" });
       return;
     }
     if (!apiUrl || !browserKey) {
       res.status(503).json({ error: "Maps runtime configuration is unavailable" });
       return;
     }
-    if (mapsCache && mapsCache.expires > Date.now()) {
-      res.set("Content-Type", "application/javascript; charset=utf-8")
-        .set("Cache-Control", "public, max-age=3600").send(mapsCache.body);
-      return;
-    }
-    const mapsUrl = new URL(apiUrl.replace(/\/+$/, "") + "/v1/maps/proxy/maps/api/js");
+    const mapsUrl = new URL(`${apiUrl.replace(/\/+$/, "")}/v1/maps/proxy/maps/api/js`);
     mapsUrl.searchParams.set("key", browserKey);
     mapsUrl.searchParams.set("v", "weekly");
     mapsUrl.searchParams.set("libraries", "marker,places,geocoding,geometry");
     try {
       const mapsResponse = await fetch(mapsUrl, {
-        headers: { Origin: origin.origin, Referer: origin.origin + "/" },
+        headers: {
+          Origin: origin.origin,
+          Referer: `${origin.origin}/`,
+        },
       });
       const body = await mapsResponse.text();
-      if (mapsResponse.ok) mapsCache = { body, expires: Date.now() + MAPS_CACHE_MS };
-      res.status(mapsResponse.status)
-        .set("Content-Type", "application/javascript; charset=utf-8")
-        .set("Cache-Control", mapsResponse.ok ? "public, max-age=3600" : "no-store")
-        .send(body);
+      res.status(mapsResponse.status).set("Content-Type", "application/javascript; charset=utf-8").send(body);
     } catch (error) {
       console.error("Google Maps script proxy failed", error);
       res.status(502).json({ error: "Google Maps script proxy failed" });
@@ -83,9 +70,8 @@ async function startServer() {
   });
 
   // Configure body parser with larger size limit for file uploads
-  app.use("/api/trpc", express.json({ limit: "5mb" }));
-  app.use(express.json({ limit: "1mb" }));
-  app.use(express.urlencoded({ limit: "100kb", extended: true }));
+  app.use(express.json({ limit: "50mb" }));
+  app.use(express.urlencoded({ limit: "50mb", extended: true }));
   app.post("/api/background-music", express.raw({ type: "*/*", limit: "80mb" }), (req, res) => {
     if (process.env.NODE_ENV === "production") {
       res.status(403).json({ error: "Direct filesystem uploads are disabled in production; use authenticated persistent object storage." });
@@ -103,21 +89,83 @@ async function startServer() {
     }
   });
 
-  // Gate API/frontend requests until dynamic router imports and Vite/static setup finish,
-  // allowing port 3000 to bind immediately so cold-boot readiness probes never time out.
-  let resolveReady!: () => void;
-  let rejectReady!: (err: unknown) => void;
-  const serverReady = new Promise<void>((resolve, reject) => {
-    resolveReady = resolve;
-    rejectReady = reject;
+  // Separate API router readiness from frontend Vite/static readiness so port 3000
+  // binds immediately and GET / responds without waiting for heavy astrology modules.
+  const apiRouter = express.Router();
+  let apiBootPromise: Promise<void> | null = null;
+  const ensureApiBoot = (): Promise<void> => {
+    if (apiBootPromise) return apiBootPromise;
+    apiBootPromise = (async () => {
+      const [
+        { createExpressMiddleware },
+        { chartQueryServerTransport },
+        { registerStorageProxy },
+        { registerOAuthRoutes },
+        { appRouter },
+        { createContext },
+      ] = await Promise.all([
+        import("@trpc/server/adapters/express"),
+        import("../../shared/trpcTransport"),
+        import("./storageProxy"),
+        import("./oauth"),
+        import("../routers"),
+        import("./context"),
+      ]);
+
+
+      registerStorageProxy(apiRouter as unknown as express.Express);
+      registerOAuthRoutes(apiRouter as unknown as express.Express);
+      apiRouter.use(
+        "/api/trpc",
+        createExpressMiddleware({
+          ...chartQueryServerTransport,
+          router: appRouter,
+          createContext,
+        })
+      );
+    })();
+    return apiBootPromise;
+  };
+
+  const frontendRouter = express.Router();
+  let resolveFrontendReady!: () => void;
+  let rejectFrontendReady!: (err: unknown) => void;
+  const frontendReady = new Promise<void>((resolve, reject) => {
+    resolveFrontendReady = resolve;
+    rejectFrontendReady = reject;
   });
 
-  app.use(async (_req, _res, next) => {
+  const isBackendRoute = (reqPath: string) =>
+    reqPath.startsWith("/api/") ||
+    reqPath === "/the-absolute-astrology.zip" ||
+    reqPath === "/download-project.zip";
+
+  app.use(async (req, res, next) => {
+    if (isBackendRoute(req.path)) {
+      try {
+        await ensureApiBoot();
+        apiRouter(req, res, next);
+      } catch (err) {
+        next(err);
+      }
+      return;
+    }
     try {
-      await serverReady;
-      next();
+      await frontendReady;
+      frontendRouter(req, res, next);
     } catch (err) {
       next(err);
+    }
+  });
+
+  app.use("/api", (req, res) => {
+    res.status(404).json({ error: `No API route ${req.method} ${req.originalUrl}` });
+  });
+
+  app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    console.error("[Server] Unhandled Express route error:", err);
+    if (!res.headersSent) {
+      res.status(500).json({ error: "Internal server error" });
     }
   });
 
@@ -133,66 +181,52 @@ async function startServer() {
     10
   );
 
-  server.on("error", err => {
-    console.error("[Server] HTTP server error:", err);
+  // Bind the HTTP port FIRST before initializing Vite or compiling heavy server modules.
+  await new Promise<void>((resolve, reject) => {
+    const onError = (err: Error) => {
+      console.error("[Server] HTTP server error:", err);
+      reject(err);
+    };
+    server.once("error", onError);
+    server.listen(port, "0.0.0.0", () => {
+      server.off("error", onError);
+      server.on("error", err => {
+        console.error("[Server] HTTP server error:", err);
+      });
+      console.log(`Server running on http://0.0.0.0:${port}/`);
+      resolve();
+    });
   });
 
-  server.listen(port, "0.0.0.0", () => {
-    console.log(`Server running on http://0.0.0.0:${port}/`);
-  });
-
+  // Boot Vite / static frontend first so GET / serves in ~1s without tsx contention.
   try {
-    const [
-      { registerStorageProxy },
-      { registerOAuthRoutes },
-      { appRouter },
-      { createContext },
-      { serveStatic, setupVite },
-    ] = await Promise.all([
-      import("./storageProxy"),
-      import("./oauth"),
-      import("../routers"),
-      import("./context"),
-      import("./vite"),
-    ]);
-
-    registerStorageProxy(app);
-    registerOAuthRoutes(app);
-    app.use(
-      "/api/trpc",
-      createExpressMiddleware({
-        ...chartQueryServerTransport,
-        router: appRouter,
-        createContext,
-      })
-    );
-    app.use("/api", (req, res) => {
-      res.status(404).json({ error: `No API route ${req.method} ${req.originalUrl}` });
-    });
-
+    const { serveStatic, setupVite } = await import("./vite");
     if (process.env.NODE_ENV === "development") {
-      await setupVite(app, server);
+      await setupVite(frontendRouter as unknown as express.Express, server);
     } else {
-      serveStatic(app);
+      serveStatic(frontendRouter as unknown as express.Express);
     }
-
-    app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-      console.error("[Server] Unhandled Express route error:", err);
-      if (!res.headersSent) {
-        res.status(500).json({ error: "Internal server error" });
-      }
-    });
-
-    resolveReady();
+    resolveFrontendReady();
   } catch (err) {
-    rejectReady(err);
+    rejectFrontendReady(err);
     server.close();
     throw err;
   }
+
+  // Warm the API router in the background right after the frontend is live.
+  setImmediate(() => {
+    ensureApiBoot().catch(err => {
+      console.error("[Server] API router boot failed:", err);
+    });
+  });
 }
 
 process.on("unhandledRejection", reason => {
   console.error("[Server] Unhandled promise rejection:", reason);
+});
+
+process.on("uncaughtException", error => {
+  console.error("[Server] Uncaught exception:", error);
 });
 
 startServer().catch(error => {

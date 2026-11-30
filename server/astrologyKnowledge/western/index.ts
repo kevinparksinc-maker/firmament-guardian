@@ -59,6 +59,7 @@ const factTrace: SourceTrace = {
 function rows(chart: ChartResult): ChartRow[] {
   return [
     ...chart.movingBodies,
+    ...(chart.minorBodies ?? []),
     chart.ascendant,
     chart.descendant,
     chart.midheaven,

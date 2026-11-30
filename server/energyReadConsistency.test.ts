@@ -28,17 +28,20 @@ describe("energy read consistency", () => {
     expect(new Set(score.contacts.map(c => `${c.transit}:${c.natal}`)).size).toBe(score.contactsCount);
   });
 
-  it("uses full weight for sextiles and half weight for minor contacts, without duplicate inflation", async () => {
+  it("uses full weight for sextiles and excludes minor aspects, without duplicate inflation", async () => {
     const chart = await calculateChart(input);
     chart.transits = [{ ...chart.transits[0], name: "Sun", natalContacts: [], minorNatalContacts: [
       { natalName: "Moon", aspect: "sextile", orb: 0, weightMultiplier: 0.5, classification: "flow" },
       { natalName: "Moon", aspect: "sextile", orb: 0, weightMultiplier: 0.5, classification: "flow" },
       { natalName: "Mars", aspect: "semisquare", orb: 0, weightMultiplier: 0.5, classification: "friction" },
+      { natalName: "Venus", aspect: "semisextile", orb: 0, weightMultiplier: 0.5, classification: "flow" },
+      { natalName: "Saturn", aspect: "quincunx", orb: 0, weightMultiplier: 0.5, classification: "friction" },
     ] }];
     const score = calculateEnergyRead(chart)!;
-    expect(score.contactsCount).toBe(2);
+    expect(score.contactsCount).toBe(1);
     expect(score.flowWeight).toBe(125);
-    expect(score.frictionWeight).toBe(62.5);
+    expect(score.frictionWeight).toBe(0);
+    expect(score.contacts.map(c => c.aspect)).toEqual(["sextile"]);
     expect([0,1,2,3,4,5,5.01,-1,NaN].map(energyIntensity)).toEqual([5,4,3,2,1,1,0,0,0]);
   });
 

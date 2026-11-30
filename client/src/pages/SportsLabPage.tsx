@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
+import { formatReadingError } from "@/lib/utils";
 
 /** Actual sports endpoint; no guessed fixtures, scores or fake method outputs. */
 export default function SportsLabPage() {
@@ -59,7 +60,7 @@ export default function SportsLabPage() {
         <label>Kickoff / tipoff (venue local)<input type="time" className={inputStyle} value={time} onChange={e=>{setTime(e.target.value);setResult(null);}}/></label>
       </div>
       <button type="button" onClick={()=>void run()} disabled={!ready || predict.isPending} className="rounded-xl bg-cyan-700 px-5 py-3 font-semibold disabled:opacity-50">{predict.isPending?"Calculating and synthesizing…":"Run Master Sports AI"}</button>
-      {predict.error && <p role="alert" className="text-rose-300">{predict.error.message}</p>}
+      {predict.error && <p role="alert" className="text-rose-300">{formatReadingError(predict.error)}</p>}
     </section>
     {result && <section className="space-y-4 rounded-2xl border border-cyan-300/25 bg-slate-900 p-5">
       <h2 className="text-2xl font-semibold">AI verdict: {result.prediction.team ?? "No pick — tie"}</h2>

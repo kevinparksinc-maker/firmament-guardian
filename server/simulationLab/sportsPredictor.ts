@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { runInterpretation } from "../astrologyKnowledge/synthesis/interpretationPipeline";
+import {
+  interpretationText,
+  parseLlmJsonObject,
+  runInterpretation,
+} from "../astrologyKnowledge/synthesis/interpretationPipeline";
 import type { SynthesisResult } from "../astrologyKnowledge/synthesis/types";
 import type { GameChartSnapshot, MethodResult } from "../../shared/simulationLab/contracts";
 import { teamSideForHouse } from "../../shared/simulationLab/teamHouses";
@@ -146,6 +150,7 @@ export async function predictSportsGame(
   const requiredSide = asc === desc ? "no-pick" : asc > desc ? "asc" : "desc";
   const response = await runInterpretation("SPORTS_PREDICTION", synthesis, {
     max_tokens: 1900,
+    timeoutMs: 60_000,
     response_format: { type: "json_object" },
     messages: [
       { role: "system", content: `THE ABSOLUTE — MASTER SPORTS ASTROLOGY INTERPRETER.
@@ -170,11 +175,9 @@ Every active method with evidence MUST have at least one keyFactor using one or 
       }) },
     ],
   });
-  const message = response.choices?.[0]?.message?.content;
-  const text = typeof message === "string" ? message :
-    Array.isArray(message) ? message.filter(x => x.type === "text").map(x => x.text).join("") : "";
-  let parsed: unknown;
-  try { parsed = JSON.parse(text.replace(/^\s*```(?:json)?\s*/, "").replace(/\s*```\s*$/, "")); }
-  catch { throw new Error("SPORTS_PREDICTION_INVALID_JSON: AI result is unreadable."); }
+  const parsed = parseLlmJsonObject(
+    interpretationText(response),
+    "SPORTS_PREDICTION_INVALID_JSON"
+  );
   return validateSportsPrediction(parsed, snapshot, methods);
 }

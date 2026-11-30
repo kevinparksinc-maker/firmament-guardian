@@ -1,6 +1,6 @@
 import type { ChartResult, TransitContact, MinorTransitContact } from "../server/astronomy";
 
-/** One deterministic scoring policy for the homepage and Energy Read. Five major aspects have full weight; minor aspects have half weight. */
+/** One deterministic scoring policy for the homepage and Energy Read. Uses the five major aspects (conjunction, sextile, square, trine, opposition) at full weight. */
 export const ENERGY_MAX_ORB = 5;
 export const ENERGY_ASPECT_FLOW: Record<TransitContact["aspect"] | MinorTransitContact["aspect"], -1 | 0 | 1> = {
   conjunction: 1, trine: 1, sextile: 1, square: -1, opposition: -1,
@@ -11,7 +11,9 @@ export const ENERGY_PLANET_STARS: Record<string, number> = {
   Mercury: 4, Neptune: 4, Venus: 3, Uranus: 3,
   "North Node": 4, "South Node": 4, Ascendant: 4, Descendant: 4,
 };
-const MAJOR = new Set<TransitContact["aspect"] | MinorTransitContact["aspect"]>(["conjunction", "trine", "sextile", "square", "opposition"]);
+export const ENERGY_MAJOR_ASPECTS = new Set<TransitContact["aspect"] | MinorTransitContact["aspect"]>([
+  "conjunction", "trine", "sextile", "square", "opposition",
+]);
 export function energyIntensity(orb: number): number {
   if (!Number.isFinite(orb) || orb < 0 || orb > ENERGY_MAX_ORB) return 0;
   return Math.max(1, 5 - Math.floor(orb));
@@ -20,10 +22,16 @@ export function calculateEnergyRead(chart: ChartResult | null | undefined) {
   if (!chart || chart.readingScope === "natal") return null;
   const allContacts = (chart.transits ?? []).flatMap(body =>
     [...(body.natalContacts ?? []), ...(body.minorNatalContacts ?? [])]
-      .filter(contact => Number.isFinite(contact.orb) && contact.orb >= 0 && contact.orb <= ENERGY_MAX_ORB)
+      .filter(
+        contact =>
+          ENERGY_MAJOR_ASPECTS.has(contact.aspect) &&
+          Number.isFinite(contact.orb) &&
+          contact.orb >= 0 &&
+          contact.orb <= ENERGY_MAX_ORB
+      )
       .map(contact => {
         const intensity = energyIntensity(contact.orb);
-        const majorFactor = MAJOR.has(contact.aspect) ? 1 : 0.5;
+        const majorFactor = 1;
         const stars = ENERGY_PLANET_STARS[body.name] ?? 3;
         const natalStars = ENERGY_PLANET_STARS[contact.natalName] ?? 3;
         const strength = intensity * stars * natalStars * majorFactor;
@@ -41,8 +49,7 @@ export function calculateEnergyRead(chart: ChartResult | null | undefined) {
   for (const contact of allContacts) {
     const key = JSON.stringify([contact.transit, contact.natal]);
     const previous = unique.get(key);
-    if (!previous || contact.majorFactor > previous.majorFactor ||
-        (contact.majorFactor === previous.majorFactor && contact.orb < previous.orb)) {
+    if (!previous || contact.orb < previous.orb) {
       unique.set(key, contact);
     }
   }
@@ -64,14 +71,13 @@ export function calculateEnergyRead(chart: ChartResult | null | undefined) {
     tightest: [...contacts].sort((a,b) => a.orb - b.orb)[0] };
 }
 
-/** Unique pairs within one event sky, using the same weights as personal energy. */
+/** Unique pairs within one event sky, using the same five major aspects and weights as personal energy. */
 export function calculateIndependentEnergyRead(chart: ChartResult | null | undefined, layer: "base" | "transit" = "base") {
   if (!chart) return null;
   if (layer === "transit" && !chart.transits?.length) return null;
   const bodies = layer === "transit" ? chart.transits : [...chart.movingBodies, chart.northNode, chart.southNode];
   const angles = [
     [0, "conjunction"], [60, "sextile"], [90, "square"], [120, "trine"], [180, "opposition"],
-    [30, "semisextile"], [45, "semisquare"], [150, "quincunx"],
   ] as const;
   const transits = bodies.map((body, i) => {
     const contacts = bodies.slice(i + 1).flatMap(other => {
@@ -81,9 +87,13 @@ export function calculateIndependentEnergyRead(chart: ChartResult | null | undef
         .filter(contact => contact.orb <= ENERGY_MAX_ORB).sort((a,b) => a.orb - b.orb)[0];
       return nearest ? [{ ...nearest, natalName: other.name }] : [];
     });
-    return { ...body, natalContacts: contacts.filter(c => MAJOR.has(c.aspect)) as TransitContact[],
-      minorNatalContacts: contacts.filter(c => !MAJOR.has(c.aspect)).map(c => ({ ...c,
-        weightMultiplier: 0.5 as const, classification: ENERGY_ASPECT_FLOW[c.aspect] === 1 ? "flow" as const : "friction" as const })) as MinorTransitContact[] };
+    return {
+      ...body,
+      natalContacts: contacts.filter(c => c.aspect !== "sextile") as TransitContact[],
+      minorNatalContacts: contacts
+        .filter(c => c.aspect === "sextile")
+        .map(c => ({ ...c, weightMultiplier: 0.5 as const, classification: "flow" as const })) as MinorTransitContact[],
+    };
   });
   return calculateEnergyRead({ ...chart, readingScope: "combined", transits });
 }

@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { trpc } from "@/lib/trpc";
+import { formatReadingError } from "@/lib/utils";
 import { localDateTime } from "@/lib/transitTime";
 import { HORARY_TOPICS } from "@shared/horary";
 import { HoraryLookaheadEvidence } from "@/components/HoraryLookaheadEvidence";
@@ -251,7 +252,7 @@ export default function HoraryPage() {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-transparent text-slate-100 selection:bg-cyan-300/25">
+    <div className="relative min-h-screen overflow-hidden bg-[#080b14] text-slate-100 selection:bg-cyan-300/25">
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute -left-36 -top-32 h-[34rem] w-[34rem] rounded-full bg-cyan-700/15 blur-3xl" />
         <div className="absolute -right-40 top-1/3 h-[32rem] w-[32rem] rounded-full bg-violet-600/10 blur-3xl" />
@@ -554,7 +555,7 @@ export default function HoraryPage() {
 
               {cast.error && (
                 <div role="alert" className="rounded-xl border border-rose-300/20 bg-rose-400/[0.08] p-3 text-sm text-rose-200">
-                  {cast.error.message}
+                  {formatReadingError(cast.error)}
                 </div>
               )}
 
@@ -814,7 +815,7 @@ export default function HoraryPage() {
                 </fieldset>
                 {followUp.error && (
                   <p role="alert" className="text-sm text-rose-300">
-                    {followUp.error.message}
+                    {formatReadingError(followUp.error)}
                   </p>
                 )}
               </CardContent>

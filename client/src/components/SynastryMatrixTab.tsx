@@ -13,6 +13,8 @@ import {
 } from "@/components/ui/dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { trpc } from "@/lib/trpc";
+import { readingProse } from "@shared/readingProse";
+import { formatReadingError } from "@/lib/utils";
 import { useSovereignTier, SovereignTeaserLock } from "./SovereignTierModal";
 import type { ChartResult } from "../../../server/astronomy";
 import { computeSynastry, computeRelationshipCompatibility, computeExpressionReception, computeParentChildDynamic, type ParentChildDynamic, type SynastryAspect } from "@/lib/synastry-engine";
@@ -183,10 +185,14 @@ export function SynastryMatrixTab({
   // Calculate partner chart
   const calculatePartnerMutation = trpc.hybrid.calculate.useMutation();
   const [partnerChart, setPartnerChart] = useState<ChartResult | null>(null);
+  const partnerRequestVersion = React.useRef(0);
+  const bondRequestVersion = React.useRef(0);
+  const lastBondQuestion = React.useRef<{ question?: string; focus?: SynastryAspect }>({});
 
-  // Trigger calculation when partner details change
-  React.useEffect(() => {
+  const calculatePartner = React.useCallback(() => {
+    const version = ++partnerRequestVersion.current;
     setPartnerChart(null);
+    setResult(undefined);
     calculatePartnerMutation.mutate(
       {
         location: partnerDetails.location,
@@ -200,11 +206,21 @@ export function SynastryMatrixTab({
       },
       {
         onSuccess: (data) => {
-          setPartnerChart(data);
+          if (version === partnerRequestVersion.current) {
+            setPartnerChart(data);
+          }
         },
       }
     );
   }, [partnerDetails.date, partnerDetails.time, partnerDetails.location, partnerDetails.latitude, partnerDetails.longitude, partnerDetails.timezone]);
+
+  // Trigger calculation when partner details change
+  React.useEffect(() => {
+    calculatePartner();
+    return () => {
+      partnerRequestVersion.current += 1;
+    };
+  }, [calculatePartner]);
 
   // Handle partner selection
   const handleSelectPartner = (id: string) => {
@@ -281,6 +297,9 @@ export function SynastryMatrixTab({
   const readingKey = JSON.stringify([userChart, partnerChart, isSwapped, partnerDetails, familyPair]);
   const readBond = async (question?: string, focus?: SynastryAspect) => {
     if (!userChart || !partnerChart) return;
+    lastBondQuestion.current = { question, focus };
+    const version = ++bondRequestVersion.current;
+    const expectedKey = readingKey;
     setResult(undefined);
     try {
       const { interpretation } = await reading.mutateAsync({
@@ -289,9 +308,13 @@ export function SynastryMatrixTab({
         question: `Relationship: ${partnerDetails.relationship}.${isParentChild ? ` Selected pairing: ${familyPair}.` : ""} ${question ?? "Read how these two charts interact."}`,
         focus: focus && { planetA: focus.planetA, planetB: focus.planetB, aspect: focus.aspect },
       });
-      setResult({ key: readingKey, text: interpretation });
+      if (version === bondRequestVersion.current) {
+        setResult({ key: expectedKey, text: readingProse(interpretation) });
+      }
     } catch (error) {
-      setResult({ key: readingKey, text: error instanceof Error ? error.message : "The reading could not be completed.", error: true });
+      if (version === bondRequestVersion.current) {
+        setResult({ key: expectedKey, text: formatReadingError(error), error: true });
+      }
     }
   };
 
@@ -364,7 +387,7 @@ export function SynastryMatrixTab({
               onClick={() => setIsAddPersonOpen(true)}
               className="flex items-center gap-1.5 rounded-xl border border-rose-400/60 bg-gradient-to-r from-rose-500/30 via-pink-500/25 to-purple-500/30 px-3.5 py-1.5 text-xs font-semibold text-rose-200 hover:from-rose-500/50 hover:to-purple-500/50 hover:text-white transition shadow-lg shadow-rose-950/40 active:scale-95"
             >
-              <UserPlus className="h-3.5 w-3.5 text-rose-300 animate-pulse" />
+              <UserPlus className="h-3.5 w-3.5 text-rose-300" />
               <span>+ Add Person</span>
             </button>
           </div>
@@ -374,7 +397,7 @@ export function SynastryMatrixTab({
         <div className="mt-6 pt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3 text-xs text-slate-300">
             <span className="flex items-center gap-1.5 font-medium text-white">
-              <span className="h-2 w-2 rounded-full bg-cyan-400 animate-pulse" />
+              <span className="h-2 w-2 rounded-full bg-cyan-400" />
               Person A: {isSwapped ? partnerDetails.name : (userChart ? (userChart.input.location || "You") : "Natal chart not yet calculated")}
             </span>
             
@@ -433,7 +456,20 @@ export function SynastryMatrixTab({
         <p className="fg-module-desc">All available planets compared across both natal charts using eight aspects and a five-degree orb. House overlays are calculated in both directions using actual Ascendants. The relationship indices describe the observed aspect mix, not emotional certainty or compatibility probabilities.</p>
         {!userChart && <p className="mt-3 text-amber-200 text-sm" role="status">Calculate your natal chart first to activate the synastry evidence.</p>}
         {calculatePartnerMutation.isPending && <p className="mt-3 text-cyan-200 text-sm" role="status">Calculating the second natal chart…</p>}
-        {calculatePartnerMutation.isError && <p className="mt-3 text-rose-200 text-sm" role="alert">Could not calculate the second chart: {calculatePartnerMutation.error.message}</p>}
+        {calculatePartnerMutation.isError && (
+          <div className="mt-3 flex flex-wrap items-center gap-3 text-rose-200 text-sm" role="alert">
+            <span>Could not calculate the second chart: {formatReadingError(calculatePartnerMutation.error)}</span>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={calculatePartner}
+              className="h-7 border-rose-300/30 bg-rose-500/10 text-xs text-rose-100 hover:bg-rose-500/20"
+            >
+              Retry chart
+            </Button>
+          </div>
+        )}
         {userChart && partnerChart && aspects.length === 0 && <p className="mt-3 text-slate-300 text-sm">No configured cross-chart contacts were found within 5°. A zero index here means no testimony in scope, not an incompatible partnership.</p>}
       </div>
 
@@ -559,7 +595,7 @@ export function SynastryMatrixTab({
                 </p>
               </div>
               <div className="relative flex h-20 w-20 items-center justify-center rounded-full border-4 border-rose-500/20 bg-rose-500/10 shadow-inner">
-                <Heart className="h-8 w-8 text-rose-400 animate-pulse" />
+                <Heart className="h-8 w-8 text-rose-400" />
               </div>
             </div>
 
@@ -688,8 +724,24 @@ export function SynastryMatrixTab({
       {(reading.isPending || result?.key === readingKey) && (
         <Card className="border-cyan-300/30 bg-slate-950 text-slate-100">
           <CardHeader><CardTitle>Synastry reading</CardTitle></CardHeader>
-          <CardContent className="whitespace-pre-wrap" role={result?.error ? "alert" : "status"}>
-            {reading.isPending ? "Synthesizing both charts…" : result?.text}
+          <CardContent className="space-y-3 whitespace-pre-wrap" role={result?.error ? "alert" : "status"}>
+            <p>{reading.isPending ? "Synthesizing both charts…" : result?.text}</p>
+            {result?.error && !reading.isPending && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  void readBond(
+                    lastBondQuestion.current.question,
+                    lastBondQuestion.current.focus
+                  )
+                }
+                className="border-rose-300/40 bg-rose-400/10 text-rose-100 hover:bg-rose-400/20"
+              >
+                Retry synastry reading
+              </Button>
+            )}
           </CardContent>
         </Card>
       )}

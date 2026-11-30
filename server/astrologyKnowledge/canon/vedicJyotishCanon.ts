@@ -362,6 +362,185 @@ export const VEDIC_YOGA_CANON_RECORDS: Record<string, VedicYogaCanonRecord> = {
       epistemicCategory: "TRADITION",
     },
   },
+  "parivartana-yoga": {
+    id: "parivartana-yoga",
+    name: "Parivartana Yoga (Mutual Sign Exchange — Maha, Kahala, Dainya)",
+    category: "raja-yoga",
+    formationRule:
+      "Two classical planets occupy each other's domicile signs (mutual reception by sign), binding the houses they rule and occupy into a continuous feedback circuit. Classified classically as Maha (among houses 1, 2, 4, 5, 7, 9, 10, 11), Kahala (involving house 3 with auspicious houses), or Dainya (involving dusthana houses 6, 8, or 12).",
+    requiredConditions: [
+      "Planet A occupies Planet B's domicile sign AND Planet B occupies Planet A's domicile sign",
+    ],
+    exceptionsAndBhanga: [
+      "Dainya Parivartana (involving houses 6, 8, or 12) intensifies friction, public scrutiny, health/service demands, or debt before yielding mastery; combustion or debilitation slows delivery.",
+    ],
+    classicalMeaning:
+      "Creates an unbreakable exchange of agency between two life spheres so neither domain operates independently.",
+    humanRealityManifestation:
+      "Two core arenas of life continuously feed and test each other; growth in one directly reshapes the other.",
+    provenance: {
+      tradition: "vedic",
+      sourceTitle: "Mantreshwara, Phaladeepika Ch. 6 vv. 32–34; Brihat Parashara Hora Shastra",
+      epistemicCategory: "TRADITION",
+    },
+  },
+  "saraswati-yoga": {
+    id: "saraswati-yoga",
+    name: "Saraswati Yoga (Creative, Musical, Literary & Scholarly Fluency)",
+    category: "nabhasa-or-special",
+    formationRule:
+      "Jupiter, Venus, and Mercury occupy Kendras (1, 4, 7, 10), Trikonas (5, 9), or the 2nd house, either together or separately, with Jupiter in own, exaltation, or friend sign (not debilitated).",
+    requiredConditions: [
+      "Jupiter, Venus, and Mercury each occupy houses 1, 2, 4, 5, 7, 9, or 10",
+      "Jupiter is not in fall/debilitation (Capricorn)",
+    ],
+    exceptionsAndBhanga: [
+      "Combustion, heavy malefic affliction, or weak Shadbala modifies effortless acclaim into painstaking craft.",
+    ],
+    classicalMeaning:
+      "Classical signature of eloquence, artistic synthesis, musical or literary originality, and respected learning.",
+    humanRealityManifestation:
+      "Expression, aesthetic form, and intellectual articulation reinforce one another into recognizable creative or scholarly fluency.",
+    provenance: {
+      tradition: "vedic",
+      sourceTitle: "Mantreshwara, Phaladeepika Ch. 6 v. 26",
+      epistemicCategory: "TRADITION",
+    },
+  },
+  "vipareeta-raja-yoga": {
+    id: "vipareeta-raja-yoga",
+    name: "Vipareeta Raja Yoga (Harsha, Sarala, Vimala — Rise Through Adversity)",
+    category: "raja-yoga",
+    formationRule:
+      "A dusthana lord (6th = Harsha, 8th = Sarala, 12th = Vimala) occupies a dusthana house (6, 8, or 12), reversing difficult karmic friction into unexpected resilience, recovery, or elevation after upheaval.",
+    requiredConditions: [
+      "Lord of 6th, 8th, or 12th occupies 6th, 8th, or 12th house",
+    ],
+    exceptionsAndBhanga: [
+      "Classical texts (Phaladeepika Ch. 6; Uttara Kalamrita) emphasize that gain arrives through crisis, opposition, or others' missteps—not ease—and requires a sufficiently steady Lagna lord to withstand the strain.",
+    ],
+    classicalMeaning:
+      "Capacity to outlast rivals, crises, or isolation and turn structural adversity into leverage.",
+    humanRealityManifestation:
+      "Breakthroughs frequently emerge directly out of high-pressure trials, opposition, or periods of forced reinvention.",
+    provenance: {
+      tradition: "vedic",
+      sourceTitle: "Kalidasa, Uttara Kalamrita IV.22; Phaladeepika Ch. 6",
+      epistemicCategory: "TRADITION",
+    },
+  },
+  "budha-aditya-yoga": {
+    id: "budha-aditya-yoga",
+    name: "Budha-Aditya Yoga (Solar-Mercurial Intelligence & Craft)",
+    category: "lunar-solar-yoga",
+    formationRule:
+      "Sun and Mercury occupy the same sign/house, uniting executive identity with articulation, skill, and calculation.",
+    requiredConditions: [
+      "Sun and Mercury share the same zodiac sign",
+    ],
+    exceptionsAndBhanga: [
+      "Common astronomically (occurs whenever Mercury travels near the Sun); classical commentators weigh it seriously only when Mercury is free of deep combustion (>8.5° separation) or Cazimi (<0.28°), and reinforced by house dignity/Shadbala.",
+    ],
+    classicalMeaning:
+      "Sharp skill in communication, design, performance, or administration when Mercury retains clarity beside the Sun.",
+    humanRealityManifestation:
+      "Identity and craft fuse closely, producing articulate focus—subject to mental overwork or tunnel vision when tightly combust.",
+    provenance: {
+      tradition: "vedic",
+      sourceTitle: "Brihat Parashara Hora Shastra; Phaladeepika Ch. 6",
+      epistemicCategory: "TRADITION",
+    },
+  },
+  "chandra-mangala-yoga": {
+    id: "chandra-mangala-yoga",
+    name: "Chandra-Mangala Yoga (Lunar-Martial Drive & Enterprise)",
+    category: "dhana-yoga",
+    formationRule:
+      "Moon and Mars conjoin in the same sign or stand in mutual 7th-sign opposition.",
+    requiredConditions: [
+      "Moon and Mars occupy the same sign or opposite signs (1st/7th from each other)",
+    ],
+    exceptionsAndBhanga: [
+      "Generates commercial drive and fierce stamina, but without benefic moderation can create emotional heat, impatience, or strained domestic harmony.",
+    ],
+    classicalMeaning:
+      "Enterprise, material initiative, and emotional tenacity under pressure.",
+    humanRealityManifestation:
+      "Feelings fuel immediate action and material drive, requiring conscious cooling so urgency does not burn bridges.",
+    provenance: {
+      tradition: "vedic",
+      sourceTitle: "Varahamihira, Brihat Jataka; Saravali",
+      epistemicCategory: "TRADITION",
+    },
+  },
+  "amala-yoga": {
+    id: "amala-yoga",
+    name: "Amala Yoga (Benefic Prominence in the 10th from Lagna or Moon)",
+    category: "nabhasa-or-special",
+    formationRule:
+      "A natural benefic (Jupiter, Venus, or unafflicted Mercury) occupies the 10th house from the Ascendant or from the Moon.",
+    requiredConditions: [
+      "Jupiter, Venus, or Mercury occupies the 10th sign/house from Lagna or Moon",
+    ],
+    exceptionsAndBhanga: [
+      "Modified if heavily afflicted by malefics, combust, or debilitated; speaks to lasting reputation and distinctive work rather than effortless ease.",
+    ],
+    classicalMeaning:
+      "Enduring professional name, ethical or aesthetic signature in public work.",
+    humanRealityManifestation:
+      "Public vocation carries a recognizable aesthetic, benevolent, or intellectual signature that outlives short-term trends.",
+    provenance: {
+      tradition: "vedic",
+      sourceTitle: "Brihat Parashara Hora Shastra; Phaladeepika Ch. 6",
+      epistemicCategory: "TRADITION",
+    },
+  },
+  "lakshmi-yoga": {
+    id: "lakshmi-yoga",
+    name: "Lakshmi Yoga (Dignified 9th Lord & Strong Lagna Pillar)",
+    category: "dhana-yoga",
+    formationRule:
+      "The 9th lord occupies its own sign or exaltation in a Kendra or Trikona, while the Lagna lord is well-placed and free of debilitation.",
+    requiredConditions: [
+      "9th lord in own/exaltation sign in House 1, 4, 5, 7, 9, or 10",
+      "Lagna lord not in fall/debilitation",
+    ],
+    exceptionsAndBhanga: [
+      "Combustion or heavy affliction dampens material ease; always weigh against Ashtakavarga and Dasha activation.",
+    ],
+    classicalMeaning:
+      "Sustained fortune, patronage, and principled resource stewardship.",
+    humanRealityManifestation:
+      "Opportunity and material support tend to align when choices remain anchored to principle and long-term vision.",
+    provenance: {
+      tradition: "vedic",
+      sourceTitle: "Mantreshwara, Phaladeepika Ch. 6 v. 27",
+      epistemicCategory: "TRADITION",
+    },
+  },
+  "rahu-ketu-kendra-trikona-yoga": {
+    id: "rahu-ketu-kendra-trikona-yoga",
+    name: "BPHS Nodal Kendra-Trikona Amplification (Rahu/Ketu + Angular/Trinal Lord)",
+    category: "raja-yoga",
+    formationRule:
+      "Per Brihat Parashara Hora Shastra Ch. 34 vv. 13–15, Rahu or Ketu occupying a Kendra (1/4/7/10) or Trikona (1/5/9) and conjoined with a lord of a Trikona or Kendra acts as a potent Yogakaraka-style amplifier of that planet's houses.",
+    requiredConditions: [
+      "Rahu or Ketu occupies a Kendra (1/4/7/10) or Trikona (1/5/9)",
+      "Conjoined in the same sign/house with a Kendra or Trikona lord",
+    ],
+    exceptionsAndBhanga: [
+      "Nodal amplification magnifies reach, unconventional visibility, and worldly scale, but simultaneously introduces volatility, obsession, distortion, or intense public scrutiny—never simple calm fortune.",
+    ],
+    classicalMeaning:
+      "Outsized, unconventional prominence or karmic magnification through the joined house lord's domain.",
+    humanRealityManifestation:
+      "Amplifies visibility, reach, and public impact far beyond ordinary scales—paired with intense scrutiny, restlessness, and boundary pressure.",
+    provenance: {
+      tradition: "vedic",
+      sourceTitle: "Brihat Parashara Hora Shastra Ch. 34 vv. 13–15",
+      epistemicCategory: "TRADITION",
+    },
+  },
 };
 
 /**
@@ -791,6 +970,453 @@ export function evaluateVedicJyotishSystem(
           provenance: VEDIC_YOGA_CANON_RECORDS["neecha-bhanga-raja-yoga"].provenance,
         });
       }
+    }
+  }
+
+  // Helper utilities for expanded classical Vedic yoga detection (fixed-firmament frame preserved)
+  const rowOf = (name: string) =>
+    chart.movingBodies.find(b => b.name === name);
+  const agentHouseOf = (name: string): number => {
+    const r = rowOf(name);
+    if (r) return r.agentHouse ?? r.house;
+    const sIdx = signIdxOf(name);
+    return sIdx >= 0 ? houseFromLagna(sIdx) : -1;
+  };
+  const sepFromSun = (name: string): number | null => {
+    if (!sunRow || name === "Sun") return null;
+    const r = rowOf(name);
+    if (!r) return null;
+    const diff = Math.abs(convert(sunRow.longitude) - convert(r.longitude)) % 360;
+    return Math.min(diff, 360 - diff);
+  };
+  const isCombustPlanet = (name: string): boolean => {
+    const d = sepFromSun(name);
+    if (d == null) return false;
+    return d > 0.28 && d <= 8.5;
+  };
+  const isCazimiPlanet = (name: string): boolean => {
+    const d = sepFromSun(name);
+    return d != null && d <= 0.28;
+  };
+  const isDebilitatedPlanet = (name: string): boolean => {
+    const sIdx = signIdxOf(name);
+    if (sIdx < 0) return false;
+    return SIGN_CANON_RECORDS[ZODIAC_SIGNS[sIdx]]?.fall?.planet === name;
+  };
+  const isOwnOrExaltedPlanet = (name: string): boolean => {
+    const sIdx = signIdxOf(name);
+    if (sIdx < 0) return false;
+    const rec = SIGN_CANON_RECORDS[ZODIAC_SIGNS[sIdx]];
+    return rec?.domicileLord === name || rec?.exaltation?.planet === name;
+  };
+  const lordOfHouse = (h: number): string =>
+    SIGN_CANON_RECORDS[ZODIAC_SIGNS[(lagnaSignIdx + h - 1) % 12]]?.domicileLord ?? "Sun";
+  const housesRuledBy = (planet: string): number[] => {
+    const out: number[] = [];
+    for (let h = 1; h <= 12; h++) {
+      if (lordOfHouse(h) === planet) out.push(h);
+    }
+    return out;
+  };
+  const hasParashariMutualLink = (p1: string, p2: string): { linked: boolean; via: string } => {
+    if (p1 === p2) return { linked: false, via: "" };
+    const s1 = signIdxOf(p1);
+    const s2 = signIdxOf(p2);
+    if (s1 < 0 || s2 < 0) return { linked: false, via: "" };
+    if (s1 === s2) {
+      return { linked: true, via: `conjunction in ${ZODIAC_SIGNS[s1]}` };
+    }
+    const parivartana =
+      SIGN_CANON_RECORDS[ZODIAC_SIGNS[s1]]?.domicileLord === p2 &&
+      SIGN_CANON_RECORDS[ZODIAC_SIGNS[s2]]?.domicileLord === p1;
+    if (parivartana) {
+      return { linked: true, via: `Parivartana (mutual exchange between ${ZODIAC_SIGNS[s1]} and ${ZODIAC_SIGNS[s2]})` };
+    }
+    if ((s1 - s2 + 12) % 12 === 6) {
+      return { linked: true, via: `mutual 7th-sign opposition (${ZODIAC_SIGNS[s1]} ↔ ${ZODIAC_SIGNS[s2]})` };
+    }
+    // Check mutual Graha Drishti (Mars 4/7/8, Jupiter 5/7/9, Saturn 3/7/10, others 7)
+    const drishtiOffsets = (p: string) =>
+      p === "Mars" ? [3, 6, 7] : p === "Jupiter" ? [4, 6, 8] : p === "Saturn" ? [2, 6, 9] : [6];
+    const p1SeesP2 = drishtiOffsets(p1).includes((s2 - s1 + 12) % 12);
+    const p2SeesP1 = drishtiOffsets(p2).includes((s1 - s2 + 12) % 12);
+    if (p1SeesP2 && p2SeesP1) {
+      return { linked: true, via: `mutual Parashari Graha Drishti (${ZODIAC_SIGNS[s1]} ↔ ${ZODIAC_SIGNS[s2]})` };
+    }
+    return { linked: false, via: "" };
+  };
+
+  // 6b. Parivartana Yogas (all classical 7 mutual sign exchanges: Maha / Kahala / Dainya)
+  const dusthanas = new Set([6, 8, 12]);
+  const mahaHouses = new Set([1, 2, 4, 5, 7, 9, 10, 11]);
+  for (let i = 0; i < classical7.length; i++) {
+    for (let j = i + 1; j < classical7.length; j++) {
+      const p1 = classical7[i];
+      const p2 = classical7[j];
+      const s1 = signIdxOf(p1);
+      const s2 = signIdxOf(p2);
+      if (s1 < 0 || s2 < 0 || s1 === s2) continue;
+      const sign1 = ZODIAC_SIGNS[s1];
+      const sign2 = ZODIAC_SIGNS[s2];
+      if (
+        SIGN_CANON_RECORDS[sign1]?.domicileLord === p2 &&
+        SIGN_CANON_RECORDS[sign2]?.domicileLord === p1
+      ) {
+        const h1 = houseFromLagna(s1);
+        const h2 = houseFromLagna(s2);
+        const ah1 = agentHouseOf(p1);
+        const ah2 = agentHouseOf(p2);
+        const involvesDusthana = dusthanas.has(h1) || dusthanas.has(h2) || dusthanas.has(ah1) || dusthanas.has(ah2);
+        const involvesThird = !involvesDusthana && (h1 === 3 || h2 === 3 || ah1 === 3 || ah2 === 3);
+        const variant = involvesDusthana ? "Dainya Parivartana" : involvesThird ? "Kahala Parivartana" : "Maha Parivartana";
+        const combustNote = isCombustPlanet(p1) || isCombustPlanet(p2) ? " Note: solar proximity/combustion tightens internal pressure." : "";
+        const boundaryNote =
+          ah1 !== h1 || ah2 !== h2
+            ? ` (Equal-house positions: ${p1} in H${ah1}, ${p2} in H${ah2}; sign-houses H${h1}/H${h2}.)`
+            : "";
+        detectedYogas.push({
+          yogaId: `parivartana-${p1.toLowerCase()}-${p2.toLowerCase()}`,
+          name: `${variant} Yoga (${p1} ↔ ${p2})`,
+          category: "raja-yoga",
+          involvedBodies: [p1, p2],
+          housesInvolved: Array.from(new Set([ah1, ah2, h1, h2].filter(h => h > 0))),
+          status: involvesDusthana ? "formed-modified" : "formed-strong",
+          classicalExplanation: `${p1} in ${sign1} (owned by ${p2}) exchanges signs with ${p2} in ${sign2} (owned by ${p1}), forming a ${variant} mutual reception circuit binding Houses ${Array.from(new Set([ah1, ah2])).join(" & ")}.${boundaryNote}`,
+          cancellationOrModificationNote: involvesDusthana
+            ? `Classified as Dainya Parivartana because a Dusthana (6/8/12) participates: links creative/vocational drive directly to relentless craft, health/service demands, rivals, or scrutiny—results come through rigorous testing rather than smooth ease.${combustNote}`
+            : involvesThird
+              ? `Classified as Kahala Parivartana (3rd house active): requires courageous self-effort and persistence to unlock full exchange.${combustNote}`
+              : `Maha Parivartana among auspicious houses (${Array.from(new Set([h1, h2])).filter(h => mahaHouses.has(h)).join(" & ")}): strong reciprocal reinforcement between both domains.${combustNote}`,
+          humanRealitySynthesis: VEDIC_YOGA_CANON_RECORDS["parivartana-yoga"].humanRealityManifestation,
+          coordinateFrame: coordinateMode,
+          provenance: VEDIC_YOGA_CANON_RECORDS["parivartana-yoga"].provenance,
+        });
+      }
+    }
+  }
+
+  // 6c. General Kendra-Trikona Raja Yogas (beyond 9+10 already captured)
+  const kendraHouses = [1, 4, 7, 10];
+  const trikonaHouses = [1, 5, 9];
+  const seenRajaPairs = new Set<string>(
+    detectedYogas
+      .filter(y => y.yogaId === "dharma-karmadhipati-raja-yoga")
+      .map(y => [...y.involvedBodies].sort().join("::"))
+  );
+
+  // Single-planet Yogakaraka (rules both a Kendra 4/7/10 and a Trikona 5/9)
+  for (const p of classical7) {
+    const ruled = housesRuledBy(p);
+    const rulesKendra = ruled.some(h => [4, 7, 10].includes(h));
+    const rulesTrikona = ruled.some(h => [5, 9].includes(h));
+    if (rulesKendra && rulesTrikona) {
+      const pSignIdx = signIdxOf(p);
+      if (pSignIdx >= 0) {
+        const modified = isDebilitatedPlanet(p) || isCombustPlanet(p) || dusthanas.has(agentHouseOf(p));
+        detectedYogas.push({
+          yogaId: `yogakaraka-${p.toLowerCase()}`,
+          name: `Yogakaraka Planet (${p} — Ruler of H${ruled.join(" & H")})`,
+          category: "raja-yoga",
+          involvedBodies: [p],
+          housesInvolved: Array.from(new Set([...ruled, agentHouseOf(p)].filter(h => h > 0))),
+          status: modified ? "formed-modified" : "formed-strong",
+          classicalExplanation: `${p} simultaneously rules Kendra House ${ruled.filter(h => [4, 7, 10].includes(h)).join("/")} and Trikona House ${ruled.filter(h => [5, 9].includes(h)).join("/")} from ${lagnaSign} Lagna, occupying ${ZODIAC_SIGNS[pSignIdx]} (House ${agentHouseOf(p)}).`,
+          cancellationOrModificationNote: modified
+            ? `Modified by ${isDebilitatedPlanet(p) ? "debilitation" : isCombustPlanet(p) ? "combustion" : `placement in Dusthana House ${agentHouseOf(p)}`}: capacity manifests through deliberate discipline rather than effortless ascent.`
+            : "Unimpeded functional Yogakaraka uniting structure (Kendra) with purpose (Trikona).",
+          humanRealitySynthesis: VEDIC_YOGA_CANON_RECORDS["dharma-karmadhipati-raja-yoga"].humanRealityManifestation,
+          coordinateFrame: coordinateMode,
+          provenance: VEDIC_YOGA_CANON_RECORDS["dharma-karmadhipati-raja-yoga"].provenance,
+        });
+      }
+    }
+  }
+
+  for (const kh of kendraHouses) {
+    const kLord = lordOfHouse(kh);
+    for (const th of trikonaHouses) {
+      if (kh === th) continue;
+      const tLord = lordOfHouse(th);
+      if (kLord === tLord) continue;
+      const pairKey = [kLord, tLord].sort().join("::");
+      if (seenRajaPairs.has(pairKey)) continue;
+      const link = hasParashariMutualLink(kLord, tLord);
+      if (!link.linked) continue;
+      seenRajaPairs.add(pairKey);
+      const ruledAll = Array.from(new Set([...housesRuledBy(kLord), ...housesRuledBy(tLord)]));
+      const hasDusthanaLordship = ruledAll.some(h => dusthanas.has(h));
+      const modified =
+        hasDusthanaLordship ||
+        isDebilitatedPlanet(kLord) ||
+        isDebilitatedPlanet(tLord) ||
+        isCombustPlanet(kLord) ||
+        isCombustPlanet(tLord);
+      detectedYogas.push({
+        yogaId: `raja-yoga-h${kh}-h${th}-${kLord.toLowerCase()}-${tLord.toLowerCase()}`,
+        name: `Kendra-Trikona Raja Yoga (H${kh} Lord ${kLord} + H${th} Lord ${tLord})`,
+        category: "raja-yoga",
+        involvedBodies: [kLord, tLord],
+        housesInvolved: Array.from(new Set([kh, th, agentHouseOf(kLord), agentHouseOf(tLord)].filter(h => h > 0))),
+        status: modified ? "formed-modified" : "formed-strong",
+        classicalExplanation: `Kendra House ${kh} lord ${kLord} and Trikona House ${th} lord ${tLord} unite by ${link.via}.`,
+        cancellationOrModificationNote: modified
+          ? `Modified because ${[
+              hasDusthanaLordship ? "one lord also rules a Dusthana (6/8/12)" : "",
+              isDebilitatedPlanet(kLord) || isDebilitatedPlanet(tLord) ? "debilitation applies" : "",
+              isCombustPlanet(kLord) || isCombustPlanet(tLord) ? "solar combustion applies" : "",
+            ]
+              .filter(Boolean)
+              .join("; ")}: achievement requires overcoming structural friction; does not guarantee effortless status.`
+          : "Clean Kendra-Trikona lord union supporting purposeful leadership and execution.",
+        humanRealitySynthesis: VEDIC_YOGA_CANON_RECORDS["dharma-karmadhipati-raja-yoga"].humanRealityManifestation,
+        coordinateFrame: coordinateMode,
+        provenance: VEDIC_YOGA_CANON_RECORDS["dharma-karmadhipati-raja-yoga"].provenance,
+      });
+    }
+  }
+
+  // 6d. Classical Dhana Yogas (connections among lords of 1, 2, 5, 9, 11)
+  const wealthHouses = [1, 2, 5, 9, 11];
+  const seenDhanaPairs = new Set<string>();
+  for (let i = 0; i < wealthHouses.length; i++) {
+    for (let j = i + 1; j < wealthHouses.length; j++) {
+      const hA = wealthHouses[i];
+      const hB = wealthHouses[j];
+      // Require at least one explicit material-wealth house (2 or 11) so we don't duplicate pure 1-5-9 Raja Yogas
+      if (![2, 11].includes(hA) && ![2, 11].includes(hB)) continue;
+      const lA = lordOfHouse(hA);
+      const lB = lordOfHouse(hB);
+      if (lA === lB) continue;
+      const pairKey = [lA, lB].sort().join("::");
+      if (seenDhanaPairs.has(pairKey)) continue;
+      const link = hasParashariMutualLink(lA, lB);
+      if (!link.linked) continue;
+      seenDhanaPairs.add(pairKey);
+      const modified =
+        isDebilitatedPlanet(lA) ||
+        isDebilitatedPlanet(lB) ||
+        isCombustPlanet(lA) ||
+        isCombustPlanet(lB) ||
+        dusthanas.has(agentHouseOf(lA)) ||
+        dusthanas.has(agentHouseOf(lB));
+      detectedYogas.push({
+        yogaId: `dhana-yoga-h${hA}-h${hB}-${lA.toLowerCase()}-${lB.toLowerCase()}`,
+        name: `Dhana Yoga (H${hA} Lord ${lA} + H${hB} Lord ${lB})`,
+        category: "dhana-yoga",
+        involvedBodies: [lA, lB],
+        housesInvolved: Array.from(new Set([hA, hB, agentHouseOf(lA), agentHouseOf(lB)].filter(h => h > 0))),
+        status: modified ? "formed-modified" : "formed-strong",
+        classicalExplanation: `Wealth/fortune House ${hA} lord ${lA} connects with House ${hB} lord ${lB} by ${link.via}.`,
+        cancellationOrModificationNote: modified
+          ? "Modified by combustion, debilitation, or dusthana placement: indicates resource-generation capacity paired with cycles of expense, management friction, or rebuilding."
+          : "Strong material-resource alignment; evaluate actual yield alongside D2 Hora, Ashtakavarga, and Dasha timing.",
+        humanRealitySynthesis: VEDIC_YOGA_CANON_RECORDS["dhana-yoga"].humanRealityManifestation,
+        coordinateFrame: coordinateMode,
+        provenance: VEDIC_YOGA_CANON_RECORDS["dhana-yoga"].provenance,
+      });
+    }
+  }
+
+  // 6e. Saraswati Yoga (Jupiter, Venus, Mercury in Kendras/Trikonas/2nd; Jupiter not debilitated)
+  const saraswatiHouses = new Set([1, 2, 4, 5, 7, 9, 10]);
+  const jupH = agentHouseOf("Jupiter");
+  const venH = agentHouseOf("Venus");
+  const merH = agentHouseOf("Mercury");
+  if (
+    saraswatiHouses.has(jupH) &&
+    saraswatiHouses.has(venH) &&
+    saraswatiHouses.has(merH) &&
+    !isDebilitatedPlanet("Jupiter")
+  ) {
+    const jupStrong = isOwnOrExaltedPlanet("Jupiter") || ["Aries", "Leo", "Scorpio", "Sagittarius", "Pisces", "Cancer"].includes(ZODIAC_SIGNS[jupSignIdx] ?? "");
+    const modified = !jupStrong || isCombustPlanet("Mercury") || isCombustPlanet("Venus");
+    detectedYogas.push({
+      yogaId: "saraswati-yoga",
+      name: "Saraswati Yoga (Jupiter, Venus & Mercury in Auspicious Houses)",
+      category: "nabhasa-or-special",
+      involvedBodies: ["Jupiter", "Venus", "Mercury"],
+      housesInvolved: Array.from(new Set([jupH, venH, merH])),
+      status: modified ? "formed-modified" : "formed-strong",
+      classicalExplanation: `Jupiter (H${jupH} ${ZODIAC_SIGNS[jupSignIdx]}), Venus (H${venH} ${ZODIAC_SIGNS[signIdxOf("Venus")]}), and Mercury (H${merH} ${ZODIAC_SIGNS[signIdxOf("Mercury")]}) all occupy Kendras, Trikonas, or the 2nd house with Jupiter undebilitated.`,
+      cancellationOrModificationNote: modified
+        ? `Partial/modified Saraswati Yoga (${!jupStrong ? `Jupiter in ${ZODIAC_SIGNS[jupSignIdx]} is in neutral/enemy dignity` : "solar proximity on Mercury/Venus"}): grants high expressive and artistic synthesis requiring sustained refinement.`
+        : "Full Saraswati Yoga supporting creative mastery, eloquence, music/literature, and respected learning.",
+      humanRealitySynthesis: VEDIC_YOGA_CANON_RECORDS["saraswati-yoga"].humanRealityManifestation,
+      coordinateFrame: coordinateMode,
+      provenance: VEDIC_YOGA_CANON_RECORDS["saraswati-yoga"].provenance,
+    });
+  }
+
+  // 6f. Vipareeta Raja Yogas (Harsha = 6th lord in 6/8/12, Sarala = 8th lord in 6/8/12, Vimala = 12th lord in 6/8/12)
+  const vipareetaSpecs: Array<{ house: 6 | 8 | 12; name: string; id: string }> = [
+    { house: 6, name: "Harsha Vipareeta Raja Yoga", id: "vipareeta-harsha" },
+    { house: 8, name: "Sarala Vipareeta Raja Yoga", id: "vipareeta-sarala" },
+    { house: 12, name: "Vimala Vipareeta Raja Yoga", id: "vipareeta-vimala" },
+  ];
+  for (const spec of vipareetaSpecs) {
+    const dLord = lordOfHouse(spec.house);
+    const dLordH = agentHouseOf(dLord);
+    if (dusthanas.has(dLordH)) {
+      const lagnaWeak = isDebilitatedPlanet(lagnaLord) || dusthanas.has(agentHouseOf(lagnaLord));
+      detectedYogas.push({
+        yogaId: `${spec.id}-${dLord.toLowerCase()}`,
+        name: `${spec.name} (H${spec.house} Lord ${dLord} in H${dLordH})`,
+        category: "raja-yoga",
+        involvedBodies: [dLord],
+        housesInvolved: Array.from(new Set([spec.house, dLordH])),
+        status: lagnaWeak || isDebilitatedPlanet(dLord) ? "formed-modified" : "formed-strong",
+        classicalExplanation: `Dusthana House ${spec.house} lord ${dLord} occupies Dusthana House ${dLordH} (${ZODIAC_SIGNS[signIdxOf(dLord)]}).`,
+        cancellationOrModificationNote:
+          "Vipareeta Raja Yoga delivers resilience, recovery, or reversal strictly through adversity, pressure, or crisis—never effortless comfort.",
+        humanRealitySynthesis: VEDIC_YOGA_CANON_RECORDS["vipareeta-raja-yoga"].humanRealityManifestation,
+        coordinateFrame: coordinateMode,
+        provenance: VEDIC_YOGA_CANON_RECORDS["vipareeta-raja-yoga"].provenance,
+      });
+    }
+  }
+
+  // 6g. Budha-Aditya Yoga (Sun + Mercury same sign)
+  const sunS = signIdxOf("Sun");
+  const merS = signIdxOf("Mercury");
+  if (sunS >= 0 && merS >= 0 && sunS === merS) {
+    const merSunDeg = sepFromSun("Mercury");
+    const combust = isCombustPlanet("Mercury");
+    const cazimi = isCazimiPlanet("Mercury");
+    detectedYogas.push({
+      yogaId: "budha-aditya-yoga",
+      name: "Budha-Aditya Yoga (Sun + Mercury Co-Sign)",
+      category: "lunar-solar-yoga",
+      involvedBodies: ["Sun", "Mercury"],
+      housesInvolved: Array.from(new Set([agentHouseOf("Sun"), agentHouseOf("Mercury")].filter(h => h > 0))),
+      status: combust ? "formed-modified" : "formed-strong",
+      classicalExplanation: `Sun and Mercury share ${ZODIAC_SIGNS[sunS]} (angular separation ${merSunDeg != null ? `${merSunDeg.toFixed(2)}°` : "same sign"}).`,
+      cancellationOrModificationNote: cazimi
+        ? "Mercury is Cazimi (<0.28° from Sun): extraordinary focus and clarity."
+        : combust
+          ? `Mercury is within combustion orb (${merSunDeg?.toFixed(2)}° from Sun): sharp intellect runs hot and can become self-critical or over-identified with performance.`
+          : "Mercury is clear of deep solar combustion (>8.5°), allowing clean executive articulation (note: astronomically frequent; weigh alongside house strength and Shadbala).",
+      humanRealitySynthesis: VEDIC_YOGA_CANON_RECORDS["budha-aditya-yoga"].humanRealityManifestation,
+      coordinateFrame: coordinateMode,
+      provenance: VEDIC_YOGA_CANON_RECORDS["budha-aditya-yoga"].provenance,
+    });
+  }
+
+  // 6h. Chandra-Mangala Yoga (Moon + Mars conjunction or mutual 7th)
+  const marsS = signIdxOf("Mars");
+  if (moonSignIdx >= 0 && marsS >= 0 && (moonSignIdx === marsS || Math.abs(moonSignIdx - marsS) === 6)) {
+    const conj = moonSignIdx === marsS;
+    const modified = isDebilitatedPlanet("Moon") || isDebilitatedPlanet("Mars");
+    detectedYogas.push({
+      yogaId: "chandra-mangala-yoga",
+      name: `Chandra-Mangala Yoga (Moon & Mars ${conj ? "Conjunction" : "Mutual Opposition"})`,
+      category: "dhana-yoga",
+      involvedBodies: ["Moon", "Mars"],
+      housesInvolved: Array.from(new Set([agentHouseOf("Moon"), agentHouseOf("Mars")].filter(h => h > 0))),
+      status: modified ? "formed-modified" : "formed-strong",
+      classicalExplanation: `Moon (${ZODIAC_SIGNS[moonSignIdx]}, H${agentHouseOf("Moon")}) and Mars (${ZODIAC_SIGNS[marsS]}, H${agentHouseOf("Mars")}) form Chandra-Mangala Yoga by ${conj ? "same-sign conjunction" : "mutual 7th-sign opposition"}.`,
+      cancellationOrModificationNote:
+        "Fuels commercial initiative and fierce stamina, paired with emotional heat or impatience when unmoderated by benefics.",
+      humanRealitySynthesis: VEDIC_YOGA_CANON_RECORDS["chandra-mangala-yoga"].humanRealityManifestation,
+      coordinateFrame: coordinateMode,
+      provenance: VEDIC_YOGA_CANON_RECORDS["chandra-mangala-yoga"].provenance,
+    });
+  }
+
+  // 6i. Amala Yoga (Natural benefic in 10th from Lagna or Moon)
+  const naturalBenefics = ["Jupiter", "Venus", "Mercury"];
+  const amalaMatches: Array<{ body: string; ref: string }> = [];
+  for (const bName of naturalBenefics) {
+    const bSignIdx = signIdxOf(bName);
+    if (bSignIdx < 0) continue;
+    const fromLagna10 = agentHouseOf(bName) === 10;
+    const fromMoon10 = moonSignIdx >= 0 && ((bSignIdx - moonSignIdx + 12) % 12) + 1 === 10;
+    if (fromLagna10 || fromMoon10) {
+      amalaMatches.push({
+        body: bName,
+        ref: [fromLagna10 ? "Lagna" : "", fromMoon10 ? "Moon" : ""].filter(Boolean).join(" & "),
+      });
+    }
+  }
+  if (amalaMatches.length > 0) {
+    const bodies = amalaMatches.map(m => m.body);
+    const modified = bodies.some(b => isDebilitatedPlanet(b) || isCombustPlanet(b));
+    detectedYogas.push({
+      yogaId: `amala-yoga-${bodies.join("-").toLowerCase()}`,
+      name: `Amala Yoga (${bodies.join(" & ")} in 10th)`,
+      category: "nabhasa-or-special",
+      involvedBodies: bodies,
+      housesInvolved: Array.from(new Set([10, ...bodies.map(b => agentHouseOf(b))].filter(h => h > 0))),
+      status: modified ? "formed-modified" : "formed-strong",
+      classicalExplanation: `${amalaMatches.map(m => `${m.body} in 10th from ${m.ref}`).join("; ")}.`,
+      cancellationOrModificationNote: modified
+        ? "Modified by combustion or debilitation; reputation is earned through intense scrutiny rather than quiet ease."
+        : "Benefic presence in the 10th supports lasting vocational reputation and distinctive public output.",
+      humanRealitySynthesis: VEDIC_YOGA_CANON_RECORDS["amala-yoga"].humanRealityManifestation,
+      coordinateFrame: coordinateMode,
+      provenance: VEDIC_YOGA_CANON_RECORDS["amala-yoga"].provenance,
+    });
+  }
+
+  // 6j. Lakshmi Yoga (9th lord own/exalted in Kendra/Trikona + undebilitated Lagna lord)
+  if (ninthLord && isOwnOrExaltedPlanet(ninthLord) && !isDebilitatedPlanet(lagnaLord)) {
+    const h9Lord = agentHouseOf(ninthLord);
+    if ([1, 4, 5, 7, 9, 10].includes(h9Lord)) {
+      detectedYogas.push({
+        yogaId: `lakshmi-yoga-${ninthLord.toLowerCase()}`,
+        name: `Lakshmi Yoga (9th Lord ${ninthLord} Dignified in H${h9Lord})`,
+        category: "dhana-yoga",
+        involvedBodies: [ninthLord, lagnaLord],
+        housesInvolved: Array.from(new Set([1, 9, h9Lord])),
+        status: isCombustPlanet(ninthLord) ? "formed-modified" : "formed-strong",
+        classicalExplanation: `9th lord ${ninthLord} occupies its own/exaltation sign (${ZODIAC_SIGNS[signIdxOf(ninthLord)]}) in Kendra/Trikona House ${h9Lord} with Lagna lord ${lagnaLord} undebilitated.`,
+        cancellationOrModificationNote: isCombustPlanet(ninthLord)
+          ? "Modified by solar proximity; fortune develops steadily through dedicated work."
+          : "Classical Lakshmi Yoga alignment; corroborate material yield with D2 Hora and Ashtakavarga.",
+        humanRealitySynthesis: VEDIC_YOGA_CANON_RECORDS["lakshmi-yoga"].humanRealityManifestation,
+        coordinateFrame: coordinateMode,
+        provenance: VEDIC_YOGA_CANON_RECORDS["lakshmi-yoga"].provenance,
+      });
+    }
+  }
+
+  // 6k. BPHS Ch. 34 vv. 13–15: Rahu or Ketu in Kendra/Trikona conjoined with a Kendra/Trikona lord
+  const nodes: Array<{ label: "Rahu" | "Ketu"; row: typeof chart.northNode }> = [
+    { label: "Rahu", row: chart.northNode },
+    { label: "Ketu", row: chart.southNode },
+  ];
+  for (const node of nodes) {
+    if (!node.row || !Number.isFinite(node.row.longitude)) continue;
+    const nodeSignIdx = Math.floor(convert(node.row.longitude) / 30);
+    const nodeHouse = node.row.agentHouse ?? node.row.house;
+    const nodeInKendraOrTrikona = [1, 4, 5, 7, 9, 10].includes(nodeHouse);
+    if (!nodeInKendraOrTrikona) continue;
+    for (const p of classical7) {
+      const pSignIdx = signIdxOf(p);
+      const pHouse = agentHouseOf(p);
+      if (pSignIdx !== nodeSignIdx && pHouse !== nodeHouse) continue;
+      // Check longitude proximity <= 15° or same sign & house
+      const pRow = rowOf(p);
+      if (!pRow) continue;
+      const diff = Math.abs(convert(pRow.longitude) - convert(node.row.longitude)) % 360;
+      const orb = Math.min(diff, 360 - diff);
+      if (orb > 15 && pSignIdx !== nodeSignIdx) continue;
+      const ruled = housesRuledBy(p);
+      const rulesKendraOrTrikona = ruled.some(h => [1, 4, 5, 7, 9, 10].includes(h));
+      if (!rulesKendraOrTrikona) continue;
+      detectedYogas.push({
+        yogaId: `bphs-nodal-kt-${node.label.toLowerCase()}-${p.toLowerCase()}`,
+        name: `BPHS Nodal Kendra-Trikona Amplification (${node.label} + ${p} in H${nodeHouse})`,
+        category: "raja-yoga",
+        involvedBodies: [node.label, p],
+        housesInvolved: Array.from(new Set([nodeHouse, ...ruled])),
+        status: "formed-modified",
+        classicalExplanation: `${node.label} in angular/trinal House ${nodeHouse} (${ZODIAC_SIGNS[nodeSignIdx]}) joins ${p} (ruler of H${ruled.join(", H")}, orb ${orb.toFixed(1)}°). Per BPHS Ch. 34 vv. 13–15, a node in a Kendra/Trikona joined with a Kendra/Trikona lord acts as a high-voltage amplifier of those houses.`,
+        cancellationOrModificationNote:
+          "Marked formed-modified because nodal amplification magnifies public scale, unconventional reach, and karmic intensity alongside volatility, projection, or boundary strain—never calm uncontested ease.",
+        humanRealitySynthesis: VEDIC_YOGA_CANON_RECORDS["rahu-ketu-kendra-trikona-yoga"].humanRealityManifestation,
+        coordinateFrame: coordinateMode,
+        provenance: VEDIC_YOGA_CANON_RECORDS["rahu-ketu-kendra-trikona-yoga"].provenance,
+      });
     }
   }
 

@@ -94,7 +94,7 @@ export function PersonalCosmicForecast({ chart, calculating, onRefresh }: { char
             <p className="mt-1 text-[10px] text-slate-400">{contact.orb.toFixed(2)}° exact orb · within 5°</p>
           </div>;
         })}</div>
-        {!data.strongest.length && <p className="mt-3 text-xs text-slate-400">No natal–transit contacts within the 5° orb, including supported minor aspects.</p>}
+        {!data.strongest.length && <p className="mt-3 text-xs text-slate-400">No natal–transit major contacts within the 5° orb.</p>}
       </div>
       {chart && <HarmonicFlowTimeline chart={chart} />}
       <div className="mt-4 rounded-2xl border border-amber-300/30 bg-[radial-gradient(ellipse_at_top_right,rgba(245,158,11,.14),transparent_65%),linear-gradient(145deg,#111c37,#0a1225)] p-4 shadow-[0_12px_32px_rgba(0,0,0,.24)] sm:p-5">

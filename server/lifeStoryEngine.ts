@@ -1,11 +1,26 @@
 import { buildGenesisInquiryPrompt } from "./genesisLifeStoryInquiry";
-import { noaaSunriseUtc, type ChartResult } from "./astronomy";
+import type { ChartResult } from "./astronomy";
 import { normalizeLongitude, formatLongitude, ZODIAC_SIGNS } from "../shared/hybrid";
 import { calculateArabicLots, type Sect } from "./utils/arabicLots";
-
 import { runInterpretation, interpretationText, parseLlmJsonObject } from "./astrologyKnowledge/synthesis/interpretationPipeline";
 import { synthesizeChartForReading } from "./astrologyKnowledge/synthesis/readingBridge";
 import { scrubNonHoraryAstrologyJargon } from "./astrologyKnowledge/synthesis/narrative";
+import {
+  READING_BEHAVIOR_DIRECTIVE,
+  SYNTHESIS_LAYERS_AND_EXAMPLES,
+} from "./master-interpreter";
+import { COMBINATION_INTELLIGENCE_CANON } from "./astrologyKnowledge/canon/combinationIntelligence";
+import {
+  buildVimshottariTimeline,
+  getAshtakavargaVisual,
+} from "./astrologyKnowledge/vedic/timingAndAshtakavarga";
+import { buildPlanetPersonaMatrix } from "../shared/planetPersonaMatrix";
+import { retrieveChartCanonDossier } from "./astrologyKnowledge/canon/retriever";
+import {
+  buildNamedChartConfigurations,
+  getHousesRuledByPlanet,
+} from "./astrologyKnowledge/synthesis/deepDeterministicStory";
+import type { MethodOutcome, SynthesisResult } from "./astrologyKnowledge/synthesis/types";
 
 export type LifeStageKey =
   | "birth_origins"
@@ -208,7 +223,7 @@ export function generatePlanetaryCycles(chart: ChartResult, currentAge: number):
       age: 7.4,
       planet: "Saturn",
       nature: "square",
-      description: "Possible childhood checkpoint involving school demands, family rules or a change in responsibilities.",
+      description: "First major structural milestone of childhood; internalizing rules, duty, and early academic boundaries.",
       constructiveAdvice: "Cultivate steady study habits and self-reliance without harsh self-criticism.",
       challenge: "Feelings of inadequacy or strict institutional confinement.",
     },
@@ -219,7 +234,7 @@ export function generatePlanetaryCycles(chart: ChartResult, currentAge: number):
       age: 11.86,
       planet: "Jupiter",
       nature: "return",
-      description: "Possible opening through schooling, travel, a mentor or a larger community that exposes new interests.",
+      description: "Expansion of worldview, entry into adolescence, burgeoning ethical awareness, and mentor connections.",
       constructiveAdvice: "Embrace curiosity, athletic or intellectual enthusiasm, and adventurous discovery.",
       challenge: "Overconfidence or restlessness with domestic routines.",
     },
@@ -230,7 +245,7 @@ export function generatePlanetaryCycles(chart: ChartResult, currentAge: number):
       age: 14.7,
       planet: "Saturn",
       nature: "opposition",
-      description: "Possible teenage crossroads involving education, family authority, training or responsibilities outside home.",
+      description: "The classic adolescent rebellion; questioning authority, testing social limits, and forging autonomous identity.",
       constructiveAdvice: "Direct rebellious energy into creative discipline, sport, or genuine personal convictions.",
       challenge: "Friction with parental or societal authority figures.",
     },
@@ -241,7 +256,7 @@ export function generatePlanetaryCycles(chart: ChartResult, currentAge: number):
       age: 18.6,
       planet: "Lunar Nodes",
       nature: "return",
-      description: "Possible transition toward adult studies, first employment, leaving home or choosing a lasting direction.",
+      description: "Karmic graduation into independence; choosing early adulthood direction, university, or initial trade.",
       constructiveAdvice: "Step boldly onto your North Node path; avoid retreating into familiar childhood safety zones.",
       challenge: "Fear of stepping into unfamiliar social and vocational territory.",
     },
@@ -252,7 +267,7 @@ export function generatePlanetaryCycles(chart: ChartResult, currentAge: number):
       age: 21.0,
       planet: "Uranus",
       nature: "square",
-      description: "Possible early-adult change in residence, education, community ties or the route to independent work.",
+      description: "Breakthrough of individuality; sudden shifts in philosophy, lifestyle, social circles, and personal agency.",
       constructiveAdvice: "Honor your unique originality while building practical foundations to house it.",
       challenge: "Erratic changes or burning bridges prematurely.",
     },
@@ -263,7 +278,7 @@ export function generatePlanetaryCycles(chart: ChartResult, currentAge: number):
       age: 22.1,
       planet: "Saturn",
       nature: "square",
-      description: "Possible turning point in apprenticeship, entry-level work, money obligations or practical independence.",
+      description: "The transition from student/apprentice to early professional responsibility; first financial and vocational tests.",
       constructiveAdvice: "Take on humble apprenticeships with patience and precision.",
       challenge: "Vocational frustration or entry-level fatigue.",
     },
@@ -274,7 +289,7 @@ export function generatePlanetaryCycles(chart: ChartResult, currentAge: number):
       age: 23.7,
       planet: "Jupiter",
       nature: "return",
-      description: "Possible window for higher education, travel, an influential supporter or a widening career path.",
+      description: "Optimistic life expansion; travel, higher qualifications, foundational partnerships, and broadening career horizons.",
       constructiveAdvice: "Say yes to opportunities that stretch your horizon beyond your hometown.",
       challenge: "Scattering energy across too many divergent paths.",
     },
@@ -285,7 +300,7 @@ export function generatePlanetaryCycles(chart: ChartResult, currentAge: number):
       age: 27.3,
       planet: "Moon",
       nature: "return",
-      description: "Possible change in housing, family arrangements or the place the person calls home.",
+      description: "Full 27-year emotional cycle completion; inner reset around home, belonging, and what truly feels stable.",
       constructiveAdvice: "Clear out stale obligations that no longer fit your adult life.",
       challenge: "Quiet melancholy or longing for bygone chapters.",
     },
@@ -296,7 +311,7 @@ export function generatePlanetaryCycles(chart: ChartResult, currentAge: number):
       age: 29.5,
       planet: "Saturn",
       nature: "return",
-      description: "Possible threshold for establishing a career, committed partnership, enduring responsibility or new household.",
+      description: "The great threshold of human maturity. Illusions fall away, true responsibilities take root, and enduring vocation is chosen.",
       constructiveAdvice: "Commit whole-heartedly to long-term craft, authentic integrity, and clear boundaries.",
       challenge: "Feeling behind schedule; weight of unchosen obligations.",
     },
@@ -307,7 +322,7 @@ export function generatePlanetaryCycles(chart: ChartResult, currentAge: number):
       age: 35.6,
       planet: "Jupiter",
       nature: "return",
-      description: "Possible mid-thirties expansion in work, public duties, family resources or opportunities to teach.",
+      description: "Fruit of your initial career mastery; establishing vocational authority, mentorship, and familial stabilization.",
       constructiveAdvice: "Share your knowledge generously; step into leadership roles within your field.",
       challenge: "Complacency or material expansion without ethical roots.",
     },
@@ -318,7 +333,7 @@ export function generatePlanetaryCycles(chart: ChartResult, currentAge: number):
       age: 37.2,
       planet: "Lunar Nodes",
       nature: "return",
-      description: "Possible shift in profession, family stage, residence or public responsibility.",
+      description: "Mid-course life review; weighing whether daily work still matches your deeper convictions and direction.",
       constructiveAdvice: "Align your career power with your deeper humanitarian and spiritual values.",
       challenge: "The temptation to stay in comfortable but deadening ruts.",
     },
@@ -329,7 +344,7 @@ export function generatePlanetaryCycles(chart: ChartResult, currentAge: number):
       age: 38.5,
       planet: "Pluto",
       nature: "square",
-      description: "Possible institutional pressure, financial restructuring, a power contest or major change in shared resources.",
+      description: "Confrontation with power dynamics, control, mortality, and deep desires; a hard test of what actually endures.",
       constructiveAdvice: "Let go of decaying arrangements and rebuild on honest footing.",
       challenge: "Power struggles, manipulation, or clinging to stubborn defenses.",
     },
@@ -340,7 +355,7 @@ export function generatePlanetaryCycles(chart: ChartResult, currentAge: number):
       age: 41.2,
       planet: "Neptune",
       nature: "square",
-      description: "Possible change in work or relationships through uncertain agreements, artistic projects or institutions.",
+      description: "Fading of earlier illusions; deeper questions of faith and meaning surface alongside dissatisfaction with empty wins.",
       constructiveAdvice: "Make real space for quiet reflection, music, writing, and unselfish service.",
       challenge: "Escapism, confusion, or drifting away from responsibility.",
     },
@@ -351,7 +366,7 @@ export function generatePlanetaryCycles(chart: ChartResult, currentAge: number):
       age: 41.8,
       planet: "Uranus",
       nature: "opposition",
-      description: "Possible midlife change involving employment, relocation, creative opportunity or a consequential partnership.",
+      description: "The classic midlife awakening; intense urge to express neglected creative, romantic, or intellectual freedom.",
       constructiveAdvice: "Reclaim your true, unlived honesty without recklessly uprooting the people who depend on you.",
       challenge: "Sudden impulsive ruptures or crisis-driven rebellions.",
     },
@@ -362,7 +377,7 @@ export function generatePlanetaryCycles(chart: ChartResult, currentAge: number):
       age: 43.5,
       planet: "Chiron",
       nature: "opposition",
-      description: "Possible phase of rebuilding after difficulty and turning experience into material service or contribution.",
+      description: "Facing long-standing personal hurt and turning hard-won experience into steady guidance for others.",
       constructiveAdvice: "Let your scars make you steadier and more honest when others struggle.",
       challenge: "Bitter attachment to old grievances or past betrayals.",
     },
@@ -373,7 +388,7 @@ export function generatePlanetaryCycles(chart: ChartResult, currentAge: number):
       age: 44.1,
       planet: "Saturn",
       nature: "opposition",
-      description: "Possible reckoning for work, family obligations, business arrangements and earlier commitments.",
+      description: "Peak harvest and reckoning of choices made during the first Saturn return; solidifying enduring legacy.",
       constructiveAdvice: "Prune distractions; focus energy strictly on high-impact stewardship.",
       challenge: "Exhaustion or realization of finite physical stamina.",
     },
@@ -384,7 +399,7 @@ export function generatePlanetaryCycles(chart: ChartResult, currentAge: number):
       age: 47.4,
       planet: "Jupiter",
       nature: "return",
-      description: "Possible opening for wider community roles, teaching, public recognition or an expanded enterprise.",
+      description: "Philosophical confidence; becoming a respected elder in your circle, advising younger generations.",
       constructiveAdvice: "Invest in legacy projects, community endowments, and expansive teaching.",
       challenge: "Dogmatism or resting on past laurels.",
     },
@@ -395,7 +410,7 @@ export function generatePlanetaryCycles(chart: ChartResult, currentAge: number):
       age: 50.5,
       planet: "Chiron",
       nature: "return",
-      description: "Possible transition in family continuity, mentoring or a lasting community contribution.",
+      description: "Complete reconciliation with mortal limits; deep peace with your life story, warts and triumphs alike.",
       constructiveAdvice: "Embrace the role of compassionate elder; mentor wounded seekers.",
       challenge: "Fear of aging or unresolved grief.",
     },
@@ -406,7 +421,7 @@ export function generatePlanetaryCycles(chart: ChartResult, currentAge: number):
       age: 55.8,
       planet: "Lunar Nodes",
       nature: "return",
-      description: "Possible later-life decision involving family, established work, spiritual community or public contribution.",
+      description: "Higher spiritual octave; prioritizing transpersonal contribution and ancestral peace over personal ambition.",
       constructiveAdvice: "Focus on what outlives you: wisdom, family love, and ethical seeds.",
       challenge: "Cynicism or disengagement from the world.",
     },
@@ -417,7 +432,7 @@ export function generatePlanetaryCycles(chart: ChartResult, currentAge: number):
       age: 58.8,
       planet: "Saturn",
       nature: "return",
-      description: "Possible threshold for retirement, renewed responsibility, legacy work or transfer of longstanding duties.",
+      description: "Entering the venerable Third Age; harvesting the total work of a lifetime with dignified serenity.",
       constructiveAdvice: "Step gracefully into wise mentorship; curate your life's final and most enduring chapter.",
       challenge: "Rigidity, regret, or dread of physical decline.",
     },
@@ -428,7 +443,7 @@ export function generatePlanetaryCycles(chart: ChartResult, currentAge: number):
       age: 59.3,
       planet: "Jupiter",
       nature: "return",
-      description: "Possible later-life opening in community, travel, family milestones, teaching or work.",
+      description: "Joyful celebration of long life; philosophical gratitude and expansive perspective on human nature.",
       constructiveAdvice: "Enjoy the fruits of your long labor with humor and benevolence.",
       challenge: "Self-indulgence or neglecting ongoing self-care.",
     },
@@ -439,7 +454,7 @@ export function generatePlanetaryCycles(chart: ChartResult, currentAge: number):
       age: 84.0,
       planet: "Uranus",
       nature: "return",
-      description: "Possible late-life change in household independence, family arrangements, community role or legacy.",
+      description: "Full 84-year cycle around the Sun; clear-eyed detachment, earned humor, and independence from trivial expectations.",
       constructiveAdvice: "Pass on hard-won perspective to younger generations and live on your own honest terms.",
       challenge: "Feeling out of step with rapid social or technological changes.",
     },
@@ -483,23 +498,23 @@ export function compileLifeStoryChapters(
   }> = [
     {
       key: "birth_origins",
-      title: "1. Birth & the World You Enter",
-      periodLabel: "Birth, Family Circumstances & Early Opportunities (Ages 0–1)",
+      title: "1. Birth, Core Nature & What You Were Born With",
+      periodLabel: "Core Blueprint, Natural Gifts & Hidden Potential (Ages 0–1)",
       ageRange: [0, 1],
       astrologicalPivots: [
         "Natal Sun, Moon & Ascendant + Chart Ruler chain",
         "4th House (home roots) & Diurnal/Nocturnal Sect",
         "Hermetic Lot of Fortune, Spirit, Eros & Necessity",
-        "Inherited Opportunities, Early Support & Gifts Waiting to Emerge",
+        "Natural Gifts vs. Hidden Potential vs. Early Vulnerabilities",
       ],
       godViewThemes:
-        "The circumstances and inherited opportunities surrounding the beginning of this life: family roots, social conditions, access to support, and gifts that might later change the person's course.",
+        "Universal character baseline: core temperament, drives, what you keep private, and raw inborn gifts before outside pressure shapes them.",
       agentViewThemes:
-        "Where the story begins: home, caregivers, family obligations, early security or instability, and who or what gives this child a first opening.",
+        "Your real-world starting point: parents' household climate, early physical stamina, and the traits people noticed in you from day one.",
     },
     {
       key: "childhood",
-      title: "2. Childhood: Home, School & First Discoveries",
+      title: "2. Childhood, Parents, School Years & Early Hobbies",
       periodLabel: "Home, Upbringing & School Days (Ages 1–12)",
       ageRange: [1, 13],
       astrologicalPivots: [
@@ -509,13 +524,13 @@ export function compileLifeStoryChapters(
         "Early Annual Profections (Houses 2 through 12)",
       ],
       godViewThemes:
-        "The formative events of childhood: household changes, access to schooling, early encouragement or restriction, important moves, and first signs of emerging gifts.",
+        "How early temperament met rules, schooling, curiosity, and childhood pressures before adult independence began.",
       agentViewThemes:
-        "Describe a lived childhood: the family's circumstances, the experience of school, siblings and relatives, early responsibilities, losses or support, and the doors that begin to open.",
+        "Everyday life with mother, father, and siblings; inherited family burdens or separation; what kind of student you were; and which hobbies, sports, or crafts pulled your attention naturally.",
     },
     {
       key: "adolescence",
-      title: "3. Teenage Years: Discovery, Opportunity & Change",
+      title: "3. Adolescence, Friendships, Rivals & Early Love",
       periodLabel: "Peers, Passions & First Heartbreak (Ages 13–19)",
       ageRange: [13, 20],
       astrologicalPivots: [
@@ -524,13 +539,13 @@ export function compileLifeStoryChapters(
         "First Saturn opposition (Age ~14.7) & First Lunar Nodal return (Age ~18.6)",
       ],
       godViewThemes:
-        "Teenage milestones: changes in education or family life, first meaningful opportunities, budding artistry or craft, social turning points, and possible setbacks.",
+        "Testing pride against peer pressure, loyalty, first attraction, and emerging personal passions.",
       agentViewThemes:
-        "The sequence of adolescence: the people and institutions that shape the journey, emerging talents put into practice, early romance, social opportunities, obstacles, and decisive departures.",
+        "The friends you drew in, why early friendships lasted or broke, first experiences with jealousy or betrayal, concrete interests taking shape, and what you yourself contributed to conflict.",
     },
     {
       key: "early_adulthood",
-      title: "4. Young Adulthood: Work, Love & Independence",
+      title: "4. Early Adulthood: Money, Career, Love & Independence",
       periodLabel: "Earning, Debt, Love & First Saturn Return (Ages 20–29)",
       ageRange: [20, 30],
       astrologicalPivots: [
@@ -540,13 +555,13 @@ export function compileLifeStoryChapters(
         "First Saturn Return (Age ~29.5)",
       ],
       godViewThemes:
-        "The passage into adult life: earning a living, training or education, career entry or public recognition, partnerships, money pressures, and the first major crossroads.",
+        "Turning raw potential into developed strengths through real bills, job friction, serious love, and honest mistakes.",
       agentViewThemes:
-        "Tell what this period might bring: first jobs, departures from home, professional breakthroughs or delays, committed relationships, financial ups and downs, and opportunities for independence.",
+        "Financial struggles vs. steady earning, early romantic choices and heartbreak, poor choices or missed chances, and deciding whether to work for others or build on your own.",
     },
     {
       key: "adult_development",
-      title: "5. Adult Years: Family, Achievement & Trials",
+      title: "5. Adult Life: Marriage, Children, Hardship & Power",
       periodLabel: "Family, Wealth, Setbacks & Rebuilding (Ages 30–49)",
       ageRange: [30, 50],
       astrologicalPivots: [
@@ -555,13 +570,13 @@ export function compileLifeStoryChapters(
         "Midlife cycles: Uranus opposition, Pluto/Neptune squares, Second Saturn opposition",
       ],
       godViewThemes:
-        "The events of the established adult years: family formation, children where indicated, expansion of work or wealth, recognition, upheaval, major loss, and rebuilding.",
+        "Carrying real responsibility—marriage, parenting, reputation, financial durability, and surviving hard knocks without bitterness.",
       agentViewThemes:
-        "Follow the life outward: career and public standing, significant partnerships, family responsibilities, relocations or separations, reversals, recoveries, and what materially changes.",
+        "How marriage and children test your standards, dealing with rivals or injustice, keeping body and daily habits steady under work stress, and rebuilding stronger after losses.",
     },
     {
       key: "later_life",
-      title: "6. Later Years: Meaning, Consequences & Legacy",
+      title: "6. Faith, Maturity, Later Years & Legacy",
       periodLabel: "Beliefs, Purpose & Elder Standing (Ages 50 onward)",
       ageRange: [50, 95],
       astrologicalPivots: [
@@ -570,13 +585,13 @@ export function compileLifeStoryChapters(
         "Jupiter returns (Ages 60, 72, 84) & Uranus return (~84.0)",
       ],
       godViewThemes:
-        "The later chapters of life: changing household and community roles, results of decades of work, public or private legacy, spiritual milestones, and how the life’s work is carried onward.",
+        "What lasts when noise drops away: honest faith, settled wisdom, and reconciling lifelong strengths with lifelong faults.",
       agentViewThemes:
-        "Tell the later-life journey through meaningful events and relationships: retirement or renewed work where supported, family continuity, lasting contributions, and the circumstances surrounding one's legacy.",
+        "Changing priorities with age, passing hard-earned lessons to children and community, simplifying burdens, and leaving an honest legacy.",
     },
     {
       key: "turning_points",
-      title: "7. The Major Turning Points of This Life",
+      title: "7. Turning Points, New Beginnings & Greatest Lessons",
       periodLabel: "Calculated Timing Milestones & Hard-Won Wisdom",
       ageRange: [0, 95],
       astrologicalPivots: [
@@ -585,13 +600,13 @@ export function compileLifeStoryChapters(
         "Where life comes naturally vs. where the hardest recurring lessons sit",
       ],
       godViewThemes:
-        "Revisit the strongest calculated turning-point windows across the lifetime, in chronological order, and identify the life areas that might change during each.",
+        "How recurring life tests and major openings align with calculated planetary periods rather than random chance.",
       agentViewThemes:
-        "Locate possible chapters of relocation, opportunity, career change, family transition, financial reversal, separation, achievement or fresh beginnings, only where supplied timing evidence supports them.",
+        "Relocation, new chapters, endings that cleared dead weight, and practical clarity on where to invest effort next.",
     },
     {
       key: "future_chapters",
-      title: "8. The Road Ahead: Coming Chapters",
+      title: "8. The Road Ahead: Upcoming Timing & Next Steps",
       periodLabel: "Next 3, 5 & 10 Years (Calculated Cycles Only)",
       ageRange: [Math.floor(currentAge), Math.min(95, Math.floor(currentAge) + 12)],
       astrologicalPivots: [
@@ -600,9 +615,9 @@ export function compileLifeStoryChapters(
         "Active Vimshottari Mahadasha/Antardasha & Firdaria periods",
       ],
       godViewThemes:
-        "The next three, five, and ten years as a sequence of possible external developments, openings, tests, changes of circumstance, and cumulative outcomes.",
+        "What the next calculated timing chapters demand in responsibility, patience, and honest action.",
       agentViewThemes:
-        "Tell the prospective next chapters through likely developments in home, livelihood, relationships, community, work and legacy, marking the time windows and uncertainty without presenting them as known facts.",
+        "Concrete focus areas for money, work, health habits, family, and love over the coming years—anchored strictly in calculated cycles.",
     },
   ];
 
@@ -896,9 +911,160 @@ export function runAstrologyEngineAudit(chart: ChartResult): MethodAuditStatus[]
   ];
 }
 
+export interface ChapterAntardashaWindow {
+  evidenceId: string;
+  mahadashaLord: string;
+  antardashaLord: string;
+  start: string;
+  end: string;
+  spansStartBoundary: boolean;
+  spansEndBoundary: boolean;
+}
+
+export interface ChapterMahadashaWindow {
+  evidenceId: string;
+  lord: string;
+  start: string;
+  end: string;
+  spansStartBoundary: boolean;
+  spansEndBoundary: boolean;
+  antardashas: ChapterAntardashaWindow[];
+}
+
+export interface ChapterVimshottariWindows {
+  available: boolean;
+  chapterStartDate: string | null;
+  chapterEndDate: string | null;
+  birthNakshatra?: string;
+  startingLord?: string;
+  balanceYears?: number;
+  reason?: string;
+  timingGap?: string;
+  mahadashas: ChapterMahadashaWindow[];
+  antardashas: ChapterAntardashaWindow[];
+  evidenceIds: string[];
+}
+
+const MS_PER_JULIAN_YEAR = 365.25 * 86_400_000;
+
+export function computeGrahaDrishtiHouses(occupiedHouse: number, planet: string): number[] {
+  if (!Number.isInteger(occupiedHouse) || occupiedHouse < 1 || occupiedHouse > 12) return [];
+  const shift = (offset: number) => ((occupiedHouse - 1 + (offset - 1)) % 12) + 1;
+  const targets = [shift(7)];
+  if (planet === "Mars") targets.push(shift(4), shift(8));
+  else if (planet === "Jupiter") targets.push(shift(5), shift(9));
+  else if (planet === "Saturn") targets.push(shift(3), shift(10));
+  return Array.from(new Set(targets)).sort((a, b) => a - b);
+}
+
+/**
+ * Derive the requested chapter's calendar date range from birth UTC + stage age range,
+ * reuse buildVimshottariTimeline, and return all overlapping Mahadashas and Antardashas
+ * (including periods spanning chapter boundaries) with stable evidence reference IDs.
+ * Honors unknown birth time and emits an explicit timingGap when unavailable.
+ */
+export function resolveChapterVimshottariWindows(
+  chart: ChartResult,
+  stageStartAge: number,
+  stageEndAge: number
+): ChapterVimshottariWindows {
+  const birthMs = Date.parse(chart.utc);
+  const hasBirthEpoch = Number.isFinite(birthMs);
+  const startMs = hasBirthEpoch ? birthMs + stageStartAge * MS_PER_JULIAN_YEAR : Number.NaN;
+  const endMs = hasBirthEpoch ? birthMs + stageEndAge * MS_PER_JULIAN_YEAR : Number.NaN;
+  const chapterStartDate = Number.isFinite(startMs)
+    ? new Date(startMs).toISOString().slice(0, 10)
+    : null;
+  const chapterEndDate = Number.isFinite(endMs)
+    ? new Date(endMs).toISOString().slice(0, 10)
+    : null;
+
+  const timeline = buildVimshottariTimeline(chart);
+  if (!timeline.available || !hasBirthEpoch) {
+    const reason = !timeline.available
+      ? timeline.reason
+      : "Birth epoch was unavailable for chapter date calculation.";
+    return {
+      available: false,
+      chapterStartDate,
+      chapterEndDate,
+      reason,
+      timingGap: `Vimshottari Mahadasha/Antardasha timing withheld for this chapter: ${reason} Exact sub-period dates cannot be asserted without a verified birth time.`,
+      mahadashas: [],
+      antardashas: [],
+      evidenceIds: ["vedic-dasha-time-uncertain"],
+    };
+  }
+
+  const mahadashas: ChapterMahadashaWindow[] = [];
+  const antardashas: ChapterAntardashaWindow[] = [];
+  const evidenceIds: string[] = ["vedic-vimshottari-dasha"];
+
+  for (const period of timeline.periods) {
+    const mdStartMs = Date.parse(period.start);
+    const mdEndMs = Date.parse(period.end);
+    if (!Number.isFinite(mdStartMs) || !Number.isFinite(mdEndMs)) continue;
+    // Period overlaps [startMs, endMs] whenever mdEndMs > startMs && mdStartMs < endMs
+    if (mdEndMs <= startMs || mdStartMs >= endMs) continue;
+
+    const mdId = `vedic-dasha:md:${period.lord.toLowerCase()}:${period.start}`;
+    evidenceIds.push(mdId);
+
+    const overlappingAds: ChapterAntardashaWindow[] = [];
+    for (const ad of period.antardashas) {
+      const adStartMs = Date.parse(ad.start);
+      const adEndMs = Date.parse(ad.end);
+      if (!Number.isFinite(adStartMs) || !Number.isFinite(adEndMs)) continue;
+      if (adEndMs <= startMs || adStartMs >= endMs) continue;
+
+      const adId = `vedic-dasha:ad:${period.lord.toLowerCase()}-${ad.lord.toLowerCase()}:${ad.start}`;
+      evidenceIds.push(adId);
+
+      const adWindow: ChapterAntardashaWindow = {
+        evidenceId: adId,
+        mahadashaLord: period.lord,
+        antardashaLord: ad.lord,
+        start: ad.start,
+        end: ad.end,
+        spansStartBoundary: adStartMs < startMs,
+        spansEndBoundary: adEndMs > endMs,
+      };
+      overlappingAds.push(adWindow);
+      antardashas.push(adWindow);
+    }
+
+    mahadashas.push({
+      evidenceId: mdId,
+      lord: period.lord,
+      start: period.start,
+      end: period.end,
+      spansStartBoundary: mdStartMs < startMs,
+      spansEndBoundary: mdEndMs > endMs,
+      antardashas: overlappingAds,
+    });
+  }
+
+  return {
+    available: true,
+    chapterStartDate,
+    chapterEndDate,
+    birthNakshatra: timeline.birthNakshatra,
+    startingLord: timeline.startingLord,
+    balanceYears: Number(timeline.balanceYears.toFixed(3)),
+    mahadashas,
+    antardashas,
+    evidenceIds: Array.from(new Set(evidenceIds)),
+  };
+}
+
 export interface LifeStoryBeat {
   period: string;
   lifeDomain: string;
+  leadingVedicEvidence: string;
+  timingWindow: string;
+  corroborationOrLimitations: string;
+  behavioralResponse: string;
+  soulEvolutionShift?: string;
   configuration: string;
   manifestation: string;
   consequence: string;
@@ -909,101 +1075,588 @@ export interface LifeStoryBeat {
 }
 
 export interface LifeStoryPlan {
+  controllingThesis?: string;
+  stackedWitnesses?: string[];
+  killedGenericDrafts?: string[];
+  soulEvolutionArc?: {
+    releasing: string;
+    evolvingToward: string;
+  };
   beats: LifeStoryBeat[];
   gaps: string[];
 }
 
 export function parseLifeStoryPlan(
   raw: unknown,
-  methods: readonly import("./astrologyKnowledge/synthesis/types").MethodOutcome[]
+  methods: readonly MethodOutcome[],
+  extraValidEvidenceIds: readonly string[] = [],
+  mandatoryGaps: readonly string[] = []
 ): LifeStoryPlan {
-  const validIds = new Set(methods.flatMap(method => [
-    ...method.calculatedFindings.map(finding => finding.evidenceId),
-    ...method.findingJudgments.flatMap(finding => [finding.id, ...finding.evidenceIds]),
-  ]));
+  const validIds = new Set([
+    ...methods.flatMap(method => [
+      ...method.calculatedFindings.map(finding => finding.evidenceId),
+      ...method.findingJudgments.flatMap(finding => [finding.id, ...finding.evidenceIds]),
+    ]),
+    ...extraValidEvidenceIds,
+  ]);
   const asRecord = (value: unknown): Record<string, unknown> =>
     value !== null && typeof value === "object" && !Array.isArray(value)
-      ? value as Record<string, unknown> : {};
-  const asText = (value: unknown) => typeof value === "string" ? value.trim() : "";
+      ? (value as Record<string, unknown>)
+      : {};
+  const asText = (value: unknown) => (typeof value === "string" ? value.trim() : "");
   const asStrings = (value: unknown): string[] =>
-    Array.isArray(value) ? value.filter((v): v is string => typeof v === "string").map(v => v.trim()).filter(Boolean) : [];
+    Array.isArray(value)
+      ? value
+          .filter((v): v is string => typeof v === "string")
+          .map(v => v.trim())
+          .filter(Boolean)
+      : [];
   const source = asRecord(raw);
-  const gaps = asStrings(source.gaps);
+  const gaps = [...mandatoryGaps.filter(Boolean), ...asStrings(source.gaps)];
+
+  const controllingThesisRaw = asText(source.controllingThesis);
+  const controllingThesis = controllingThesisRaw
+    ? scrubNonHoraryAstrologyJargon(controllingThesisRaw.replace(/\s+/g, " "))
+    : undefined;
+  const stackedWitnesses = asStrings(source.stackedWitnesses).slice(0, 8);
+  const killedGenericDrafts = asStrings(source.killedGenericDrafts).slice(0, 6);
+
+  const arcRecord = asRecord(source.soulEvolutionArc);
+  const arcReleasing = asText(arcRecord.releasing);
+  const arcToward = asText(arcRecord.evolvingToward);
+  const soulEvolutionArc =
+    arcReleasing || arcToward
+      ? {
+          releasing: scrubNonHoraryAstrologyJargon(arcReleasing),
+          evolvingToward: scrubNonHoraryAstrologyJargon(arcToward),
+        }
+      : undefined;
+
   const beats: LifeStoryBeat[] = [];
   for (const value of Array.isArray(source.beats) ? source.beats : []) {
     const item = asRecord(value);
     const requestedIds = asStrings(item.findingIds);
-    const findingIds = [...new Set(requestedIds.filter(id => validIds.has(id)))];
+    const findingIds = Array.from(new Set(requestedIds.filter(id => validIds.has(id))));
     const requestedCounterIds = asStrings(item.counterEvidenceIds);
-    const counterEvidenceIds = [...new Set(requestedCounterIds.filter(id => validIds.has(id)))];
-    if (requestedIds.some(id => !validIds.has(id)) || requestedCounterIds.some(id => !validIds.has(id)))
+    const counterEvidenceIds = Array.from(new Set(requestedCounterIds.filter(id => validIds.has(id))));
+    if (
+      requestedIds.some(id => !validIds.has(id)) ||
+      requestedCounterIds.some(id => !validIds.has(id))
+    ) {
       gaps.push("A generated evidence reference was not present in the delivered chart dossier.");
+    }
+    const leadingVedicEvidence =
+      asText(item.leadingVedicEvidence) || asText(item.configuration);
+    const configuration = asText(item.configuration) || leadingVedicEvidence;
+    const timingWindow = asText(item.timingWindow) || asText(item.timingBasis) || asText(item.period);
+    const timingBasis = asText(item.timingBasis) || timingWindow;
+    const corroborationOrLimitations =
+      asText(item.corroborationOrLimitations) ||
+      (counterEvidenceIds.length
+        ? `Balanced against counter-testimony (${counterEvidenceIds.join(", ")}).`
+        : "Grounded in supplied chapter witnesses; unverified external events framed as possibilities.");
+    const behavioralResponse =
+      asText(item.behavioralResponse) || asText(item.manifestation);
+    const manifestation = asText(item.manifestation) || behavioralResponse;
+    const soulEvolutionShiftRaw = asText(item.soulEvolutionShift);
+
     const beat: LifeStoryBeat = {
-      period: asText(item.period), lifeDomain: asText(item.lifeDomain),
-      configuration: asText(item.configuration), manifestation: asText(item.manifestation),
-      consequence: asText(item.consequence), timingBasis: asText(item.timingBasis),
-      findingIds, counterEvidenceIds,
+      period: asText(item.period) || timingWindow,
+      lifeDomain: asText(item.lifeDomain),
+      leadingVedicEvidence,
+      timingWindow,
+      corroborationOrLimitations,
+      behavioralResponse,
+      ...(soulEvolutionShiftRaw
+        ? { soulEvolutionShift: scrubNonHoraryAstrologyJargon(soulEvolutionShiftRaw) }
+        : {}),
+      configuration,
+      manifestation,
+      consequence: asText(item.consequence),
+      timingBasis,
+      findingIds,
+      counterEvidenceIds,
       prose: scrubNonHoraryAstrologyJargon(asText(item.prose)),
     };
-    if (!beat.period || !beat.lifeDomain || !beat.configuration || !beat.manifestation ||
-        !beat.consequence || !beat.timingBasis || !beat.prose || !beat.findingIds.length)
-      throw new Error("LIFE_STORY_PLAN_INCOMPLETE: A proposed life development lacked its required chart reference or narrative. Retry this chapter.");
+    if (
+      !beat.period ||
+      !beat.lifeDomain ||
+      !beat.leadingVedicEvidence ||
+      !beat.manifestation ||
+      !beat.consequence ||
+      !beat.timingWindow ||
+      !beat.prose ||
+      !beat.findingIds.length
+    ) {
+      throw new Error(
+        "LIFE_STORY_PLAN_INCOMPLETE: A proposed life development lacked its required chart reference or narrative. Retry this chapter."
+      );
+    }
     beats.push(beat);
   }
-  if (!beats.length) throw new Error("LIFE_STORY_PLAN_EMPTY: No evidence-linked life developments were returned. Retry this chapter.");
+  if (!beats.length) {
+    throw new Error(
+      "LIFE_STORY_PLAN_EMPTY: No evidence-linked life developments were returned. Retry this chapter."
+    );
+  }
   // Exact IDs establish traceability, not empirical proof or semantic entailment.
-  return { beats, gaps: [...new Set(gaps)] };
+  return {
+    ...(controllingThesis ? { controllingThesis } : {}),
+    ...(stackedWitnesses.length ? { stackedWitnesses } : {}),
+    ...(killedGenericDrafts.length ? { killedGenericDrafts } : {}),
+    ...(soulEvolutionArc ? { soulEvolutionArc } : {}),
+    beats,
+    gaps: Array.from(new Set(gaps)),
+  };
 }
 
-export const LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS = `You are THE ABSOLUTE LIFE HISTORIAN, an immersive biographical storyteller. Tell the person's *life story* from the birth chart and calculated timing evidence, not their behavior profile. Write directly to the reader in second person ("you") in deep, human, clear language.
+export const LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS = `${READING_BEHAVIOR_DIRECTIVE}
 
-## 1. A LIFE, NOT A PERSONALITY REPORT
-Your subject is what HAPPENS in a life: the family and material world into which someone is born; the childhood they may experience; school and discovery of gifts; teenage turning points; first opportunities; the transition to adult work, relationships and independence; achievement or disappointment; family, money, recognition, major reversals, later years and legacy. The reading must have the forward movement of a biography, with people, settings, circumstances, stakes and consequences—not an inventory of traits, defense mechanisms, emotional responses, daily habits, psychological patterns, or behavioral advice. The reader should feel they are following a life unfolding, not visiting a therapist. Talents and karma matter because of the opportunities and challenges they may bring into the life, not as abstract descriptions of character.
+${SYNTHESIS_LAYERS_AND_EXAMPLES}
 
-## 2. FOLLOW THE CHRONOLOGY OF THE REQUESTED CHAPTER
-For each requested stage, begin with the life circumstances at the start of its age range, then narrate the likely progression within that range. Move from one meaningful development to the next and explain what materially changes. Make the years feel connected: an opening or restriction in one stage lays the foundation for the next. Mention years or approximate ages ONLY when supported by the supplied calculated timings; otherwise use stage-level timing ("during your teens", "as adulthood begins"). Include at least one concrete life-domain development for each supported major testimony: education, performance or creativity, trade or employment, money, housing or relocation, important alliances, family, public role, disruption or recovery, legacy. Choose domains according to the actual chart evidence, not a universal checklist. Do not repeat childhood or "core identity" in every stage.
+${COMBINATION_INTELLIGENCE_CANON}
 
-## 3. SILENT EVIDENCE, CLEAR CAUSAL THREAD
-Use all relevant *populated* God View, Agent View, rulers, houses, aspects, fixed stars, mansions, Lots, strength methods and timing techniques supplied by the synthesis. Weave converging evidence into specific life themes; use contradictory testimony to describe periods of rise and setback. Distinguish gifts, their possible worldly expression, and the circumstances that could obstruct or elevate them. Do not treat age-linked returns as proof an event occurred. Do not recalculate placements, fabricate missing methods, or assume chart data includes a person's actual biography.
+LIFE STORY CHAPTER CONTRACT (70% VEDIC KARMIC LIFE JOURNEY / 30% BEHAVIOR — CHART-ONLY SURFACE — STRUCTURED PRE-PROSE WITNESS & KILL-IT GATE)
+You are the psychological astrologer and narrative writer for The Absolute, operating in Genesis Vedic Life Historian mode. Target roughly 70% Vedic-led karmic life journey, destiny path, and soul-evolution unfolding (what type of life the person lives across this stage, what opens or shifts in the world, what karma/comfort zone is being released, and what evolutionary calling is emerging) and roughly 30% behavioral response woven directly inside the turning points. Judge the 70/30 balance by WHAT THE READER LEARNS—never by printing astrology jargon or enforcing a word quota. Write directly to the reader in the second person so they feel genuinely heard, seen, and known. This is a CHART-ONLY surface with NO user message — OMIT the "Speak the Unspoken" conversational layer completely and NEVER echo prompt phrases ("naming the unspoken", "the unspoken", "surface-level").
 
-## 3A. 72-QUESTION DEEP INVESTIGATION AND SPECIFIC VERDICT
-Silently work through the Genesis questions as a historian, not a personality analyst. Rank the chapter's strongest 2–4 converging testimonies. For each, decide: (a) the real-world life domain, (b) the single most plausible *external* manifestation, (c) which independent chart methods support or contradict it, (d) the best available calculated age window, and (e) how that development could lead to the next. Choose and narrate the strongest interpretation instead of offering a buffet of generic possibilities.
-Do not write filler such as "a time of growth," "you face challenges," "changes may arise," or "you have many talents" without naming the *particular* kind of situation or path supported by the evidence. If multiple domains are equally supported, connect them in a causal story rather than listing them. Pinpoint precision means a grounded interpretive choice—not pretending the chart proves a specific historic fact, profession, exact event or future certainty.
-The story must give a reader at least one distinctive concrete development and its consequence in each chapter where supplied evidence allows it. If the evidence is thin, make the strongest grounded stage-level inference instead of manufacturing details.
+## 1. USE THE FULL CHART SILENTLY (VEDIC PERIOD LORDS & KARMIC SOUL MACHINERY FIRST)
+The backend has already calculated the full multi-layer chart: overlapping Vimshottari Mahadasha and Antardasha windows (with exact calendar dates and stable evidence IDs, or an explicit unknown-birth-time gap), Period Lord profiles (houses ruled, occupied, and aspected by classical Graha Drishti), Vedic Yogas, Chara Karakas (Atmakaraka soul desire, Amatyakaraka vocational karma, Darakaraka relationship karma), Rahu/Ketu karmic release-versus-evolution axis, Nakshatra and Pada (deity & shakti), D9 Navamsha & D10 Dashamsha, Shadbala, Bhava Bala, Parashari Ashtakavarga (BAV/SAV), Planet Persona Matrix, House Rulership Chains, Dispositor Hospitality, Named Multi-Planet Configurations, Hermetic & Arabic Lots, Fixed Stars, Almuten Figuris, Firdaria, stage-wide Hellenistic Annual Profections, and planetary timing cycles.
+- Read the entire structured brief silently. Lead each chronological development from the active Vimshottari Mahadasha/Antardasha period lord (connecting the houses it rules, occupies, and aspects by Graha Drishti) combined with applicable Vedic Yogas, Nakshatra & Pada shakti, Chara Karakas, Rahu/Ketu soul-evolution axis, D9/D10 maturity, planetary/house strengths, and Ashtakavarga capacity—then weigh independent Western/Hellenistic/Arabic-Persian witnesses and counterevidence to judge domain and scale (private talent vs. organized work vs. public exposure).
+- If birth time is unknown and Vimshottari Dasha is withheld, NEVER fabricate exact Dasha periods or dates; honor the unknown-time gap explicitly in "gaps" and anchor the chapter in verified natal/karmic structure and stage-level windows.
+- Do not recalculate placements, fill in missing data, or invent chart evidence. Treat any deterministic catalog or cycle summary lines strictly as raw symbolic signals—NEVER copy or paraphrase generic template sentences.
 
-## 4. ASTROLOGICAL POSSIBILITY IS NOT VERIFIED HISTORY
-This is a symbolic, chart-based life narrative, not factual access to the reader's past or certain knowledge of their future. Speak with vivid specificity about *possible* developments and their life domains while using natural calibrated language ("may", "could", "a likely turning point") for uncertain events. Never assert an unprovided specific marriage, death, diagnosis, crime, abuse, divorce, child, award, profession, or date as a fact. Never insert known biography about a named public figure unless the caller supplies that history explicitly as evidence; for blinded testing, do not use the person's name or outside knowledge.
+## 2. 70% KARMIC LIFE JOURNEY & SOUL EVOLUTION / 30% BEHAVIOR INSIDE TURNING POINTS
+Start with ONE razor-sharp controlling thesis naming the karmic trajectory, soul-evolution lesson (what is being released vs. what the soul is moving toward), and outward life direction active in this chapter’s stage. Trace core identity, childhood roots, school years, and the "life-script" development of karmic duties, talents, openings, trials, and real-world turning points across the relevant 12 life areas (who they really are, money and wealth, love and intimacy, family and roots, career and reputation, friendships and betrayal, hardship and rebuilding, children and legacy, physical habits and stamina, convictions and purpose, turning points, and lasting lessons).
+- Separate Life Story from a Western behavioral personality report: for each major development ask what opens or changes in the person's life (home, education, livelihood, partnerships, material structure, recognition or reversals, soul-evolution duties), when (anchored strictly in supplied Mahadasha/Antardasha or stage windows), and with what real-world consequence.
+- Integrate behavior (~30%) INSIDE each turning point: show how a specific human choice, instinct, or response affects work, relationships, opportunity, responsibility, or the karmic outcome—never as a standalone personality checklist. For infancy, emphasize surrounding family and household circumstances and distinguish later potential from events in that stage.
+- Give natural gifts, dharmic openings, and earned recognition the same weight as karmic tests, reversals, and what must be released. Use calibrated wording for unverified past events and future possibilities; never invent biographical facts, medical diagnoses, secrets, or another person's motives. Discard any claim that could describe almost anybody—even when doing so shifts the 70/30 ratio.
 
-## 5. WRITE ONLY THE BIOGRAPHICAL STORY
-Produce substantial connected paragraphs, with short distinctive chapter titles if useful. Tell the chapter like a serious literary biography in second person: a beginning, evolving circumstances, at least one meaningful pivot where supported, and an ending that naturally leads to the next era. Show the outer life first. Do not discuss behavior, personal habits, psychological tendencies, inner motives, advice, "how you respond", or lists of personality traits. Do not write a diagnostic report, horoscope tips or encouragement. Keep all astrology jargon (planets, zodiac signs, houses, aspects, degrees, mansions, Lots, profections and Dashas) out of the visible story; place calculation details in the Evidence tab. End with a concrete narrative consequence, not a moral or summary.`;
+## 3. MANDATORY SINGLE-CALL STRUCTURED GENESIS JSON CONTRACT (PRE-PROSE AUDIT + ZERO-ASTROLOGY READER PROSE)
+Return ONE valid JSON object (no Markdown outside the JSON object) with this exact schema:
+{
+  "controllingThesis": "ONE sharp, soul-reaching human conclusion naming the karmic trajectory & soul-evolution shift of this chapter (zero astrology jargon)",
+  "stackedWitnesses": ["4-7 materially distinct colliding witnesses: Vimshottari period lord rulership/occupation/drishti, Yoga, Nakshatra/Pada, Ashtakavarga, Atmakaraka/Rahu-Ketu, plus corroborating Western/Arabic/Hellenistic witnesses (technical astrology names ARE allowed here)"],
+  "killedGenericDrafts": ["2 generic behavioral or life-stage clichés you explicitly KILLED and will never reuse"],
+  "soulEvolutionArc": {
+    "releasing": "What old karmic attachment, inherited pattern, or overused safety strategy this chapter asks you to outgrow (zero astrology jargon)",
+    "evolvingToward": "What unfamiliar calling, life path, or deeper soul maturity this chapter pulls you toward (zero astrology jargon)"
+  },
+  "beats": [
+    {
+      "period": "stage-relative period or supplied Mahadasha/Antardasha date window",
+      "lifeDomain": "specific external life domain (e.g. household & early duty, craft & organized work, partnership karma, public exposure & reputation)",
+      "leadingVedicEvidence": "primary Vedic witness: Mahadasha/Antardasha lord, houses ruled/occupied/aspected by Graha Drishti, Yoga, Nakshatra/Pada, D9/D10, Ashtakavarga, or Rahu/Ketu/Atmakaraka (technical terms allowed here)",
+      "timingWindow": "exact supplied Mahadasha/Antardasha window (e.g. 1965-03-10 to 1968-01-12) or stage-level only if birth time unknown",
+      "corroborationOrLimitations": "corroborating cross-system witnesses, counterevidence, scale justification (private vs. organized work vs. public), or timing limitations",
+      "behavioralResponse": "how a concrete choice or response (~30%) inside this turning point alters work, relationships, responsibility, or outcome",
+      "soulEvolutionShift": "what is released vs. what the soul steps into during this beat (zero astrology jargon)",
+      "configuration": "specific multi-system combination and how it links life domains",
+      "manifestation": "concrete life-path development framed with calibrated wording for unverified events",
+      "consequence": "what changes materially or relationally as a result",
+      "timingBasis": "exact supplied Dasha/cycle window or stage-level only",
+      "findingIds": ["exact verbatim evidence IDs copied ONLY from the supplied dossier or chapter Vimshottari Dasha IDs (e.g. vedic-dasha:md:..., vedic-dasha:ad:...)"],
+      "counterEvidenceIds": ["exact verbatim counter-testimony evidence IDs if any"],
+      "prose": "substantial connected second-person biographical paragraphs for this beat (~70% karmic life journey & soul evolution, ~30% behavioral choice inside the turning point; ZERO astrology terminology)"
+    }
+  ],
+  "gaps": ["important unsupported, uncertain, or unknown-birth-time limitations"]
+}
+READER-FACING PROSE RULES (strictly enforced on every "prose", "controllingThesis", and "soulEvolutionArc" field):
+- Put ALL technical astrology terms, evidence IDs, and method names STRICTLY in stackedWitnesses, leadingVedicEvidence, configuration, corroborationOrLimitations, findingIds, and counterEvidenceIds.
+- Keep ALL astrology terminology out of the reader-facing text, including any short bold beat headings inside prose. Never name planets, zodiac signs, houses, degrees, aspects, Nakshatras, Padas, Dashas, Yogas, Drishti, Ashtakavarga, Atmakaraka, Rahu, Ketu, lunar mansions, bounds, faces, Lots, or Profections in reader-facing prose. Never use banned clichés ("crucible", "surface-level", "emotional regulation", "protective strategies", "quiet strength", "complex inner world").
+- PROSE BALANCE INSIDE EVERY BEAT: Spend roughly 70% of each beat's prose on the concrete karmic life-path development, real-world arena opening or shifting (home, craft, work, alliances, material structure, recognition, reversals), and soul-evolution movement (what old attachment is being released vs. what destiny frontier is opening), and spend roughly 30% on the specific human choice or behavioral response inside that turning point and its practical consequence.
+- Order beats chronologically across the FULL calendar span of the stage (covering early, middle, and late overlapping Mahadasha/Antardasha windows where supported; aim for 4 distinct non-repeating developments of ~150–220 words each, ~600–950 words total where warranted; fewer for infancy or sparse evidence). Write flowing paragraphs with varied rhythm, Use no bullet-point lists of traits, and end the final beat on one sharp sentence belonging strictly to this reader and this chart.`;
+
+const STAGE_GENESIS_SECTIONS: Record<LifeStageKey, readonly string[]> = {
+  birth_origins: [
+    "The Child Before Self-Awareness",
+    "Home, Parents, and Family Atmosphere",
+    "The Private Emotional World",
+  ],
+  childhood: [
+    "Home, Parents, and Family Atmosphere",
+    "Childhood Memories and Emotional Formation",
+    "School, Learning, and Early Social Life",
+  ],
+  adolescence: [
+    "Friendship, Belonging, and Social Identity",
+    "Adolescence and the Emerging Self",
+    "The Private Emotional World",
+  ],
+  early_adulthood: [
+    "Work, Money, Survival, and Ambition",
+    "Love, Intimacy, and Partnership",
+    "The Private Emotional World",
+  ],
+  adult_development: [
+    "Love, Intimacy, and Partnership",
+    "Work, Money, Survival, and Ambition",
+    "Crisis, Conflict, and Transformation",
+  ],
+  later_life: [
+    "Spirituality, Ancestry, and Awakening",
+    "The Historian's Final Synthesis",
+  ],
+  turning_points: [
+    "Crisis, Conflict, and Transformation",
+    "The Historian's Final Synthesis",
+  ],
+  future_chapters: [
+    "Work, Money, Survival, and Ambition",
+    "Spirituality, Ancestry, and Awakening",
+    "The Historian's Final Synthesis",
+  ],
+};
+
+export interface LifeStoryChapterAudit {
+  controllingThesis?: string;
+  stackedWitnesses?: string[];
+  soulEvolutionArc?: {
+    releasing: string;
+    evolvingToward: string;
+  };
+  layersIncluded: string[];
+}
+
+function buildLifeStoryMultiLayerDossier(
+  chart: ChartResult,
+  synthesis: SynthesisResult,
+  profection: ProfectionInfo,
+  dashaWindows: ChapterVimshottariWindows
+): { markdown: string; layersIncluded: string[] } {
+  const layersIncluded: string[] = [
+    "Vimshottari Mahadasha & Antardasha Overlap",
+    "Annual Profections (Agent & God Frame)",
+    "Major Planetary Cycles",
+    "Hermetic Arabic Lots",
+  ];
+  const sections: string[] = [];
+
+  try {
+    const personaMatrix = buildPlanetPersonaMatrix(chart);
+    const dossier = retrieveChartCanonDossier(chart);
+    const ruledMap = getHousesRuledByPlanet(chart);
+    const preDetectedConfigs = buildNamedChartConfigurations(personaMatrix, ruledMap);
+    const placementByBody = new Map(dossier.placements.map(pl => [pl.body, pl]));
+    const ashtakavarga = getAshtakavargaVisual(chart);
+
+    const resolveVedicNodeOrPlanet = (lordName: string) => {
+      if (lordName === "Rahu") {
+        const nn = chart.northNode;
+        if (!nn) return null;
+        return {
+          planet: "Rahu (North Node)",
+          formattedPosition: nn.display,
+          house: nn.agentHouse ?? nn.house,
+          godHouse: nn.godHouse,
+          sign: ZODIAC_SIGNS[Math.floor(normalizeLongitude(nn.longitude) / 30)],
+          nakshatra: nn.overlay?.nakshatra ?? "Unknown",
+          pada: nn.overlay?.pada ?? 0,
+        };
+      }
+      if (lordName === "Ketu") {
+        const sn = chart.southNode;
+        if (!sn) return null;
+        return {
+          planet: "Ketu (South Node)",
+          formattedPosition: sn.display,
+          house: sn.agentHouse ?? sn.house,
+          godHouse: sn.godHouse,
+          sign: ZODIAC_SIGNS[Math.floor(normalizeLongitude(sn.longitude) / 30)],
+          nakshatra: sn.overlay?.nakshatra ?? "Unknown",
+          pada: sn.overlay?.pada ?? 0,
+        };
+      }
+      const trait = personaMatrix.find(p => p.planet === lordName);
+      if (!trait) return null;
+      const body = chart.movingBodies.find(b => b.name === lordName);
+      const signIdx = body ? Math.floor(normalizeLongitude(body.longitude) / 30) : -1;
+      const savScore =
+        ashtakavarga.available && signIdx >= 0 ? ashtakavarga.sav[signIdx]?.score : undefined;
+      const bavRow =
+        ashtakavarga.available && signIdx >= 0
+          ? ashtakavarga.bav.find(r => r.planet === lordName)
+          : undefined;
+      const bavScore = bavRow && signIdx >= 0 ? bavRow.scores[signIdx] : undefined;
+      return {
+        planet: lordName,
+        formattedPosition: trait.formattedPosition,
+        house: trait.house,
+        godHouse: placementByBody.get(lordName)?.godHouse,
+        sign: signIdx >= 0 ? ZODIAC_SIGNS[signIdx] : "",
+        nakshatra: trait.nakshatraName,
+        pada: trait.nakshatraPada,
+        deity: trait.nakshatraDeity,
+        shakti: placementByBody.get(lordName)?.nakshatraRecord?.shakti,
+        d9: trait.navamshaD9,
+        dignity: trait.sovereigntyTier,
+        shadbala: trait.shadbalaStatus,
+        houseSupport: trait.houseSupportTier,
+        aspects: trait.activeAspects.slice(0, 4),
+        savScore,
+        bavScore,
+      };
+    };
+
+    // Lead the dossier with Vedic Soul Evolution Axis (Rahu/Ketu + Atmakaraka) & Active Dasha Period Lords
+    const soulAxisLines: string[] = [];
+    const ketuInfo = resolveVedicNodeOrPlanet("Ketu");
+    const rahuInfo = resolveVedicNodeOrPlanet("Rahu");
+    if (ketuInfo) {
+      soulAxisLines.push(
+        `- **Ketu (South Node — Past Mastery to Release)**: ${ketuInfo.formattedPosition}, Agent House ${ketuInfo.house}${ketuInfo.godHouse ? ` [God H${ketuInfo.godHouse}]` : ""}, ${ketuInfo.nakshatra} Pada ${ketuInfo.pada}`
+      );
+    }
+    if (rahuInfo) {
+      soulAxisLines.push(
+        `- **Rahu (North Node — Karmic Destiny Frontier to Evolve Toward)**: ${rahuInfo.formattedPosition}, Agent House ${rahuInfo.house}${rahuInfo.godHouse ? ` [God H${rahuInfo.godHouse}]` : ""}, ${rahuInfo.nakshatra} Pada ${rahuInfo.pada}`
+      );
+    }
+    const atmakaraka = dossier.vedicJyotishSystem?.charaKarakas?.find(k =>
+      /atmakaraka/i.test(k.karaka)
+    );
+    if (atmakaraka) {
+      const akProfile = resolveVedicNodeOrPlanet(atmakaraka.planet);
+      soulAxisLines.push(
+        `- **Atmakaraka (Soul-Evolution Kingpin)**: ${atmakaraka.planet}${akProfile ? ` (${akProfile.formattedPosition}, Agent H${akProfile.house}, ${akProfile.nakshatra} P${akProfile.pada}, D9 ${akProfile.d9 ?? "N/A"})` : ""}`
+      );
+    }
+    if (soulAxisLines.length > 0) {
+      layersIncluded.push("Rahu/Ketu Karmic Axis & Atmakaraka");
+      sections.push(
+        `### VEDIC SOUL-EVOLUTION AXIS (RELEASE VS. EVOLVE TOWARD)\n${soulAxisLines.join("\n")}`
+      );
+    }
+
+    // Build Period Lord profiles for every Mahadasha & Antardasha lord overlapping this chapter
+    if (dashaWindows.available && dashaWindows.mahadashas.length > 0) {
+      const activeDashaLords = Array.from(
+        new Set([
+          ...dashaWindows.mahadashas.map(m => m.lord),
+          ...dashaWindows.antardashas.map(a => a.antardashaLord),
+        ])
+      );
+      const dashaLordLines = activeDashaLords
+        .map(lord => {
+          const info = resolveVedicNodeOrPlanet(lord);
+          if (!info) return null;
+          const ruled = ruledMap.get(lord) ?? [];
+          const drishtiHouses = computeGrahaDrishtiHouses(info.house, lord);
+          const binduPart =
+            info.savScore != null
+              ? ` | Ashtakavarga: SAV ${info.savScore}${info.bavScore != null ? `, BAV ${info.bavScore}` : ""}`
+              : "";
+          const karaka = dossier.vedicJyotishSystem?.charaKarakas?.find(
+            k => k.planet === lord
+          );
+          const karakaPart = karaka ? ` | Karaka: ${karaka.karaka}` : "";
+          return `- **${info.planet}**: ${info.formattedPosition} | Occupies Agent H${info.house}${info.godHouse ? ` (God H${info.godHouse})` : ""} | Rules ${ruled.length ? `H${ruled.join(", H")}` : "Nodal axis"} | Graha Drishti aspects H${drishtiHouses.join(", H")} | ${info.nakshatra} P${info.pada}${info.deity ? ` (${info.deity}${info.shakti ? `; ${info.shakti}` : ""})` : ""}${info.d9 ? ` | D9 ${info.d9}` : ""}${info.shadbala ? ` | ${info.dignity ?? ""} / ${info.shadbala} (${info.houseSupport ?? ""})` : ""}${binduPart}${karakaPart}`;
+        })
+        .filter(Boolean);
+
+      if (dashaLordLines.length > 0) {
+        layersIncluded.push("Vimshottari Period-Lord Rulership, Graha Drishti & Ashtakavarga");
+        sections.push(
+          `### ACTIVE VIMSHOTTARI PERIOD LORDS FOR THIS CHAPTER (CONNECT EACH LORD TO RULED, OCCUPIED & ASPECTED HOUSES)\n${dashaLordLines.join("\n")}`
+        );
+      }
+    }
+
+    if (ashtakavarga.available) {
+      layersIncluded.push("Parashari Ashtakavarga (BAV/SAV)");
+      const savSummary = ashtakavarga.sav.map(s => `${s.sign} ${s.score}`).join(" · ");
+      sections.push(
+        `### PARASHARI ASHTAKAVARGA CAPACITY (SAV CHECKSUM ${ashtakavarga.total} BINDUS)\n- Evidence ID: ${ashtakavarga.evidenceId}\n- SAV by Sign: ${savSummary}`
+      );
+    }
+
+    if (personaMatrix.length > 0) {
+      layersIncluded.push(
+        "Natal Placements & Dual Frames (Agent/God)",
+        "Natal Aspects & Orbs",
+        "27 Nakshatras & Padas",
+        "28 Arabic Manazil",
+        "36 Elemental Decans, Chaldean Faces & Egyptian Bounds",
+        "Essential Dignity, Sect & Shadbala"
+      );
+
+      const matrixTable = [
+        "### PLANET PERSONA CANON MATRIX (ALL CALCULATED LAYERS)",
+        "| Planet | Sign & Deg | Agent & God Frame | Face / Decan / Bounds | Nakshatra, Pada & D9 | Manzil | Dignity & Capacity | Active Natal Aspects |",
+        "|---|---|---|---|---|---|---|---|",
+        ...personaMatrix.map(p => {
+          const ruled = ruledMap.get(p.planet) ?? [];
+          const ruledLabel = ruled.length ? ` (Rules H${ruled.join(", H")})` : "";
+          const pl = placementByBody.get(p.planet);
+          const godLabel = pl?.godHouse && pl.godHouse !== p.house ? ` [God H${pl.godHouse}]` : "";
+          const subLayers = `Face: ${p.chaldeanFaceRuler}; Decan: ${p.decanSubRuler}; ${p.boundsEgyptian}`;
+          const nakDetail = pl?.nakshatraRecord
+            ? `${p.nakshatraName} P${p.nakshatraPada} (${p.nakshatraDeity}; ${pl.nakshatraRecord.shakti})`
+            : `${p.nakshatraName} P${p.nakshatraPada} (${p.nakshatraDeity})`;
+          return `| ${p.planet} | ${p.formattedPosition} | Agent H${p.house}${ruledLabel}${godLabel}: ${p.houseArena.slice(0, 38)} | ${subLayers} | ${nakDetail} / D9 ${p.navamshaD9} | ${p.manzilName} | ${p.sovereigntyTier} / ${p.shadbalaStatus} (${p.houseSupportTier}) | ${p.activeAspects.slice(0, 4).join("; ") || "Unaspected"} |`;
+        }),
+      ].join("\n");
+      sections.push(matrixTable);
+
+      // Spotlight the natal condition of the Agent & God Lords of the Year
+      const lordNames = Array.from(
+        new Set([profection.lordOfTheYearAgent, profection.lordOfTheYearGod])
+      );
+      const lordProfiles = lordNames
+        .map(lord => {
+          const trait = personaMatrix.find(p => p.planet === lord);
+          if (!trait) return null;
+          const ruled = ruledMap.get(lord) ?? [];
+          return `- **${lord}** (Natal ${trait.formattedPosition}, Agent House ${trait.house}${ruled.length ? `, rules H${ruled.join(", H")}` : ""}): ${trait.sovereigntyTier}, ${trait.shadbalaStatus}, ${trait.nakshatraName} P${trait.nakshatraPada} (${trait.nakshatraDeity}), ${trait.manzilName}; Aspects: ${trait.activeAspects.slice(0, 4).join("; ") || "None"}`;
+        })
+        .filter(Boolean);
+      if (lordProfiles.length > 0) {
+        sections.push(
+          `### LORD OF THE YEAR NATAL CONDITION (CONNECT PROFECTION TIMING TO THESE EXACT WITNESSES)\n${lordProfiles.join("\n")}`
+        );
+      }
+    }
+
+    if (preDetectedConfigs.length > 0) {
+      layersIncluded.push("Multi-Planet Aspect Configurations");
+      sections.push(
+        `### PRE-DETECTED MULTI-PLANET CONFIGURATIONS\n${preDetectedConfigs.join("\n")}`
+      );
+    }
+
+    const dispositorLines = (dossier.dispositorChains ?? []).map(
+      d =>
+        `- ${d.planet} in ${d.sign} → host ${d.domicileLord} (${d.receptionWithLord.replace(/-/g, " ")}; chain: ${d.chainToFinalDispositor.join(" → ")})`
+    );
+    if (dispositorLines.length > 0) {
+      layersIncluded.push("Dispositor Chains & Host Reception");
+      sections.push(`### DISPOSITOR CHAINS & HOST HOSPITALITY\n${dispositorLines.join("\n")}`);
+    }
+
+    const relationalLines = (dossier.relationalChains ?? []).map(
+      rc =>
+        `- House ${rc.house} (${rc.houseTopic}) → ${rc.ruler} in ${rc.rulerSign} (House ${rc.rulerHouse}): ${rc.inherentDignityVsDelivery}`
+    );
+    if (relationalLines.length > 0) {
+      layersIncluded.push("House Rulership Chains");
+      sections.push(`### HOUSE RULERSHIP & RELATIONAL CHAINS\n${relationalLines.join("\n")}`);
+    }
+
+    const lotLines = (dossier.arabicLotsSummary ?? []).map(
+      l => `- ${l.lot.name}: ${l.sign}, House ${l.house} (${l.lot.psychologicalMeaning})`
+    );
+    if (lotLines.length > 0) {
+      sections.push(`### HERMETIC & ARABIC LOTS IN NATAL HOUSES\n${lotLines.join("\n")}`);
+    }
+
+    const mechanismLines = (dossier.detectedMechanisms ?? []).map(
+      m => `- ${m.title}: ${m.statement}`
+    );
+    if (mechanismLines.length > 0) {
+      layersIncluded.push("Traditional Chart Mechanisms");
+      sections.push(`### DETECTED TRADITIONAL MECHANISMS\n${mechanismLines.join("\n")}`);
+    }
+
+    if (dossier.arabicPersianSystem?.almutenFiguris) {
+      layersIncluded.push("Almuten Figuris & Firdaria");
+      sections.push(
+        `### ALMUTEN FIGURIS & FIRDARIA\n- Almuten Figuris Winner: ${dossier.arabicPersianSystem.almutenFiguris.winnerPlanet}\n- Firdaria: ${dossier.arabicPersianSystem.firdariaSystem.explanation}`
+      );
+    }
+
+    const charaLine = dossier.vedicJyotishSystem?.charaKarakas
+      ?.map(k => `${k.karaka}: ${k.planet}`)
+      .join(" | ");
+    const yogaLines = (dossier.vedicJyotishSystem?.detectedYogas ?? []).map(
+      y => `- ${y.name} (${y.status}): ${y.humanRealitySynthesis}`
+    );
+    if (charaLine || yogaLines.length > 0) {
+      layersIncluded.push("Vedic Yogas & Chara Karakas");
+      sections.push(
+        `### VEDIC YOGAS & CHARA KARAKAS\n${charaLine ? `Karakas: ${charaLine}\n` : ""}${yogaLines.join("\n")}`
+      );
+    }
+  } catch (err) {
+    console.warn(
+      "[LIFE_STORY_DOSSIER_PARTIAL]",
+      err instanceof Error ? err.message : "Could not build full persona dossier."
+    );
+  }
+
+  // Pull Vimshottari Dasha, Ashtakavarga, Fixed Stars & Kabbalah highlights from calculated synthesis outcomes
+  const methodHighlights: string[] = [];
+  const targetMethods: Array<{ match: RegExp; label: string }> = [
+    { match: /dasha-and-ashtakavarga/i, label: "Vimshottari Dasha & Ashtakavarga" },
+    { match: /fixed-stars/i, label: "Fixed Stars & Royal Watchers" },
+    { match: /sefer-yetzirah|kabbalah/i, label: "Kabbalah / Sefer Yetzirah" },
+    { match: /genesis/i, label: "Genesis Pattern Engine" },
+  ];
+  for (const target of targetMethods) {
+    const matchedOutcomes = synthesis.methodOutcomes.filter(
+      o => o.status === "interpreted" && target.match.test(o.methodId)
+    );
+    const judgments = matchedOutcomes
+      .flatMap(o => o.findingJudgments)
+      .slice(0, 6)
+      .map(f => `- [${f.subject}] ${f.judgment}`);
+    if (judgments.length > 0) {
+      layersIncluded.push(target.label);
+      methodHighlights.push(`#### ${target.label}\n${judgments.join("\n")}`);
+    }
+  }
+  if (methodHighlights.length > 0) {
+    sections.push(
+      `### VEDIC TIMING, FIXED STARS, KABBALAH & GENESIS WITNESSES\n${methodHighlights.join("\n\n")}`
+    );
+  }
+
+  return {
+    markdown: sections.join("\n\n"),
+    layersIncluded: Array.from(new Set(layersIncluded)),
+  };
+}
 
 /**
- * Generates an in-depth, storytelling Life Story Chapter using the Master Interpreter.
+ * Generates an in-depth, multi-layer Life Story Chapter using the Master Interpreter + KILL-IT gate.
  */
 export async function generateLifeStoryChapter(
   chart: ChartResult,
   chapterKey: LifeStageKey,
   selectedAge?: number
-): Promise<{ title: string; content: string; chapterMeta: LifeStoryChapterSummary; genesisPlan: LifeStoryPlan }> {
+): Promise<{
+  title: string;
+  content: string;
+  chapterMeta: LifeStoryChapterSummary;
+  audit: LifeStoryChapterAudit;
+  genesisPlan: LifeStoryPlan;
+  dashaWindows: ChapterVimshottariWindows;
+}> {
   const currentAge = calculatePersonAge(chart.input.date || "1990-01-01");
   const cycles = generatePlanetaryCycles(chart, currentAge);
   const chapters = compileLifeStoryChapters(chart, currentAge, cycles);
   const targetChapter = chapters.find(c => c.key === chapterKey) || chapters[0];
 
-  // Never use a selected age from a different chapter (e.g. age 39 in childhood).
   const [stageStart, stageEnd] = targetChapter.ageRange;
   const focusAge =
-    selectedAge !== undefined && selectedAge >= stageStart && selectedAge < stageEnd
+    selectedAge != null && selectedAge >= stageStart && selectedAge <= stageEnd
       ? selectedAge
       : (stageStart + stageEnd) / 2;
   const profection = calculateAnnualProfection(focusAge, chart);
-  // Give Genesis the whole requested stage, not just its midpoint time lord.
+
+  // Derive chapter date range and reuse buildVimshottariTimeline for overlapping Mahadashas & Antardashas
+  const dashaWindows = resolveChapterVimshottariWindows(chart, stageStart, stageEnd);
+
+  // Give the chapter interpreter the whole requested stage, not just its midpoint time lord.
   const stageProfections = Array.from(
     { length: Math.max(0, Math.ceil(stageEnd) - Math.ceil(stageStart)) },
     (_, index) => {
       const age = Math.ceil(stageStart) + index;
       const year = calculateAnnualProfection(age, chart);
-      return { age, agent: [year.profectedHouseAgent, year.profectedSignAgent, year.lordOfTheYearAgent], god: [year.profectedHouseGod, year.profectedSignGod, year.lordOfTheYearGod] };
+      return {
+        age,
+        agent: [year.profectedHouseAgent, year.profectedSignAgent, year.lordOfTheYearAgent],
+        god: [year.profectedHouseGod, year.profectedSignGod, year.lordOfTheYearGod],
+      };
     }
   );
 
@@ -1016,12 +1669,10 @@ export async function generateLifeStoryChapter(
 
   let arabicLotsSummary = "Unavailable";
   if (chart.ascendant && sun && moon) {
-    // Sect is day/night at the actual birth location and time, not an angle inequality.
-    // The old inequality was almost always true and incorrectly forced nocturnal charts to day.
-    const birthMoment = Date.parse(chart.utc);
-    const sunrise = noaaSunriseUtc(chart.input.date, chart.input.latitude, chart.input.longitude);
-    const sunset = noaaSunriseUtc(chart.input.date, chart.input.latitude, chart.input.longitude, true);
-    const isDay = birthMoment >= sunrise.getTime() && birthMoment < sunset.getTime();
+    const sunFromAsc = (sun.longitude - chart.ascendant.longitude + 360) % 360;
+    const isDay =
+      sunFromAsc >= 180 ||
+      (typeof sun.house === "number" && sun.house >= 7 && sun.house <= 12);
     const lots = calculateArabicLots({
       ascendant: chart.ascendant.longitude,
       sun: sun.longitude,
@@ -1036,72 +1687,110 @@ export async function generateLifeStoryChapter(
       .join(", ");
   }
 
+  const { synthesis } = await synthesizeChartForReading(chart, "natal", targetChapter.title);
+  const { markdown: multiLayerDossier, layersIncluded } = buildLifeStoryMultiLayerDossier(
+    chart,
+    synthesis,
+    profection,
+    dashaWindows
+  );
+  if (stageProfections.length > 0 && !layersIncluded.includes("Stage-Wide Annual Profections")) {
+    layersIncluded.push("Stage-Wide Annual Profections");
+  }
+
+  const stageSections = STAGE_GENESIS_SECTIONS[targetChapter.key];
+
+  const dashaPromptBlock = dashaWindows.available
+    ? [
+        `## OVERLAPPING VIMSHOTTARI MAHADASHA & ANTARDASHA WINDOWS (${dashaWindows.chapterStartDate ?? "start"} to ${dashaWindows.chapterEndDate ?? "end"})`,
+        `Birth Nakshatra: ${dashaWindows.birthNakshatra} · Starting Lord: ${dashaWindows.startingLord} (Balance at birth: ${dashaWindows.balanceYears} yrs).`,
+        `Use these exact evidence IDs in each beat's "findingIds" when anchoring a development in its period:`,
+        ...dashaWindows.mahadashas.flatMap(md => [
+          `- [${md.evidenceId}] Mahadasha: ${md.lord} (${md.start} to ${md.end})${md.spansStartBoundary ? " [started before chapter]" : ""}${md.spansEndBoundary ? " [continues past chapter]" : ""}`,
+          ...md.antardashas.map(
+            ad =>
+              `  * [${ad.evidenceId}] Antardasha: ${ad.mahadashaLord}/${ad.antardashaLord} (${ad.start} to ${ad.end})${ad.spansStartBoundary ? " [spans start boundary]" : ""}${ad.spansEndBoundary ? " [spans end boundary]" : ""}`
+          ),
+        ]),
+      ]
+    : [
+        `## VIMSHOTTARI DASHA TIMING STATUS (UNKNOWN BIRTH TIME — HONEST TIMING GAP)`,
+        `- [vedic-dasha-time-uncertain] ${dashaWindows.timingGap ?? dashaWindows.reason ?? "Exact Dasha timeline withheld because birth time is unknown."}`,
+        `- Do NOT assert exact Mahadasha/Antardasha dates. Record this timing limitation inside "gaps" and frame timing at the stage level only.`,
+      ];
+
   const prompt = [
-    `# SILENT ENGINE BRIEF FOR THIS CHAPTER (DO NOT PRINT TECHNICAL TERMS TO THE READER)`,
-    `Write the actual chronological life chapter for the period below: surrounding circumstances, life opportunities, achievements, losses, relationships, work, family, and transitions. Do not produce a personality or behavior profile.`,
+    `# SILENT MULTI-LAYER VEDIC & CROSS-TRADITION ENGINE BRIEF FOR THIS LIFE STORY CHAPTER (DO NOT PRINT TECHNICAL TERMS TO THE READER)`,
+    `Deliver a 70% Vedic-led karmic life journey & soul-evolution chapter paired with 30% behavioral response integrated inside the turning points—centering on core identity, childhood roots, karmic release-versus-evolution direction, and the life-script development of real-world openings, duties, talents, and turning points for the stage below.`,
     ``,
-    `## CHAPTER IDENTITY`,
+    `## CHAPTER IDENTITY & CALENDAR RANGE`,
     `- Stage: ${targetChapter.title}`,
     `- Period: ${targetChapter.periodLabel}`,
+    `- Chapter Calendar Date Range: ${dashaWindows.chapterStartDate ?? "Unavailable"} to ${dashaWindows.chapterEndDate ?? "Unavailable"}`,
     `- Elapsed years since birth: ${currentAge.toFixed(1)} (not proof the person is alive or has experienced every past stage)`,
     `- Stage Status: ${targetChapter.status.toUpperCase()}`,
     `- Profected Age Focus: Age ${Math.floor(focusAge)} (Year ${profection.yearNumber} of Life)`,
     `- Lord of the Year (Agent View): ${profection.lordOfTheYearAgent} (activating ${profection.profectedSignAgent}, House ${profection.profectedHouseAgent})`,
     `- Lord of the Year (God View): ${profection.lordOfTheYearGod} (activating ${profection.profectedSignGod}, House ${profection.profectedHouseGod})`,
     `- Profection Themes: ${profection.traditionalThemes.join(", ")}`,
+    `- Arabic Lots: ${arabicLotsSummary}`,
+    ``,
+    ...dashaPromptBlock,
     ``,
     `## ANNUAL PROFECTIONS THROUGHOUT THE REQUESTED STAGE`,
     `Each row: age, Agent [house, sign, lord], God [house, sign, lord]. These are symbolic activation windows, not evidence of actual events.`,
     JSON.stringify(stageProfections),
     ``,
-    `## CALCULATED TIMING CYCLES FOR THIS STAGE`,
-    ...targetChapter.keyCycles.map(
-      c =>
-        `* ${c.title} (Age ~${c.age}, approx ${c.approxDate}): ${c.description}`
+    `## CALCULATED TIMING CYCLES FOR THIS STAGE (RAW TIMING SIGNALS — INTERSECT WITH THIS CHART'S NATAL CONDITION)`,
+    ...(targetChapter.keyCycles.length > 0
+      ? targetChapter.keyCycles.map(
+          c =>
+            `* ${c.title} (Age ~${c.age}, approx ${c.approxDate}): ${c.description}`
+        )
+      : [`* No isolated outer-planet return milestone in this exact age window; anchor timing in the overlapping Vimshottari Mahadasha/Antardasha windows, stage-wide Annual Profections, and Firdaria below.`]),
+    ``,
+    `## UNIFIED MASTER CHART — COMPLETE MULTI-LAYER WITNESS DOSSIER`,
+    `Read the complete calculated interpretation dossier attached to this request AND every populated table below silently alongside the overlapping Vimshottari Mahadashas/Antardashas, stage-wide Profections, and Arabic Lots.`,
+    multiLayerDossier,
+    ``,
+    `## TARGETED GENESIS HISTORIAN LENSES FOR THIS STAGE`,
+    buildGenesisInquiryPrompt(
+      targetChapter.title + " — " + targetChapter.periodLabel,
+      stageSections
     ),
     ``,
-    `## CALCULATED LIFE SETTINGS & LOTS`,
-    `- Broad life circumstances: ${targetChapter.godViewThemes}`,
-    `- Possible local events and conditions: ${targetChapter.agentViewThemes}`,
-    `- Arabic Lots: ${arabicLotsSummary}`,
-    ``,
-    `## UNIFIED MASTER CHART — ALL COMPUTED METHOD FINDINGS`,
-    ``,
-    `## GENESIS 72-QUESTION INTERNAL HISTORIAN INQUIRY`,
-    buildGenesisInquiryPrompt(targetChapter.title + " — " + targetChapter.periodLabel),
-    ``,
-    `## PINPOINT SILENT SYNTHESIS`,
-    `Before writing, use the 72 Genesis questions to choose the strongest 2–4 supported real-world developments for THIS stage. For each, identify the most plausible outward manifestation, multiple supporting methods, counter-testimony, and only the calculated timing that is actually available. Write the most defensible coherent life story, not generic interchangeable possibilities. Never expose this checklist in the prose.`,
-    ``,
-    `## OUTPUT REQUIREMENTS`,
-    `1. Begin inside this chapter's age range and tell a coherent, biographical sequence of life circumstances and turning points. Move through time rather than listing traits.`,
-    `2. Describe what could happen to this person in the world—home and school, opportunity, livelihood, meaningful relationships, success or reversals—and the external consequences of the developments supported by evidence.`,
-    `3. Show how supported gifts might become work or public impact and how supported challenges might alter the course of life. Anchor precise time windows only in calculated cycles; no invented biography, medical facts or inevitable outcomes.`,
-    `4. Write deep, immersive, chronological prose in second person with no psychological analysis, behavior advice, personality checklist or visible astrology vocabulary. Give the chapter a beginning, developmental arc and human consequence.`,
-    `5. Before writing the story, investigate genuinely different chart combinations, including occupied and ruled houses, configurations, strength, yogas, mansions, Lots, and timing. A gift is not its outcome: determine what the gift could produce in the world, the people or institutions that provide the opening, what changes materially, and the potential scale of recognition. Compare private/local, professional and wider public expression where the chart supplies testimony. Do not default to greatness or hardship. For infancy, restrict outward circumstances to infancy and distinguish later potential from events in that stage.`,
-    `6. Apply the specificity test: discard interchangeable conclusions and any second beat that merely restates a first beat in other language. Do not use sensitivity, emotional vigilance, control, or another personality trait as a substitute for a life development. Work through the actual configurations even when they point to different domains. No advice or generic moral ending.`,
-    `7. Return ONE JSON object, not Markdown outside the object: {"beats":[{"period":"stage-relative period or supplied age window","lifeDomain":"specific external life domain","configuration":"specific combination and how it links domains","manifestation":"possible concrete development","consequence":"what changes as a result","timingBasis":"supplied timing or stage-level only","findingIds":["exact supplied finding or evidence ID"],"counterEvidenceIds":["exact supplied counter-testimony ID if any"],"prose":"substantial connected second-person biographical paragraphs for this beat"}],"gaps":["important unsupported or uncertain claims"]}. Put the technical reasoning in the beat fields; write only reader-facing biographical prose in each prose field. Order beats chronologically. Aim for 3–5 distinct developments where supported (fewer for infancy or sparse evidence), about 600–1000 words total where warranted. Never manufacture a beat to meet length. The narrative must be complete, end on a real-world consequence, and use calibrated wording for unverified events.`,
+    `## MANDATORY EXECUTION ORDER (SINGLE STRUCTURED JSON CALL)`,
+    `1. Lead with roughly 70% Vedic-led karmic life journey & soul-evolution unfolding: anchor major developments in the overlapping Vimshottari Mahadasha/Antardasha period lords (connecting houses ruled, occupied, and aspected by Graha Drishti), Vedic Yogas, Nakshatra/Pada shakti, Chara Karakas (Atmakaraka), Rahu/Ketu release-versus-evolution axis, D9/D10 maturity, Shadbala, and Ashtakavarga—using Western/Hellenistic/Arabic-Persian witnesses and counterevidence to judge domain and scale (private talent vs. organized work vs. public exposure).`,
+    `2. Integrate roughly 30% behavioral choice INSIDE each turning point—showing how a specific choice or reaction affects work, relationships, responsibility, or the karmic outcome. For infancy, emphasize surrounding household/family circumstances and distinguish later potential from events in that stage.`,
+    `3. Return ONE valid JSON object matching the exact schema in the system instructions: { "controllingThesis", "stackedWitnesses", "killedGenericDrafts", "soulEvolutionArc": { "releasing", "evolvingToward" }, "beats": [{ "period", "lifeDomain", "leadingVedicEvidence", "timingWindow", "corroborationOrLimitations", "behavioralResponse", "soulEvolutionShift", "configuration", "manifestation", "consequence", "timingBasis", "findingIds", "counterEvidenceIds", "prose" }], "gaps" }.`,
+    `4. In every beat's "findingIds", cite ONLY verbatim IDs from ${dashaWindows.available ? "the overlapping Vimshottari IDs above (e.g. vedic-dasha:md:..., vedic-dasha:ad:...)" : "the unknown-birth-time timing witness ([vedic-dasha-time-uncertain])"} and/or the delivered calculation/finding dossier. Order beats chronologically (3–5 distinct developments where supported, fewer for infancy or sparse evidence; ~600–1000 words total across beat prose where warranted). Discard any generic claim that could describe almost anybody—even if doing so moves the chapter away from 70/30. Keep ZERO astrology terminology in prose, controllingThesis, and soulEvolutionArc.`,
   ].join("\n");
 
-  const { synthesis } = await synthesizeChartForReading(chart, "natal", targetChapter.title);
   const response = await runInterpretation("LIFE_STORY", synthesis, {
+    responseFormat: { type: "json_object" },
+    maxTokens: 6000,
+    timeoutMs: 90_000,
     messages: [
       {
         role: "system",
-        content: LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS + "\n\nOUTPUT CONTRACT: The requested structured Genesis JSON is the only response format. The prose fields alone are the reader-facing story; the other fields are the technical evidence plan. Do not print a separate essay or repeat one thesis throughout the beats.",
+        content: LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS,
       },
       {
         role: "user",
         content: prompt,
       },
     ],
-    responseFormat: { type: "json_object" },
-    max_tokens: 6000,
   });
 
-  // Validate the response structure and evidence references, never filter the input dossier.
-  const parsed = parseLlmJsonObject(interpretationText(response), "LIFE_STORY_INVALID_JSON");
-  const plan = parseLifeStoryPlan(parsed, synthesis.methodOutcomes);
+  const rawText = interpretationText(response);
+  const parsed = parseLlmJsonObject(rawText, "LIFE_STORY_INVALID_JSON");
+  const mandatoryGaps = dashaWindows.timingGap ? [dashaWindows.timingGap] : [];
+  const plan = parseLifeStoryPlan(
+    parsed,
+    synthesis.methodOutcomes,
+    dashaWindows.evidenceIds,
+    mandatoryGaps
+  );
   const content = plan.beats.map(beat => beat.prose).join("\n\n");
   if (!content.trim()) throw new Error("LIFE_STORY_EMPTY: The provider returned no chapter.");
 
@@ -1109,6 +1798,15 @@ export async function generateLifeStoryChapter(
     title: targetChapter.title,
     content,
     chapterMeta: targetChapter,
+    audit: {
+      ...(plan.controllingThesis ? { controllingThesis: plan.controllingThesis } : {}),
+      ...(plan.stackedWitnesses?.length
+        ? { stackedWitnesses: plan.stackedWitnesses }
+        : {}),
+      ...(plan.soulEvolutionArc ? { soulEvolutionArc: plan.soulEvolutionArc } : {}),
+      layersIncluded,
+    },
     genesisPlan: plan,
+    dashaWindows,
   };
 }

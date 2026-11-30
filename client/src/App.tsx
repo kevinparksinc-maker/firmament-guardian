@@ -22,6 +22,9 @@ const SkyHomePrototype = lazy(() => import("./pages/SkyHomePrototype"));
 const LifeStoryPage = lazy(() => import("./pages/LifeStoryPage"));
 const SynastryPage = lazy(() => import("./pages/SynastryPage"));
 const StandaloneTransitPage = lazy(() => import("./pages/StandaloneTransitPage"));
+const ExplorePage = lazy(() => import("./pages/ExplorePage"));
+const SportsLabPage = lazy(() => import("./pages/SportsLabPage"));
+const AdminPromptAuditPage = lazy(() => import("./pages/AdminPromptAuditPage"));
 
 function AccountEntryGate({ children }: { children: React.ReactNode }) {
   const { user, loading, error, refresh } = useAuth();
@@ -37,15 +40,16 @@ function Router() {
   const [path] = useLocation();
   const { profile } = useProfileSession();
   // A birth profile is still required before opening profile-based observatory modules.
-  if (!profile && path !== "/account" && path !== "/profiles" && path !== "/" && path !== "/legacy" && path !== "/horary" && path !== "/zodiac-readings" && path !== "/sky" && path !== "/history" && path !== "/transit-sky") return <Redirect to="/" />;
+  if (!profile && path !== "/account" && path !== "/profiles" && path !== "/" && path !== "/legacy" && path !== "/horary" && path !== "/zodiac-readings" && path !== "/sky" && path !== "/history" && path !== "/admin/prompts") return <Redirect to="/" />;
   return (
     <Switch>
       <Route path="/account" component={AccountPage} />
+      <Route path="/admin/prompts" component={AdminPromptAuditPage} />
       <Route path="/profiles" component={SavedProfilesPage} />
       <Route path="/reading/depth"><Home section="reading" /></Route>
       <Route path="/reading/evidence"><Home section="reading" /></Route>
-      <Route path="/energy/real-life"><Home section="energy" /></Route>
       <Route path="/energy/contacts"><Home section="energy" /></Route>
+      <Route path="/energy/real-life"><Home section="energy" /></Route>
       <Route path="/energy/consultation"><Home section="energy" /></Route>
       <Route path="/forecast"><Home section="energy" /></Route>
       {PROFILE_TABS.map(tab => (
@@ -54,6 +58,8 @@ function Router() {
       <Route path={"/legacy"} component={LegacyHome} />
       <Route path={"/synastry"} component={SynastryPage} />
       <Route path={"/transit-sky"} component={StandaloneTransitPage} />
+      <Route path={"/explore"} component={ExplorePage} />
+      <Route path={"/sports-lab"} component={SportsLabPage} />
       <Route path={"/sky"} component={SkyHomePrototype} />
       <Route path={"/life-story"} component={LifeStoryPage} />
       <Route path={"/horary"} component={HoraryPage} />

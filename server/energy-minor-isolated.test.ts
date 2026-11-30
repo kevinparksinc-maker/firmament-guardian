@@ -23,8 +23,10 @@ describe("balanced Energy Read aspect classifications", () => {
   it("limits major and minor orbs to five degrees", () => {
     expect(aspectBetween(0, 125)).toMatchObject({ aspect: "trine", orb: 5 });
     expect(aspectBetween(0, 125.01)).toBeNull();
-    expect(minorAspectBetween(0, 35)).toMatchObject({ aspect: "semisextile", orb: 5 });
-    expect(minorAspectBetween(0, 35.01)).toBeNull();
+    expect(aspectBetween(0, 65)).toMatchObject({ aspect: "sextile", orb: 5 });
+    expect(aspectBetween(0, 65.01)).toBeNull();
+    expect(minorAspectBetween(0, 155)).toMatchObject({ aspect: "quincunx", orb: 5 });
+    expect(minorAspectBetween(0, 155.01)).toBeNull();
   });
 
   it("keeps minor aspects out of the major channel", () => {
@@ -37,5 +39,6 @@ describe("balanced Energy Read aspect classifications", () => {
   it("wraps angular positions across zero", () => {
     expect(aspectBetween(350, 50)?.aspect).toBe("sextile");
     expect(aspectBetween(350, 110)?.aspect).toBe("trine");
+    expect(minorAspectBetween(350, 20)?.aspect).toBe("semisextile");
   });
 });

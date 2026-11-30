@@ -72,6 +72,12 @@ export const APP_DIRECTORY = [
     group: "Timing",
   },
   {
+    href: "/sports-lab",
+    title: "Sports Simulation Lab",
+    description: "AI astrology matchups, symbolic method scores and evidence-ledger predictions",
+    group: "Explore",
+  },
+  {
     href: "/horary",
     title: "Horary",
     description: "Cast a chart for a specific question",
@@ -112,6 +118,12 @@ export const APP_DIRECTORY = [
     title: "Account",
     description: "Sign in or manage your session",
     group: "Your account",
+  },
+  {
+    href: "/admin/prompts",
+    title: "AI Prompt & Filter Audit",
+    description: "Admin-only inspection of live interpreter prompts and KILL-IT filters",
+    group: "Admin",
   },
 ] as const;
 export function searchDirectory(query: string) {

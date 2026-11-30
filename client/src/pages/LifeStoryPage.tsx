@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { BookOpen, Sparkles, UserRound, ArrowLeft } from "lucide-react";
+import { BookOpen, Sparkles, UserRound } from "lucide-react";
 import { useProfileSession } from "@/contexts/ProfileSessionContext";
 import { LifeStoryDashboard } from "@/components/LifeStoryDashboard";
 import { SAMPLE_PROFILE } from "@/components/NatalProfileBuilder";
@@ -31,30 +31,7 @@ export default function LifeStoryPage() {
         aria-hidden="true"
       />
 
-      <main className="relative z-10 mx-auto max-w-[1440px] px-4 py-6 md:px-8 md:py-10">
-        {/* Navigation Breadcrumb */}
-        <div className="mb-6 flex items-center justify-between">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-xs font-semibold text-slate-300 transition hover:bg-white/10 hover:text-white"
-          >
-            <ArrowLeft size={14} />
-            <span>Back to Observatory</span>
-          </Link>
-
-          <div className="flex items-center gap-2 text-xs text-slate-400">
-            <Link href="/profile" className="hover:text-amber-200 transition">
-              Birth Profile
-            </Link>
-            <span>/</span>
-            <Link href="/chart" className="hover:text-cyan-200 transition">
-              Diamond Chart
-            </Link>
-            <span>/</span>
-            <span className="text-fuchsia-300 font-semibold">Life Story Mode</span>
-          </div>
-        </div>
-
+      <main className="relative z-10 mx-auto max-w-[1440px] px-4 py-4 md:px-8 md:py-6">
         {/* If chart is available, show the complete Life Story Dashboard */}
         {chart ? (
           <LifeStoryDashboard chart={chart} />

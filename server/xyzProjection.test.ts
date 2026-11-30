@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { calculateChart, longitudeFromXYZ } from "./astronomy";
-import { ephemerisXYZ, julianDay } from "./ephemeris";
+import { ephemerisXYZ, heliocentricOrbitalStateXYZ, julianDay } from "./ephemeris";
 import { getGeocentricXYZState } from "./invariant-xyz-provider";
 
 describe("fixed-wheel XYZ projection", () => {
@@ -12,6 +12,17 @@ describe("fixed-wheel XYZ projection", () => {
       vel: { x: raw.velocity[0], y: raw.velocity[1], z: raw.velocity[2] },
     });
   });
+
+  it("provides finite heliocentric orbital state for BPHS Cheshta Bala without exposing caller flags on ephemerisXYZ", () => {
+    const jd = julianDay(new Date("1958-08-29T19:33:00Z"));
+    const marsOrbital = heliocentricOrbitalStateXYZ(jd, 4);
+    expect(Number.isFinite(marsOrbital.xyz.x)).toBe(true);
+    expect(Number.isFinite(marsOrbital.xyz.y)).toBe(true);
+    expect(Number.isFinite(marsOrbital.xyz.z)).toBe(true);
+    expect(marsOrbital.velocity.every(Number.isFinite)).toBe(true);
+    expect(ephemerisXYZ.length).toBe(2);
+  });
+
   it.each([
     [{ x: 1, y: 0, z: 0 }, 0],
     [{ x: 0, y: 1, z: 4 }, 90],

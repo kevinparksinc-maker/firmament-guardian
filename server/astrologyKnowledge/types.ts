@@ -1,6 +1,7 @@
 import type { ChartResult } from "../astronomy";
 import type { BehavioralIntelligenceReport } from "./behavioral/types";
 import type { ChartCanonDossier } from "./canon/types";
+import type { CompensationIntelligenceReport } from "./synthesis/compensationEngine";
 
 import type { EvidenceItem, EvidenceRelationship, KnowledgePlan, SourceTrace } from "./evidenceTypes";
 export type {
@@ -46,6 +47,8 @@ export type AstrologyEvidencePacket = {
   lunarEvidence: EvidenceItem[];
   fixedStarEvidence: EvidenceItem[];
   timingEvidence: EvidenceItem[];
+  compensationEvidence?: EvidenceItem[];
+  compensationReport?: CompensationIntelligenceReport;
   relationships: EvidenceRelationship[];
   convergences: EvidenceRelationship[];
   contradictions: EvidenceRelationship[];

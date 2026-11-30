@@ -1,18 +1,25 @@
-import type { ChartInput, ChartResult } from "./astronomy";
+import type { ChartResult } from "./astronomy";
 import type { FrameRelationship } from "./astrologyCore";
 import type { Lookahead } from "./horaryLookahead";
-import type { TraditionalHoraryEvidence } from "./horaryTraditional";
 import type { HoraryQuestionAnalysis } from "./horaryQuestionAnalyzer";
+import type { TraditionalHoraryEvidence } from "./horaryTraditional";
 
-export type HoraryInput = Pick<ChartInput, "location" | "latitude" | "longitude" | "timezone" | "date" | "time"> & {
+export type HoraryPlaceInput = {
+  location: string;
+  latitude: number;
+  longitude: number;
+  timezone: string;
+  date: string;
+  time: string;
+};
+
+export type HoraryInput = HoraryPlaceInput & {
   question: string;
   subject?: "querent" | "other";
   topicHouse?: number;
-  /** House of the person asked about, counted from the querent. */
   subjectHouse?: number;
-  /** Precomputed Step 1 question analysis (auto-determined when omitted). */
+  natal?: HoraryPlaceInput;
   questionAnalysis?: HoraryQuestionAnalysis;
-  natal?: Pick<ChartInput, "location" | "latitude" | "longitude" | "timezone" | "date" | "time">;
 };
 
 export type HoraryPlacement = {
@@ -36,6 +43,21 @@ export type HoraryAspect = {
   phase: "applying" | "separating" | "unclear";
 };
 
+export type HoraryHouseCusp = {
+  house: number;
+  longitude: number;
+  sign: string;
+  ruler: string;
+};
+
+export type HoraryAdditionalTopicHouse = {
+  relativeHouse: number;
+  actualHouse: number;
+  sign: string;
+  ruler: string;
+  label: string;
+};
+
 export type HoraryChart = {
   question: string;
   questionAnalysis: HoraryQuestionAnalysis;
@@ -45,13 +67,7 @@ export type HoraryChart = {
   topicHouse: number;
   actualTopicHouse: number;
   topicLabel: string;
-  additionalTopicHouses: Array<{
-    relativeHouse: number;
-    actualHouse: number;
-    sign: string;
-    ruler: string;
-    label: string;
-  }>;
+  additionalTopicHouses: HoraryAdditionalTopicHouse[];
   askedAt: string;
   location: string;
   timezone: string;
@@ -60,7 +76,7 @@ export type HoraryChart = {
   querentRuler: string;
   topicRuler: string;
   moon: HoraryPlacement;
-  houses: Array<{ house: number; longitude: number; sign: string; ruler: string }>;
+  houses: HoraryHouseCusp[];
   placements: HoraryPlacement[];
   relevantAspects: HoraryAspect[];
   otherCloseAspects: HoraryAspect[];

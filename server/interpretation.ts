@@ -1,7 +1,13 @@
-import { narrateMasterSynthesis } from "./astrologyKnowledge/synthesis/narrative";
+import {
+  narrateMasterSynthesis,
+  scrubNonHoraryAstrologyJargon,
+} from "./astrologyKnowledge/synthesis/narrative";
 import type { Message } from "./_core/llm";
-import { runInterpretation, interpretationText } from "./astrologyKnowledge/synthesis/interpretationPipeline";
-import { stringifyEvidence } from "./astrologyKnowledge/synthesis/evidenceTransport";
+import {
+  runInterpretation,
+  interpretationText,
+  parseLlmJsonObject,
+} from "./astrologyKnowledge/synthesis/interpretationPipeline";
 import type { SynthesisResult } from "./astrologyKnowledge/synthesis/types";
 import { withCurrentQuestion } from "./_core/conversation";
 import type { ChartResult, ChartRow } from "./astronomy";
@@ -12,7 +18,7 @@ import {
   formatCompactEvidencePacket,
   type AstrologyEvidencePacket,
 } from "./astrologyKnowledge";
-import { overlay as canonicalOverlay } from "../shared/hybrid";
+import { formatLongitude, overlay as canonicalOverlay } from "../shared/hybrid";
 import { buildMasterPipeline, formatCompactMasterGateContext } from "./master-pipeline";
 
 
@@ -85,13 +91,17 @@ async function ask(
   route: string,
   messages: Message[],
   maxTokens = 4000,
-  thinkingBudget = 0
+  thinkingBudget = 0,
+  timeoutMs = 60_000,
+  responseFormat?: { type: "text" } | { type: "json_object" }
 ) {
   try {
     const response = await runInterpretation(route, synthesis, {
       provider: "gemini",
+      timeoutMs,
       messages,
       maxTokens,
+      ...(responseFormat ? { responseFormat } : {}),
       ...(thinkingBudget > 0
         ? { thinking: { type: "enabled", budget_tokens: thinkingBudget } }
         : {}),
@@ -99,7 +109,7 @@ async function ask(
     return interpretationText(response);
   } catch (error) {
     console.error("[Interpretation] LLM request failed:", error);
-    const message = error instanceof Error ? error.message : "Unknown interpretation failure";
+    const message = error instanceof Error ? error.message : String(error);
     throw new Error(`${route}_FAILED: ${message}`, { cause: error });
   }
 }
@@ -310,9 +320,19 @@ function rowLine(row: ChartRow, label = row.name) {
   if (row.agentHouse != null) parts.push(`Agent House ${row.agentHouse}`);
   if (row.retrograde && !NODE_NAME.test(row.name)) parts.push("retrograde");
   if (row.uncertainty) parts.push(`Moon uncertainty: ${row.uncertainty.label}`);
-  const stars = row.royalStarContacts as unknown;
-  if (Array.isArray(stars) && stars.length)
-    parts.push(`Royal Star contacts: ${JSON.stringify(stars)}`);
+  const activeRoyalStars = Array.isArray(row.royalStarContacts)
+    ? row.royalStarContacts.filter(
+        (c): c is { name: string; longitude: number; distance: number; contact: boolean; weight: number } =>
+          Boolean(c) && typeof c === "object" && c.contact === true && typeof c.name === "string"
+      )
+    : [];
+  if (activeRoyalStars.length) {
+    parts.push(
+      `Royal Star contacts: ${activeRoyalStars
+        .map(c => `${c.name} (${formatLongitude(c.longitude)}, conjunction orb ${c.distance.toFixed(2)}°)`)
+        .join(", ")}`
+    );
+  }
   return `- ${parts.join("; ")}`;
 }
 
@@ -339,7 +359,7 @@ function buildEvidenceSheet(chart: ChartResult, mode: ReadingMode) {
     "",
     `Fixed stars (backdrop positions): ${chart.frozenStars.map(star => `${star.name} ${star.display}`).join("; ")}`,
     "",
-    "Natal aspects: cite only exact natal aspect findings supplied in the Astrology Evidence Packet; do not infer unlisted aspects.",
+    "Natal-to-natal aspects, dignities, rulerships, mansions, Lots, and Genesis patterns are supplied in the attached Evidence Packet and Complete Calculated Dossier below. Use ONLY those calculated natal aspects and witnesses; never invent an aspect not explicitly present in the packet or dossier.",
   ];
   if (mode !== "natal") {
     const zone = input.transitTimezone || input.timezone || "UTC";
@@ -397,7 +417,10 @@ function resolvePoint(entry: unknown, known: Map<string, string>) {
   return Array.from(known.values()).find(value => value.trim().toLowerCase() === text) ?? null;
 }
 
-export function evidenceAnchors(packet: AstrologyEvidencePacket, synthesis?: SynthesisResult) {
+export function evidenceAnchors(
+  packet: AstrologyEvidencePacket,
+  synthesis?: SynthesisResult
+) {
   const anchors = new Map<string, string>();
   const items = [
     ...packet.genesisAstroEvidence,
@@ -438,9 +461,13 @@ export function evidenceAnchors(packet: AstrologyEvidencePacket, synthesis?: Syn
         add(id, calculated ? `${calculated.label}: ${calculated.calculatedValue}` : finding.judgment);
       }
     }
-    for (const finding of method.calculatedFindings) add(finding.evidenceId, `${finding.label}: ${finding.calculatedValue}`);
+    for (const finding of method.calculatedFindings) {
+      add(finding.evidenceId, `${finding.label}: ${finding.calculatedValue}`);
+    }
   }
-  for (const rule of synthesis?.canonApplications ?? []) add(rule.canonEvidenceId, rule.statement);
+  for (const rule of synthesis?.canonApplications ?? []) {
+    add(rule.canonEvidenceId, rule.statement);
+  }
   return anchors;
 }
 
@@ -483,12 +510,9 @@ export function validatePlan(
   known: Map<string, string>,
   semantic: Map<string, string>
 ): ReadingPlan | null {
-  const start = raw.indexOf("{");
-  const end = raw.lastIndexOf("}");
-  if (start < 0 || end <= start) return null;
   let data: any;
   try {
-    data = JSON.parse(raw.slice(start, end + 1));
+    data = parseLlmJsonObject(raw, "READING_PLAN_INVALID");
   } catch {
     return null;
   }
@@ -499,7 +523,8 @@ export function validatePlan(
   const clean = (list: unknown) => {
     const out = new Set<string>();
     for (const entry of Array.isArray(list) ? list : []) {
-      const semanticHit = typeof entry === "string" ? resolveSemanticEvidence(entry, semantic) : null;
+      const semanticHit =
+        typeof entry === "string" ? resolveSemanticEvidence(entry, semantic) : null;
       const hit = semanticHit ?? resolvePoint(entry, known);
       if (hit) out.add(hit);
       // Unknown evidence is not a chart fact: never carry it into the validated plan.
@@ -556,6 +581,70 @@ export function validatePlan(
   return { threads, tensions, chapters };
 }
 
+function diagnosePlanFailure(
+  raw: string,
+  known: Map<string, string>,
+  semantic: Map<string, string>
+): string {
+  let data: any;
+  try {
+    data = parseLlmJsonObject(raw, "READING_PLAN_INVALID");
+  } catch (err) {
+    return `READING_PLAN_INVALID: Output was not valid JSON (${err instanceof Error ? err.message.slice(0, 120) : "parse error"}).`;
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    return "READING_PLAN_INVALID: JSON root must be an object with threads, tensions, and chapters.";
+  }
+  const chapterIds = new Set<string>(READING_CHAPTERS.map(c => c.id));
+  const chapterAliases: Record<string, string> = { "mind-heart": "family-roots", destiny: "turning-points", mirror: "blessings-lessons" };
+  const resolveChapterIdLocal = (rawId: unknown): string | null => {
+    if (typeof rawId !== "string") return null;
+    if (chapterIds.has(rawId)) return rawId;
+    const mapped = chapterAliases[rawId];
+    return mapped && chapterIds.has(mapped) ? mapped : null;
+  };
+  const hasEvidence = (entry: unknown) =>
+    (typeof entry === "string" && Boolean(resolveSemanticEvidence(entry, semantic))) ||
+    Boolean(resolvePoint(entry, known));
+  const rawThreads = Array.isArray(data.threads) ? data.threads : [];
+  const rejected = new Set<string>();
+  const collectRejected = (list: unknown) => {
+    for (const item of Array.isArray(list) ? list : []) {
+      if (typeof item === "string" && !hasEvidence(item) && rejected.size < 12) {
+        rejected.add(item);
+      }
+    }
+  };
+  const threadDetails: string[] = [];
+  let validThreads = 0;
+  rawThreads.forEach((t: any, idx: number) => {
+    collectRejected(t?.evidence);
+    const ev = (Array.isArray(t?.evidence) ? t.evidence : []).filter(hasEvidence);
+    const rawCh = Array.isArray(t?.chapters) ? t.chapters : [];
+    const ch = rawCh.map(resolveChapterIdLocal).filter(Boolean);
+    const titleOk = typeof t?.title === "string" && Boolean(t.title.trim());
+    const insightOk = typeof t?.insight === "string" && Boolean(t.insight.trim());
+    if (titleOk && insightOk && ev.length && ch.length) {
+      validThreads++;
+    } else {
+      threadDetails.push(`t${idx}(keys=${Object.keys(t ?? {}).join(",")},ev=${ev.length}/${Array.isArray(t?.evidence) ? t.evidence.length : 0},ch=${ch.length}/${rawCh.length},rawCh=${JSON.stringify(rawCh.slice(0, 3))})`);
+    }
+  });
+  let validChapters = 0;
+  for (const [rawId, item] of Object.entries(data.chapters ?? {})) {
+    const id = resolveChapterIdLocal(rawId);
+    collectRejected((item as any)?.evidence);
+    const ev = (Array.isArray((item as any)?.evidence) ? (item as any).evidence : []).filter(hasEvidence);
+    if (id && typeof (item as any)?.angle === "string" && (item as any).angle.trim() && ev.length) {
+      validChapters++;
+    }
+  }
+  const parts = [`validThreads=${validThreads}/${rawThreads.length} (need >=2)`, `validChapters=${validChapters} (need >=4)`];
+  if (threadDetails.length) parts.push(`badThreads=[${threadDetails.slice(0, 3).join("; ")}]`);
+  if (rejected.size) parts.push(`rejectedEvidenceLabels=${JSON.stringify(Array.from(rejected))}`);
+  return `READING_PLAN_INVALID: ${parts.join("; ")}`;
+}
+
 function chapterPlan(analysis: string, chapterId: string) {
   if (!analysis) return "";
   let plan: ReadingPlan;
@@ -603,14 +692,24 @@ function chapterPlan(analysis: string, chapterId: string) {
   return out.join("\n");
 }
 
-const ANALYSIS_SYSTEM = `You are the silent first reader of a calculated astrology chart. No one will see your output. It is a reading plan that chapter writers will follow, so make it exact and useful.
+export const ANALYSIS_SYSTEM = `You are the silent first reader of a calculated astrology chart. No one will see your output. It is a reading plan that chapter writers will follow, so make it exact and useful.
 
-Read the whole evidence sheet before deciding anything. Genesis is a mandatory core evidence layer, not an optional tradition: the Genesis Astro Engine, Genesis Pattern Engine, and Genesis Yoga Detector must be evaluated on every applicable astrology reading before you prioritize the narrative. Never omit, bypass, or downgrade Genesis because the question appears focused on another tradition. The Question Planner controls emphasis only after Genesis has been evaluated; it may classify a Genesis finding as primary, supporting, contextual, or non-decisive, but it may not declare the Genesis layer irrelevant. Find the 4 to 6 main threads of this chart: evidence that repeats, angular emphasis, the nodal axis, close star contacts, Genesis patterns and activations, yogas, and in transit modes the strongest contacts. Find 2 to 4 real tensions: places where two parts of the chart pull against each other. Then assign evidence to the 12 reading chapters so the chapters do not overlap: each placement is the main subject of at most one chapter. The blessings-lessons synthesis chapter owns no isolated evidence of its own.
+Read the whole evidence sheet, Evidence Packet, and Complete Calculated Dossier before deciding anything. Genesis is a mandatory core evidence layer, not an optional tradition: the Genesis Astro Engine, Genesis Pattern Engine, and Genesis Yoga Detector must be evaluated on every applicable astrology reading before you prioritize the narrative. Never omit, bypass, or downgrade Genesis because the question appears focused on another tradition. The Question Planner controls emphasis only after Genesis has been evaluated; it may classify a Genesis finding as primary, supporting, contextual, or non-decisive, but it may not declare the Genesis layer irrelevant. Find the 4 to 6 main threads of this chart where MATERIALLY DISTINCT witnesses converge or collide: exact calculated natal-to-natal aspects, house/rulership entwinement, essential dignities, angular emphasis, the nodal axis, close star contacts, Nakshatra/Manzil layers, Genesis patterns and activations, yogas, and in transit modes the strongest contacts. Find 2 to 4 real tensions: places where two calculated parts of the chart pull against each other in lived behavior. Then assign evidence to the 12 reading chapters so the chapters do not overlap: each placement is the main subject of at most one chapter. The blessings-lessons synthesis chapter owns no isolated evidence of its own.
 
-Rules: use only what the sheet states. Never invent an aspect, house, sign, star contact, or medical diagnosis; natal-to-natal aspects are permitted only when explicitly calculated in the Astrology Evidence Packet. Evidence entries may reference exact chart points from the sheet, such as "Sun", "Moon", "Ascendant", "North Node", "Regulus", or "Transit Saturn", or any calculated evidence label explicitly stated in the Astrology Evidence Packet, such as a Genesis pattern, activation, archetype, yoga, or cross-system convergence. Preserve the selected evidence label; do not discard it merely because it is not a single point name. Write insights as plain, direct hypotheses about ordinary human life—never psychiatric jargon.
+Rules: use ONLY what the calculated Evidence Sheet, Evidence Packet, and Complete Calculated Dossier explicitly state. Never invent an aspect, house, sign, star contact, or medical diagnosis. Every chapter "angle" must articulate a sharp, chart-specific human tension born from colliding witnesses—never a generic single-sign trait summary. Evidence entries may reference exact chart points from the sheet, such as "Sun", "Moon", "Ascendant", "North Node", "Regulus", or "Transit Saturn", or any calculated evidence label explicitly stated in the Astrology Evidence Packet or VALID EVIDENCE LABELS, such as a natal aspect, dignity, Genesis pattern, activation, archetype, yoga, or cross-system convergence. Preserve the selected evidence label; do not discard it merely because it is not a single point name. Write insights as plain, direct hypotheses about ordinary human life—never psychiatric jargon.
 
 Return ONLY valid JSON, no markdown fence, in this shape:
 {"threads":[{"title":"","insight":"","evidence":["Sun"],"chapters":["identity"]}],"tensions":[{"between":"","insight":"","evidence":["Moon"]}],"chapters":{"identity":{"angle":"what this chapter should uniquely say","evidence":["Sun"]},"money-wealth":{"angle":"","evidence":[]},"relationships":{"angle":"","evidence":[]},"family-roots":{"angle":"","evidence":[]},"work-purpose":{"angle":"","evidence":[]}}}`;
+
+export function getInterpretationPromptAuditSpecs() {
+  return {
+    analysisSystem: ANALYSIS_SYSTEM,
+    cosmology: COSMOLOGY,
+    clarityFramework: CLARITY_FRAMEWORK,
+    worldviewGuidance: WORLDVIEW_GUIDANCE,
+    modeGuidance: MODE_GUIDANCE,
+  };
+}
 
 async function analyzeChart(
   chart: ChartResult,
@@ -621,6 +720,28 @@ async function analyzeChart(
 ) {
   const known = knownPoints(chart);
   const semantic = evidenceAnchors(evidencePacket, synthesis);
+  const conciseAnchors = [
+    ...Array.from(known.keys()),
+    ...evidencePacket.genesisAstroEvidence.map(i => i.id),
+    ...evidencePacket.patternEvidence.map(i => i.id),
+    ...evidencePacket.behavioralEvidence.map(i => i.id),
+    ...evidencePacket.lifeEventEvidence.map(i => i.id),
+    ...evidencePacket.westernEvidence.map(i => i.id),
+    ...evidencePacket.vedicEvidence.map(i => i.id),
+    ...evidencePacket.arabicEvidence.map(i => i.id),
+    ...evidencePacket.timingEvidence.map(i => i.id),
+    ...evidencePacket.fixedStarEvidence.map(i => i.id),
+    ...evidencePacket.lunarEvidence.map(i => i.id),
+    ...evidencePacket.canonEvidence.map(i => i.id),
+    ...(synthesis?.methodOutcomes.flatMap(m => [
+      ...m.findingJudgments.flatMap(f => [f.id, ...f.evidenceIds]),
+      ...m.calculatedFindings.map(c => c.evidenceId),
+    ]) ?? []),
+    ...(synthesis?.canonApplications.map(r => r.canonEvidenceId) ?? []),
+  ];
+  const validLabels = Array.from(
+    new Set(conciseAnchors.map(label => label.trim()).filter(label => label && label.length <= 120))
+  );
   const messages: Message[] = [
     {
       role: "system",
@@ -628,37 +749,49 @@ async function analyzeChart(
     },
     {
       role: "user",
-      content: `${MODE_GUIDANCE[mode]}\n\nChapters:\n${READING_CHAPTERS.map(chapter => `${chapter.id}: ${chapter.title}. ${chapter.focus}`).join("\n")}\n\n${buildEvidenceSheet(chart, mode)}\n\n${stringifyEvidence(evidencePacket)}\n\n${synthesisContext}\n\nVALID EVIDENCE LABELS (copy exact IDs; do not invent or shorten them):\n${JSON.stringify([...Array.from(known.keys()), ...Array.from(semantic.keys())].filter(label => label.length <= 180))}\n\nWrite the reading plan JSON now.`,
+      content: `${MODE_GUIDANCE[mode]}\n\nChapters:\n${READING_CHAPTERS.map(chapter => `${chapter.id}: ${chapter.title}. ${chapter.focus}`).join("\n")}\n\n${buildEvidenceSheet(chart, mode)}\n\n${formatCompactEvidencePacket(evidencePacket)}\n\n${synthesisContext}\n\nVALID EVIDENCE LABELS (copy exact IDs; do not invent or shorten them):\n${JSON.stringify(validLabels)}\n\nWrite the reading plan JSON now.`,
     },
   ];
   let firstError = "";
   let firstResponse = "";
   try {
-    firstResponse = await ask(synthesis, "READING_PLAN", messages, 6500);
+    firstResponse = await ask(synthesis, "READING_PLAN", messages, 6500, 0, 60_000, { type: "json_object" });
     const plan = validatePlan(firstResponse, known, semantic);
     if (plan) return JSON.stringify(plan);
-    firstError = "READING_PLAN_INVALID: Fewer than two evidence-backed threads or four supported chapters.";
+    firstError = diagnosePlanFailure(firstResponse, known, semantic);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     // Provider routing already exhausted configured fallbacks. A second identical
     // request cannot repair a network/auth/capacity failure or missing output.
-    throw new Error(`READING_PLAN_FAILED: ${reason}`, { cause: error });
+    throw new Error(
+      reason.startsWith("READING_PLAN") ? reason : `READING_PLAN_FAILED: ${reason}`,
+      { cause: error }
+    );
   }
   console.warn("[READING_PLAN] First attempt failed; requesting a single evidence-grounded repair:", firstError);
   try {
     const repairMessages: Message[] = [
       ...messages,
       { role: "assistant", content: firstResponse || "(no valid plan returned)" },
-      { role: "user", content: `Repair the reading plan using only evidence labels from the supplied chart. Return valid JSON only, with at least two evidence-backed threads and four chapters with verified evidence. Remove unsupported evidence rather than inventing it. Preserve all relevant traditions. Previous validation failure: ${firstError.slice(0, 350)}` },
+      {
+        role: "user",
+        content: `Repair the reading plan using ONLY evidence labels copied verbatim from VALID EVIDENCE LABELS above (or exact point names like "Sun", "Moon", "Ascendant"). Return valid JSON only with at least 2 evidence-backed threads and at least 4 chapters using these IDs: ${READING_CHAPTERS.map(c => c.id).join(", ")}. Each chapter needs non-empty "angle" and non-empty "evidence". Validation failure: ${firstError.slice(0, 450)}`,
+      },
     ];
-    const repaired = await ask(synthesis, "READING_PLAN_REPAIR", repairMessages, 6500);
+    const repaired = await ask(synthesis, "READING_PLAN_REPAIR", repairMessages, 6500, 0, 60_000, { type: "json_object" });
     const plan = validatePlan(repaired, known, semantic);
     if (plan) return JSON.stringify(plan);
-    throw new Error("READING_PLAN_INVALID: Repaired plan still lacks sufficient verified evidence.");
+    throw new Error(diagnosePlanFailure(repaired, known, semantic));
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    console.error("[READING_PLAN_FAILED]", { firstError, repairError: reason, mode, knownEvidence: known.size, semanticEvidence: semantic.size });
-    throw new Error(`READING_PLAN_FAILED: ${reason.slice(0, 280)}`);
+    console.error("[READING_PLAN_FAILED]", {
+      firstError,
+      repairError: reason,
+      mode,
+      knownEvidence: known.size,
+      semanticEvidence: semantic.size,
+    });
+    throw new Error(`READING_PLAN_FAILED: ${reason.slice(0, 320)}`, { cause: error });
   }
 }
 
@@ -731,13 +864,12 @@ export async function generateChapter(
   const chapter = READING_CHAPTERS.find(item => item.id === resolvedId);
   if (!chapter) throw new Error("That reading chapter is not available.");
   const master = await buildMasterPipeline(chart, mode, question || chapter.title);
-  const masterContext = formatCompactMasterGateContext(master);
   const evidencePacket = buildAstrologyEvidencePacket(
     chart,
     `${question ? `User question: ${question}\n\n` : ""}Chapter focus: ${chapter.title}. ${chapter.focus}`,
     mode
   );
-  const facts = `${masterContext}\n\n${buildEvidenceSheet(chart, mode)}\n\n${formatCompactEvidencePacket(evidencePacket)}\n\n${synthesisContext}`;
+  const facts = `${buildEvidenceSheet(chart, mode)}\n\n${formatCompactEvidencePacket(evidencePacket)}${synthesisContext ? `\n\n${synthesisContext}` : ""}`;
   const condensedChapters = completedChapters.map((c, idx) =>
     idx < completedChapters.length - 2 && c.length > 1600
       ? c.slice(0, 1500) + "…"
@@ -760,10 +892,12 @@ export async function generateChapter(
         },
       ],
       3800,
-      1500
+      1500,
+      75_000
     );
-    if (text && text.trim().length > 200) {
-      return text;
+    const cleaned = scrubNonHoraryAstrologyJargon(text);
+    if (cleaned && cleaned.trim().length > 200) {
+      return cleaned;
     }
   } catch (err) {
     console.error(`[generateChapter] Synthesized chapter unavailable for ${resolvedId}:`, err);
@@ -780,15 +914,14 @@ export async function followUp(
   mode: ReadingMode = "combined"
 ) {
   const master = await buildMasterPipeline(chart, mode, question);
-  const masterContext = formatCompactMasterGateContext(master);
   const evidencePacket = buildAstrologyEvidencePacket(chart, question, mode);
   const trimmedIntelligence =
-    interpretation.intelligence.length > 16000
-      ? interpretation.intelligence.slice(0, 16000) + "…"
+    interpretation.intelligence.length > 4000
+      ? interpretation.intelligence.slice(0, 4000) + "…"
       : interpretation.intelligence;
   const trimmedReading =
-    interpretation.reading.length > 12000
-      ? interpretation.reading.slice(0, 12000) + "…"
+    interpretation.reading.length > 6000
+      ? interpretation.reading.slice(0, 6000) + "…"
       : interpretation.reading;
   const messages: Message[] = [
     {
@@ -799,9 +932,14 @@ export async function followUp(
     },
     {
       role: "user",
-      content: `${masterContext}\n\nChart facts:\n${JSON.stringify(chartFacts(chart, mode))}\n\n${formatCompactEvidencePacket(evidencePacket)}\n\nChart Intelligence:\n${trimmedIntelligence}\n\nGenerated reading:\n${trimmedReading}`,
+      content: `Snapshot: ${master.synthesis.snapshotId}\n\nChart facts:\n${JSON.stringify(chartFacts(chart, mode))}\n\n${formatCompactEvidencePacket(evidencePacket)}\n\nChart Intelligence:\n${trimmedIntelligence}\n\nGenerated reading:\n${trimmedReading}`,
     },
     ...withCurrentQuestion(history, question, 12),
   ];
-  return ask(master.synthesis, "READING_FOLLOW_UP", messages, 5000, 1800);
+  const raw = await ask(master.synthesis, "READING_FOLLOW_UP", messages, 5000, 1800, 60_000);
+  const cleaned = scrubNonHoraryAstrologyJargon(raw);
+  if (!cleaned) {
+    throw new Error("The interpretation service returned no readable answer. Please retry.");
+  }
+  return cleaned;
 }

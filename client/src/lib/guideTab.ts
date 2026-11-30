@@ -2,20 +2,35 @@ import { useEffect, useState } from "react";
 
 export type GuideTab = "blueprint" | "synastry" | "weather" | "podcast" | "social";
 
-function readGuideTab(): GuideTab {
-  const tab = typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("tab");
-  return tab === "synastry" || tab === "weather" || tab === "podcast" || tab === "social" ? tab : "blueprint";
+const VALID_GUIDE_TABS = new Set<GuideTab>([
+  "blueprint",
+  "synastry",
+  "weather",
+  "podcast",
+  "social",
+]);
+
+function readGuideTabFromUrl(): GuideTab {
+  if (typeof window === "undefined") return "blueprint";
+  const tab = new URLSearchParams(window.location.search).get("tab");
+  return tab && VALID_GUIDE_TABS.has(tab as GuideTab)
+    ? (tab as GuideTab)
+    : "blueprint";
 }
 
-export function useGuideTab() {
-  const [mainTab, setMainTab] = useState<GuideTab>(readGuideTab);
+export function useGuideTab(
+  initial?: GuideTab
+): [GuideTab, (tab: GuideTab) => void] {
+  const [mainTab, setMainTab] = useState<GuideTab>(
+    () => initial ?? readGuideTabFromUrl()
+  );
+
   useEffect(() => {
-    const onSelect = (event: Event) => {
-      const tab = (event as CustomEvent<{ tab: GuideTab }>).detail?.tab;
-      if (["blueprint","synastry","weather","podcast","social"].includes(tab)) setMainTab(tab);
-    };
-    window.addEventListener("fg:select-tab", onSelect);
-    return () => window.removeEventListener("fg:select-tab", onSelect);
+    if (typeof window === "undefined") return;
+    const onPopState = () => setMainTab(readGuideTabFromUrl());
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
   }, []);
-  return [mainTab, setMainTab] as const;
+
+  return [mainTab, setMainTab];
 }

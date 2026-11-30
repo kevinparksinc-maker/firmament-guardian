@@ -41,13 +41,24 @@ function FixedStarRow({
             <span className="font-mono text-xs tabular-nums text-cyan-200">
               {star.starDisplay}
             </span>
+            <span
+              className={`rounded px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider ${
+                star.activationStatus === "active"
+                  ? "bg-emerald-500/20 text-emerald-200 border border-emerald-400/35"
+                  : "bg-slate-800 text-slate-400 border border-slate-700"
+              }`}
+            >
+              {star.activationStatus === "active"
+                ? "Active · In Synthesis"
+                : "Passive · Detail Only"}
+            </span>
           </div>
           <p className="mt-0.5 text-xs text-slate-400">
             House {star.house} ({star.houseArena}) · {star.nature}
             {star.isRoyal ? " · Royal Star" : ""}
-            {star.natalConjunctions.length > 0
-              ? ` · Conjunct ${star.natalConjunctions.map((c) => `${c.bodyName} (${c.orbDeg.toFixed(1)}°)`).join(", ")}`
-              : " · Pure House & Sign placement"}
+            {star.activeMajorAspects.length > 0
+              ? ` · ${star.activeMajorAspects.map((c) => `${c.bodyName} ${c.aspect} (${c.orbDeg.toFixed(2)}°)`).join(", ")}`
+              : " · Passive house placement (not automatically included in synthesized readings)"}
           </p>
         </div>
 
@@ -176,11 +187,15 @@ export function NatalStarsAndLotsLayer({
   defaultTab = "stars",
 }: NatalStarsAndLotsLayerProps) {
   const [activeLayer, setActiveLayer] = useState<"stars" | "lots">(defaultTab);
-  const [starScope, setStarScope] = useState<"key" | "all">("key");
+  const [starScope, setStarScope] = useState<"active" | "key" | "all">("key");
   const [houseFilter, setHouseFilter] = useState<number | "all">("all");
   const [query, setQuery] = useState("");
 
   const data = useMemo(() => calculateEnergyStarsAndLots(chart), [chart]);
+  const activeStarCount = useMemo(
+    () => data.natalStarPositions.filter((s) => s.activationStatus === "active").length,
+    [data.natalStarPositions]
+  );
 
   const algol = useMemo(
     () => data.natalStarPositions.find((s) => s.starName === "Algol"),
@@ -203,6 +218,8 @@ export function NatalStarsAndLotsLayer({
             s.archetype.toLowerCase().includes(q) ||
             `house ${s.house}`.includes(q);
           if (!matches) return false;
+        } else if (starScope === "active") {
+          if (s.activationStatus !== "active") return false;
         } else if (starScope === "key" && houseFilter === "all") {
           if (!s.isKeyMarker) return false;
         }
@@ -210,10 +227,11 @@ export function NatalStarsAndLotsLayer({
         return true;
       })
       .sort((a, b) => {
-        if (a.starName === "Algol") return -1;
-        if (b.starName === "Algol") return 1;
+        if (a.activationStatus !== b.activationStatus) {
+          return a.activationStatus === "active" ? -1 : 1;
+        }
         if (a.isRoyal !== b.isRoyal) return a.isRoyal ? -1 : 1;
-        return b.natalConjunctions.length - a.natalConjunctions.length || a.house - b.house;
+        return b.activeMajorAspects.length - a.activeMajorAspects.length || a.house - b.house;
       });
   }, [data.natalStarPositions, query, starScope, houseFilter]);
 
@@ -226,14 +244,13 @@ export function NatalStarsAndLotsLayer({
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-white/10 pb-5">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#E5C16C]">
-            Standalone Natal Position Layer · No Aspect Required
+            Fixed-Star Activation & Arabic Lots · {activeStarCount} Active · {data.natalStarPositions.length - activeStarCount} Passive
           </p>
           <h2 className="mt-1 font-serif text-2xl font-bold text-white sm:text-3xl">
             Where Every Fixed Star & Arabic Lot Lands in Your Chart
           </h2>
           <p className="mt-1.5 max-w-3xl text-xs leading-relaxed text-slate-300 sm:text-sm">
-            Every Fixed Star and Hermetic Arabic Lot carries direct meaning through the Sign and
-            House it occupies—even when no planet forms an aspect to it.
+            Fixed stars forming a qualifying major aspect to a natal planet are <strong className="text-emerald-200">Active Configurations</strong> included in your synthesized reading. Stars without a qualifying planetary aspect—including unactivated Royal Stars—are <strong className="text-slate-200">Passive Placements</strong> shown here for chart reference only.
           </p>
         </div>
 
@@ -314,6 +331,17 @@ export function NatalStarsAndLotsLayer({
               <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-[#0D1426] p-1">
                 <button
                   type="button"
+                  onClick={() => setStarScope("active")}
+                  className={`rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer ${
+                    starScope === "active"
+                      ? "bg-emerald-500/25 text-emerald-100"
+                      : "text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  Active Only ({activeStarCount})
+                </button>
+                <button
+                  type="button"
                   onClick={() => setStarScope("key")}
                   className={`rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer ${
                     starScope === "key"
@@ -321,7 +349,7 @@ export function NatalStarsAndLotsLayer({
                       : "text-slate-400 hover:text-slate-200"
                   }`}
                 >
-                  Key Markers & Contacts
+                  Key Markers & Active
                 </button>
                 <button
                   type="button"

@@ -1,51 +1,125 @@
 import sweph from "sweph";
 import { normalizeLongitude } from "../shared/hybrid";
 
-// Geocentric equatorial Cartesian XYZ: Moshier (4), equatorial (2048), XYZ (4096).
-// Never request a sidereal or tropical zodiac conversion for planetary positions.
-const MOSHIER_FLAGS = 4;
+const MOSHIER_FLAG = 4;
+const HELIOCENTRIC_FLAG = 8;
+const TRUEPOS_FLAG = 16;
+const SPEED_FLAG = 256;
 const EQUATORIAL_FLAG = 2048;
 const CARTESIAN_XYZ_FLAG = 4096;
-const SPEED_FLAG = 256;
-const TOPOCENTRIC_FLAG = 32768;
-const EQUATORIAL_XYZ_FLAGS = MOSHIER_FLAGS | EQUATORIAL_FLAG | CARTESIAN_XYZ_FLAG | SPEED_FLAG;
-function calculateCartesianState(jd: number, planet: number, topocentric: boolean) {
-  const flags = topocentric ? EQUATORIAL_XYZ_FLAGS | TOPOCENTRIC_FLAG : EQUATORIAL_XYZ_FLAGS;
-  const result: any = (sweph as any).calc_ut(jd, planet, flags);
-  const data = result?.data ?? result;
-  if (!data || ![data[0], data[1], data[2]].every((n: unknown) => typeof n === "number" && Number.isFinite(n)))
-    throw new Error("Ephemeris failed to return geocentric equatorial Cartesian XYZ coordinates.");
-  const xyz = { x: Number(data[0]), y: Number(data[1]), z: Number(data[2]) };
-  const longitude = longitudeFromXYZ(xyz);
-  // Cartesian velocity components are AU/day when SEFLG_SPEED is requested.
-  const velocity = [Number(data[3]), Number(data[4]), Number(data[5])];
-  const speed = velocity.every(Number.isFinite)
-    ? ((xyz.x * velocity[1] - xyz.y * velocity[0]) / (xyz.x * xyz.x + xyz.y * xyz.y)) * 180 / Math.PI
-    : 0;
-  return { xyz, longitude, speed, velocity };
-}
-export function ephemerisXYZ(jd: number, planet: number) {
-  return calculateCartesianState(jd, planet, false);
-}
-/** Geocentric and observer-specific Moon coordinates must use the same equatorial XYZ axes. */
-export function topocentricMoonLongitude(jd: number, longitude: number, latitude: number, elevation = 0) {
-  const sw = sweph as any;
-  try {
-    sw.set_topo?.(longitude, latitude, elevation);
-    return calculateCartesianState(jd, 1, true).longitude;
-  } finally {
-    sw.set_topo?.(0, 0, 0);
-  }
-}
-/** Longitude from externally supplied XYZ. The supplied frame must already be aligned to the fixed 360° zodiac. */
-export function longitudeFromXYZ(vector: { x: number; y: number; z: number }): number {
+const TOPOCTR_FLAG = 32768;
+
+const EQUATORIAL_XYZ_SPEED_FLAGS =
+  MOSHIER_FLAG | EQUATORIAL_FLAG | CARTESIAN_XYZ_FLAG | SPEED_FLAG;
+const HELIOCENTRIC_ORBITAL_XYZ_FLAGS =
+  EQUATORIAL_XYZ_SPEED_FLAGS | HELIOCENTRIC_FLAG | TRUEPOS_FLAG;
+
+export type CartesianVector = { x: number; y: number; z: number };
+
+export function longitudeFromXYZ(vector: CartesianVector): number {
   const { x, y, z } = vector;
-  if (![x, y, z].every(Number.isFinite) || Math.hypot(x, y) === 0) {
-    throw new Error("Invalid XYZ coordinates: finite values and nonzero XY radius required.");
+  if (
+    !Number.isFinite(x) ||
+    !Number.isFinite(y) ||
+    !Number.isFinite(z) ||
+    (x === 0 && y === 0)
+  ) {
+    throw new Error("Invalid XYZ coordinates");
   }
-  return normalizeLongitude(Math.atan2(y, x) * 180 / Math.PI);
+  return normalizeLongitude((Math.atan2(y, x) * 180) / Math.PI);
 }
 
-export function julianDay(date: Date) {
-  return Number((sweph as any).julday(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate(), date.getUTCHours() + date.getUTCMinutes() / 60, 1));
+export function julianDay(date: Date): number {
+  const hour =
+    date.getUTCHours() +
+    date.getUTCMinutes() / 60 +
+    date.getUTCSeconds() / 3600 +
+    date.getUTCMilliseconds() / 3_600_000;
+  return sweph.julday(
+    date.getUTCFullYear(),
+    date.getUTCMonth() + 1,
+    date.getUTCDate(),
+    hour,
+    sweph.constants.SE_GREG_CAL
+  );
+}
+
+function calculateCartesianState(
+  jd: number,
+  planet: number,
+  flags: number
+): {
+  longitude: number;
+  speed: number;
+  xyz: CartesianVector;
+  velocity: [number, number, number];
+} {
+  const result = sweph.calc_ut(jd, planet, flags);
+  const data = result?.data;
+  if (
+    !result ||
+    result.flag < 0 ||
+    !data ||
+    data.length < 3 ||
+    !Number.isFinite(data[0]) ||
+    !Number.isFinite(data[1]) ||
+    !Number.isFinite(data[2])
+  ) {
+    throw new Error(
+      `Swiss Ephemeris failed for body ${planet} at JD ${jd}: ${result?.error ?? "unknown error"}`
+    );
+  }
+  const xyz: CartesianVector = {
+    x: Number(data[0]),
+    y: Number(data[1]),
+    z: Number(data[2]),
+  };
+  const longitude = longitudeFromXYZ(xyz);
+  const dx = Number(data[3] ?? 0);
+  const dy = Number(data[4] ?? 0);
+  const dz = Number(data[5] ?? 0);
+  const velocity: [number, number, number] = [
+    Number.isFinite(dx) ? dx : 0,
+    Number.isFinite(dy) ? dy : 0,
+    Number.isFinite(dz) ? dz : 0,
+  ];
+  const r2 = xyz.x * xyz.x + xyz.y * xyz.y;
+  const speed =
+    Number.isFinite(dx) && Number.isFinite(dy) && r2 > 0
+      ? ((xyz.x * dy - xyz.y * dx) / r2) * (180 / Math.PI)
+      : 0;
+  return { longitude, speed, xyz, velocity };
+}
+
+/** Canonical geocentric equatorial Cartesian XYZ state (no alternate reference-frame flags permitted). */
+export function ephemerisXYZ(jd: number, planet: number) {
+  return calculateCartesianState(jd, planet, EQUATORIAL_XYZ_SPEED_FLAGS);
+}
+
+/**
+ * Heliocentric true-position equatorial Cartesian XYZ state reserved strictly for
+ * computing the orbital plane normal (r x v) in BPHS Cheshta Bala (Shadbala).
+ * Never used for chart longitudes and never permits alternate zodiac/epoch flags.
+ */
+export function heliocentricOrbitalStateXYZ(jd: number, planet: number) {
+  return calculateCartesianState(jd, planet, HELIOCENTRIC_ORBITAL_XYZ_FLAGS);
+}
+
+/** Geocentric and observer-specific Moon coordinates must use the same equatorial XYZ axes. */
+export function topocentricMoonLongitude(
+  jd: number,
+  geoLon: number,
+  geoLat: number,
+  elevation = 0
+): number {
+  try {
+    sweph.set_topo(geoLon, geoLat, elevation);
+    return calculateCartesianState(
+      jd,
+      1,
+      EQUATORIAL_XYZ_SPEED_FLAGS | TOPOCTR_FLAG
+    ).longitude;
+  } finally {
+    sweph.set_topo(0, 0, 0);
+  }
 }

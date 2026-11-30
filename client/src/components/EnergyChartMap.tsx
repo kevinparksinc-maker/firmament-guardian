@@ -77,7 +77,7 @@ export function EnergyChartMap({
   onSelectContact,
   onAskQuestion,
 }: EnergyChartMapProps) {
-  const [filter, setFilter] = useState<"all" | "major" | "minor" | "harmonious" | "challenging">("all");
+  const [filter, setFilter] = useState<"all" | "harmonious" | "challenging">("all");
   const [hoveredContactId, setHoveredContactId] = useState<string | null>(null);
   const [internalSelectedId, setInternalSelectedId] = useState<string | null>(null);
 
@@ -120,15 +120,11 @@ export function EnergyChartMap({
   }, [rawContacts, transitLookup, natalLookup]);
 
   // Counts
-  const majorContacts = useMemo(() => enrichedContacts.filter(c => c.isMajor), [enrichedContacts]);
-  const minorContacts = useMemo(() => enrichedContacts.filter(c => !c.isMajor), [enrichedContacts]);
   const flowContacts = useMemo(() => enrichedContacts.filter(c => c.flow === 1), [enrichedContacts]);
   const frictionContacts = useMemo(() => enrichedContacts.filter(c => c.flow === -1), [enrichedContacts]);
 
   // Filtered list for display
   const displayedContacts = useMemo(() => {
-    if (filter === "major") return enrichedContacts.filter(c => c.isMajor);
-    if (filter === "minor") return enrichedContacts.filter(c => !c.isMajor);
     if (filter === "harmonious") return enrichedContacts.filter(c => c.flow === 1);
     if (filter === "challenging") return enrichedContacts.filter(c => c.flow === -1);
     return enrichedContacts;
@@ -156,56 +152,33 @@ export function EnergyChartMap({
       {/* Header with Title and Filter Controls */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-5">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-amber-400 shadow-[0_0_8px_#FBBF24]" />
-            <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-amber-300">
-              Interactive Cosmic Energy Map
-            </span>
-          </div>
-          <h2 className="mt-1 font-serif text-2xl font-bold tracking-tight text-white sm:text-3xl">
-            Live Sky vs. Personal Natal Connection
+          <span className="text-xs font-medium text-amber-200/90">
+            Interactive Sky Map
+          </span>
+          <h2 className="mt-0.5 font-serif text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            Current Sky vs. Birth Chart
           </h2>
-          <p className="mt-1 text-xs text-slate-300">
-            Outer ring shows live environmental sky · Inner ring shows your birth chart · Center beams show connecting aspects.
+          <p className="mt-1 text-xs text-slate-400">
+            Outer ring shows current sky · Inner ring shows your natal chart · Center lines show active contacts.
           </p>
         </div>
 
         {/* Filter Tabs */}
-        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 p-1 text-xs">
+        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-white/5 p-1 text-xs">
           <button
             type="button"
             onClick={() => setFilter("all")}
-            className={`rounded-lg px-2.5 py-1.5 font-medium transition-all ${
-              filter === "all" ? "bg-amber-400 text-slate-950 font-bold shadow-sm" : "text-slate-400 hover:text-white"
+            className={`whitespace-nowrap shrink-0 rounded-lg px-2.5 py-1.5 font-medium transition-colors ${
+              filter === "all" ? "bg-amber-400 text-slate-950 font-bold" : "text-slate-300 hover:text-white"
             }`}
           >
             All ({enrichedContacts.length})
           </button>
           <button
             type="button"
-            onClick={() => setFilter("major")}
-            className={`rounded-lg px-2.5 py-1.5 font-medium transition-all ${
-              filter === "major" ? "bg-[#2DD4BF] text-slate-950 font-bold shadow-sm" : "text-teal-300/80 hover:text-white"
-            }`}
-            title="Major aspects exert 100% gravitational weight"
-          >
-            ★ Major 100% ({majorContacts.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilter("minor")}
-            className={`rounded-lg px-2.5 py-1.5 font-medium transition-all ${
-              filter === "minor" ? "bg-amber-300 text-slate-950 font-bold shadow-sm" : "text-amber-300/80 hover:text-white"
-            }`}
-            title="Minor aspects exert 50% calibrated weight"
-          >
-            ✧ Minor 50% ({minorContacts.length})
-          </button>
-          <button
-            type="button"
             onClick={() => setFilter("harmonious")}
-            className={`rounded-lg px-2.5 py-1.5 font-medium transition-all ${
-              filter === "harmonious" ? "bg-emerald-500 text-white font-bold shadow-sm" : "text-emerald-400 hover:text-white"
+            className={`whitespace-nowrap shrink-0 rounded-lg px-2.5 py-1.5 font-medium transition-colors ${
+              filter === "harmonious" ? "bg-emerald-500 text-white font-bold" : "text-emerald-300 hover:text-white"
             }`}
           >
             Flow ({flowContacts.length})
@@ -213,8 +186,8 @@ export function EnergyChartMap({
           <button
             type="button"
             onClick={() => setFilter("challenging")}
-            className={`rounded-lg px-2.5 py-1.5 font-medium transition-all ${
-              filter === "challenging" ? "bg-rose-500 text-white font-bold shadow-sm" : "text-rose-400 hover:text-white"
+            className={`whitespace-nowrap shrink-0 rounded-lg px-2.5 py-1.5 font-medium transition-colors ${
+              filter === "challenging" ? "bg-rose-500 text-white font-bold" : "text-rose-300 hover:text-white"
             }`}
           >
             Friction ({frictionContacts.length})
@@ -222,28 +195,10 @@ export function EnergyChartMap({
         </div>
       </div>
 
-      {/* Map Legend Banner */}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/5 bg-black/40 px-4 py-2.5 text-[11px] text-slate-400">
-        <div className="flex items-center gap-4">
-          <span className="flex items-center gap-1.5">
-            <span className="inline-block h-2 w-2 rounded-full bg-cyan-400" />
-            <strong className="text-cyan-200">Outer Ring:</strong> Live Environmental Sky
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="inline-block h-2 w-2 rounded-full bg-amber-400" />
-            <strong className="text-amber-200">Inner Ring:</strong> Your Personal Chart
-          </span>
-        </div>
-        <div className="flex items-center gap-4">
-          <span className="flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-4 bg-[#2DD4BF]" />
-            <span className="text-slate-300">Solid: Major (100% Impact)</span>
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-4 border-b border-dashed border-amber-300" />
-            <span className="text-slate-300">Dashed: Minor (50% Impact)</span>
-          </span>
-        </div>
+      {/* Map Legend */}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3 text-xs text-slate-400">
+        <span>Outer ring: current sky · Inner ring: birth chart</span>
+        <span>Major aspects within 5° orb</span>
       </div>
 
       {/* Main Interactive Stage: SVG Map + Real-time Inspector */}
@@ -317,9 +272,9 @@ export function EnergyChartMap({
 
               // Color determination
               const strokeColor = isFlow ? "#2DD4BF" : isFriction ? "#FB7185" : "#FBBF24";
-              const strokeWidth = isSelected ? 3.5 : c.isMajor ? 2.2 : 1.2;
-              const strokeDasharray = c.isMajor ? "none" : "5 4";
-              const opacity = isSelected ? 1 : activeContact ? 0.25 : c.isMajor ? 0.75 : 0.45;
+              const strokeWidth = isSelected ? 3.5 : 2.2;
+              const strokeDasharray = "none";
+              const opacity = isSelected ? 1 : activeContact ? 0.25 : 0.75;
 
               return (
                 <g
@@ -435,7 +390,7 @@ export function EnergyChartMap({
               {activeContact ? (ASPECT_SYMBOLS[activeContact.aspect] || "ALIGN") : "LIVE"}
             </text>
             <text x={center} y={center + 10} textAnchor="middle" className="fill-slate-400 font-mono text-[8px] uppercase tracking-wider">
-              {activeContact ? (activeContact.isMajor ? "100% Impact" : "50% Impact") : "CHART MAP"}
+              {activeContact ? "Major Aspect" : "CHART MAP"}
             </text>
           </svg>
         </div>
@@ -444,25 +399,18 @@ export function EnergyChartMap({
         <div className="space-y-4">
           {activeContact ? (
             <div className="rounded-2xl border border-white/10 bg-[#0B0F1C]/90 p-5 shadow-lg">
-              {/* Header with Classification Badge */}
               <div className="flex items-start justify-between gap-2 border-b border-white/10 pb-3">
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#D9B66F]">
+                  <span className="text-xs font-medium text-[#D9B66F]">
                     {activeContact.transit} · Natal {activeContact.natal}
                   </span>
-                  <h4 className="font-serif text-lg font-bold text-white mt-0.5">
+                  <h4 className="font-serif text-lg font-bold text-white mt-0.5 capitalize">
                     {activeContact.aspect}
                   </h4>
                 </div>
 
-                <span
-                  className={`rounded-md px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase ${
-                    activeContact.isMajor
-                      ? "border border-teal-400/50 bg-teal-950/80 text-[#2DD4BF]"
-                      : "border border-amber-400/50 bg-amber-950/80 text-amber-300"
-                  }`}
-                >
-                  {activeContact.isMajor ? "MAJOR · 100%" : "MINOR · 50%"}
+                <span className="font-mono text-xs font-semibold tabular-nums text-[#2DD4BF]">
+                  Major · {activeContact.orb.toFixed(2)}°
                 </span>
               </div>
 
@@ -471,12 +419,9 @@ export function EnergyChartMap({
                   <FocusedPlacementReading chart={chart} name={activeContact.transit}
                     otherName={activeContact.natal} kind="contact" layer="transit" />
                 )}
-                {/* Subtle calculation detail (accessible, non-intrusive) */}
-                <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono pt-1">
-                  <span>{activeContact.aspect} · {activeContact.orb.toFixed(2)}° orb</span>
-                  <span>
-                    Force: {activeContact.strength} pts ({activeContact.isMajor ? "100% weight" : "50% weight"})
-                  </span>
+                <div className="flex items-center justify-between text-xs text-slate-400 font-mono tabular-nums pt-1">
+                  <span>Force: {activeContact.strength} pts</span>
+                  <span>{activeContact.flow === 1 ? "Flow" : activeContact.flow === -1 ? "Friction" : "Dynamic"}</span>
                 </div>
               </div>
 

@@ -20,7 +20,10 @@ import {
 } from "./canon";
 import type { AstrologyEvidencePacket, EvidenceItem } from "./types";
 import { seferYetzirahEvidence } from "./canon/seferYetzirah";
+import { classifyChartFixedStars } from "./canon/fixedStarsAndLots";
 import { overlay as canonicalOverlay } from "../../shared/hybrid";
+import { buildCompensationIntelligence } from "./synthesis/compensationEngine";
+import { getHousesRuledByPlanet } from "./synthesis/deepDeterministicStory";
 
 function genesisEvidence(
   genesis: ReturnType<typeof analyzeGenesisPatterns>
@@ -272,7 +275,8 @@ function genesisOriginalPatternEvidence(
 export function buildAstrologyEvidencePacket(
   chart: ChartResult,
   question: string,
-  mode: "natal" | "transit" | "combined" = chart.readingScope
+  mode: "natal" | "transit" | "combined" = chart.readingScope,
+  options?: { birthName?: string }
 ): AstrologyEvidencePacket {
   const plan = planKnowledge(question, mode);
   const astro = runGenesisAstroPipeline(chart);
@@ -315,30 +319,59 @@ export function buildAstrologyEvidencePacket(
     }];
   });
   lunarEvidence.push(...overlayEvidence);
-  const fixedStarEvidence: EvidenceItem[] = chart.frozenStars.flatMap(star =>
-    (star.royalStarContacts ?? [])
-      .filter(contact => contact.contact)
-      .map(contact => ({
-        id: `fixed-star-${star.name}-${contact.name}`,
-        tradition: "firmament" as const,
-        category: "calculated-fact" as const,
-        technique: "fixed-stars",
-        subject: star.name,
-        statement: `${star.name} is within ${contact.distance.toFixed(2)}° of ${contact.name}.`,
-        concepts: ["fixed-star", contact.name.toLowerCase()],
-        polarity: "neutral" as const,
-        strength: Math.max(0, 1 - contact.distance / 5),
-        sourceId: "firmament-ephemeris",
-        sourceTrace: {
-          sourceId: "firmament-ephemeris",
-          tradition: "firmament" as const,
-          technique: "fixed-stars",
-          sourceTitle: "Firmament local ephemeris",
-          retrievedAt: new Date().toISOString(),
-          confidence: "high" as const,
-        },
-      }))
+  const classifiedFixedStars = classifyChartFixedStars(chart);
+  const ruledHousesByPlanet = getHousesRuledByPlanet(chart);
+  const canonPlacementByBody = new Map(
+    retrieveChartCanonDossier(chart).placements.map(pl => [pl.body, pl])
   );
+  // Active Fixed-Star Configurations ONLY (Passive house placements — even Royal Stars — are excluded from synthesis evidence).
+  const fixedStarEvidence: EvidenceItem[] = classifiedFixedStars.activeConfigurations.map(fc => {
+    const placement = canonPlacementByBody.get(fc.body);
+    const dignityLabel = placement?.dignityAndCondition?.conditionSummary ?? "chart-evaluated condition";
+    const ruledHouses = ruledHousesByPlanet.get(fc.body) ?? [];
+    const rulershipNote = ruledHouses.length ? `; rules House${ruledHouses.length > 1 ? "s" : ""} ${ruledHouses.join(", ")}` : "";
+    const strength = Math.max(
+      0.15,
+      Number(
+        (
+          (1 - fc.orbDeg / (fc.maxOrbDeg + 0.5)) *
+          (fc.aspect === "conjunction" ? 1 : fc.aspect === "opposition" || fc.aspect === "square" ? 0.92 : 0.85)
+        ).toFixed(3)
+      )
+    );
+    return {
+      id: fc.evidenceId,
+      tradition: "firmament" as const,
+      category: "calculated-fact" as const,
+      technique: "fixed-stars",
+      subject: `${fc.body} ${fc.aspect === "conjunction" ? "conjunct" : fc.aspect} ${fc.starName}`,
+      statement: `[ACTIVE FIXED-STAR CONFIGURATION] ${fc.body} ${fc.aspect === "conjunction" ? "conjunct" : fc.aspect} ${fc.isRoyalStar ? "Royal Star " : ""}${fc.starName} (${fc.orbDeg.toFixed(2)}° orb; ${fc.aspectNature}) — ${fc.body} (${fc.bodyDisplay}, ${fc.bodySign}, House ${fc.bodyHouse}${rulershipNote}; ${dignityLabel}) & ${fc.starName} (${fc.starDisplay}, House ${fc.starHouse}, ${fc.constellation}; ${fc.ptolemaicPlanetaryNature}). Doctrine: ${fc.traditionalMeaning} Gift: ${fc.giftWhenIntegrated} Test: ${fc.nemesisOrTest}`,
+      concepts: [
+        "fixed-star",
+        "active-fixed-star-configuration",
+        fc.aspect,
+        ...(fc.isRoyalStar ? ["royal-star"] : []),
+        fc.starName.toLowerCase(),
+        fc.body.toLowerCase(),
+      ],
+      polarity:
+        fc.aspect === "square" || fc.aspect === "opposition"
+          ? ("mixed" as const)
+          : fc.aspect === "trine" || fc.aspect === "sextile"
+            ? ("supportive" as const)
+            : ("neutral" as const),
+      strength,
+      sourceId: fc.isRoyalStar ? "firmament-royal-star-canon" : "firmament-fixed-stars-canon",
+      sourceTrace: {
+        sourceId: fc.isRoyalStar ? "firmament-royal-star-canon" : "firmament-fixed-stars-canon",
+        tradition: "firmament" as const,
+        technique: "fixed-stars",
+        sourceTitle: fc.provenance,
+        retrievedAt: new Date().toISOString(),
+        confidence: "high" as const,
+      },
+    };
+  });
   const timingEvidence: EvidenceItem[] =
     mode === "natal"
       ? []
@@ -389,6 +422,10 @@ export function buildAstrologyEvidencePacket(
     ...canonDossierToEvidenceItems(canonDossier),
     ...seferYetzirahEvidence(chart, "natal"),
   ];
+  const compensationReport = buildCompensationIntelligence(chart, {
+    birthName: options?.birthName,
+  });
+  const compensationEvidence = compensationReport.evidenceItems;
   const all = [
     ...westernEvidence,
     ...astroEvidence,
@@ -400,6 +437,7 @@ export function buildAstrologyEvidencePacket(
     ...arabicEvidence,
     ...timingEvidence,
     ...fixedStarEvidence,
+    ...compensationEvidence,
   ];
   const resolved = resolveRelationships(all);
   const uncertainties = all.filter(item => item.category === "uncertainty");
@@ -442,6 +480,7 @@ export function buildAstrologyEvidencePacket(
       agentViewAvailable: chart.agentViewAvailable,
       placements: [
         ...chart.movingBodies,
+        ...(chart.minorBodies ?? []),
         chart.ascendant,
         chart.descendant,
         chart.midheaven,
@@ -471,6 +510,8 @@ export function buildAstrologyEvidencePacket(
     lunarEvidence,
     fixedStarEvidence,
     timingEvidence,
+    compensationEvidence,
+    compensationReport,
     relationships: resolved.relationships,
     convergences: resolved.convergences,
     contradictions: resolved.contradictions,
@@ -548,7 +589,11 @@ export function formatEvidencePacket(packet: AstrologyEvidencePacket) {
     section("Vedic evidence", packet.vedicEvidence),
     section("Arabic evidence", packet.arabicEvidence),
     section("Lunar evidence", packet.lunarEvidence),
+    section("Verified Fixed Star & Royal Star Planetary Contacts", packet.fixedStarEvidence),
     section("Timing evidence", packet.timingEvidence),
+    packet.compensationEvidence?.length
+      ? section("Doctrine of Absence, Concentration & Compensation", packet.compensationEvidence)
+      : "",
     section(
       "Convergences",
       packet.convergences.map(item => relationEvidence(item, "convergence"))
@@ -577,12 +622,12 @@ function compactText(text: string, maxLen = 165): string {
 }
 
 export function formatCompactEvidencePacket(packet: AstrologyEvidencePacket): string {
-  const section = (title: string, items: EvidenceItem[], maxItems = 8) => {
+  const section = (title: string, items: EvidenceItem[], maxItems = 8, maxChars = 165) => {
     if (!items.length) return "";
     const sorted = [...items].sort((a, b) => (b.strength ?? 0) - (a.strength ?? 0));
     const sliced = sorted.slice(0, maxItems);
     const lines = sliced.map(
-      item => `- [${item.tradition}/${item.technique}] ${compactText(item.statement)}`
+      item => `- [${item.tradition}/${item.technique}] ${compactText(item.statement, maxChars)}`
     );
     if (items.length > maxItems) {
       lines.push(`- (+${items.length - maxItems} additional calculated items in synthesis)`);
@@ -614,7 +659,16 @@ export function formatCompactEvidencePacket(packet: AstrologyEvidencePacket): st
     section("Vedic evidence", packet.vedicEvidence, 8),
     section("Arabic evidence", packet.arabicEvidence, 6),
     section("Lunar & Fixed-Frame Overlays", packet.lunarEvidence, 8),
+    section(
+      "Active Fixed-Star Planetary Configurations (All Qualifying Major Aspects — Zero Truncation)",
+      packet.fixedStarEvidence,
+      Math.max(packet.fixedStarEvidence.length, 1),
+      460
+    ),
     section("Timing evidence (transits <= 5°)", packet.timingEvidence, 10),
+    packet.compensationEvidence?.length
+      ? section("Doctrine of Absence, Concentration & Compensation", packet.compensationEvidence, 8)
+      : "",
     relationLines("Convergences", packet.convergences, 5),
     relationLines("Contradictions and qualifications", packet.contradictions, 5),
     packet.uncertainties.length

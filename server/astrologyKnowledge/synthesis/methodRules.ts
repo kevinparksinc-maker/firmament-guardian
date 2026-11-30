@@ -488,40 +488,68 @@ export function applyMethodRules(
         );
         const canon = FIXED_STAR_CANON_RECORDS.find(s => s.name === name);
         requireValue(canon, `Unknown star ${name}`);
-        if (!contacts.length)
-          emit(
-            i,
-            name,
-            `${name} has no activated conjunction within the calculated 5° window. Its stellar meaning does not supply a personal judgment in this sky.`,
-            `No qualifying ${name} contacts`,
-            "star-not-activated",
-            canon.provenance.sourceTitle,
-            "autonomy_power",
-            "neutral",
-            "subtle"
-          );
+        // Passive Fixed-Star Placement: occupies a natal house with no qualifying major aspect
+        // to a natal planet. Displayed in chart fixed-star details only; NEVER injected into
+        // Master Synthesized Reading propositions (applies equally to Royal Stars).
+        if (!contacts.length || v.classification === "passive") {
+          return;
+        }
         for (const contact of contacts) {
           const orb = finite(contact.orb, "star orb");
-          requireValue(orb >= 0 && orb <= 5, "Invalid star activation orb");
-          const body = String(contact.body),
-            known =
-              canon.ptolemaicPlanetaryNature !== "Not yet source-verified";
+          const maxOrb = canon.isRoyalStar ? 5 : 2;
+          requireValue(orb >= 0 && orb <= maxOrb, "Invalid star activation orb");
+          const body = String(contact.body);
+          const aspect = String(contact.aspect ?? "conjunction");
+          const aspectNature =
+            typeof contact.aspectNature === "string" && contact.aspectNature
+              ? contact.aspectNature
+              : aspect === "conjunction"
+                ? "direct fusion and amplification"
+                : aspect === "square"
+                  ? "dynamic friction and testing pressure"
+                  : aspect === "opposition"
+                    ? "high-visibility polarity and relational mirror"
+                    : aspect === "trine"
+                      ? "natural fluency and harmonious channel"
+                      : "constructive opportunity when actively engaged";
+          const planetPoint = snapshot.natal?.movingBodies?.find(pl => pl.name === body);
+          const planetSign =
+            typeof contact.bodySign === "string"
+              ? contact.bodySign
+              : planetPoint
+                ? signAt(planetPoint.longitude)
+                : "";
+          const planetHouse =
+            typeof contact.bodyHouse === "number"
+              ? contact.bodyHouse
+              : planetPoint?.house;
+          const planetCond = planetSign ? condition(body, planetSign) : undefined;
+          const targetDomain =
+            planetHouse && domains[planetHouse] ? domains[planetHouse] : "autonomy_power";
+          const aspectStrength =
+            aspect === "conjunction"
+              ? orb <= 1.5
+                ? "dominant"
+                : "strong"
+              : orb <= 1.0
+                ? "strong"
+                : "moderate";
+          const valence =
+            aspect === "square" || aspect === "opposition"
+              ? "challenging"
+              : aspect === "trine" || aspect === "sextile"
+                ? "supportive"
+                : "transformative";
           emit(
             i,
-            `${body}–${name}`,
-            known
-              ? `${body}'s ${role(body)} activates ${name} at ${orb.toFixed(2)}°: ${canon.traditionalMeaning} Constructive delivery: ${canon.giftWhenIntegrated} The corresponding test is ${canon.nemesisOrTest}`
-              : `${body} is measured ${orb.toFixed(2)}° from ${name}. This catalog entry has no verified star-specific doctrine; the contact is retained as geometry and contributes no traditional stellar prediction.`,
-            `${name} conjunct ${body} (${orb.toFixed(2)}° orb)`,
-            known ? "star-contact-doctrine" : "star-contact-reference",
+            `${body} ${aspect} ${name}`,
+            `${body} (${role(body)}${planetSign ? ` in ${planetSign}` : ""}${planetHouse ? `, ${houseText(planetHouse, god)}` : ""}${planetCond ? `; dignity: ${planetCond.label}` : ""}) forms an active ${aspect} (${orb.toFixed(2)}° orb — ${aspectNature}) with ${canon.isRoyalStar ? "Royal Star " : "fixed star "}${name} (${canon.ptolemaicPlanetaryNature}): ${canon.traditionalMeaning} Constructive expression: ${canon.giftWhenIntegrated} Corresponding test: ${canon.nemesisOrTest}`,
+            `Active Fixed-Star Configuration: ${body} ${aspect} ${name} (${orb.toFixed(2)}° orb)`,
+            "star-active-configuration",
             canon.provenance.sourceTitle,
-            "autonomy_power",
-            known ? "transformative" : "neutral",
-            known ? (orb < 1 ? "dominant" : "strong") : "subtle",
-            [],
-            known
-              ? undefined
-              : `${name}: star-specific doctrine is source-unverified; geometry only.`
+            targetDomain,
+            valence,
+            aspectStrength
           );
         }
       });

@@ -11,7 +11,7 @@ type MiniBatch = Awaited<
     typeof import("../../../server/chartPageReading").buildChartPageReading
   >
 >;
-const storagePrefix = "absolute:placement-minis:";
+const storagePrefix = "absolute:placement-minis:v3:";
 
 export function usePlacementMiniReadings(
   chart: ChartResult,
@@ -108,9 +108,31 @@ export function MiniReadingContent({
       </p>
       <details className="rounded-xl border border-cyan-200/10 bg-black/15 px-3 py-2 text-xs text-slate-400">
         <summary className="cursor-pointer text-cyan-200">
-          Why this reading · calculated evidence
+          Why this reading · stacked witnesses &amp; calculated evidence
         </summary>
         <div className="mt-3 space-y-3">
+          {summary.controllingThesis && (
+            <div className="rounded-lg border border-amber-300/15 bg-amber-500/5 px-3 py-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-200/90">
+                Controlling thesis
+              </p>
+              <p className="mt-1 text-slate-200">
+                {readingProse(summary.controllingThesis)}
+              </p>
+            </div>
+          )}
+          {summary.stackedWitnesses && summary.stackedWitnesses.length > 0 && (
+            <div className="space-y-1.5 border-t border-white/5 pt-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-cyan-200/90">
+                Converging chart witnesses
+              </p>
+              <ul className="space-y-1.5 pl-4 text-slate-300 list-disc">
+                {summary.stackedWitnesses.map((witness, idx) => (
+                  <li key={idx}>{witness}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           {summary.evidence.map(fact => {
             const value = fact.value as {
               judgment?: string;

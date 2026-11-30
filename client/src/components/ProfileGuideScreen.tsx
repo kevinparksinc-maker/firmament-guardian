@@ -17,6 +17,7 @@ import { AudioPodcastBriefing } from "@/components/AudioPodcastBriefing";
 import { SovereignTeaserLock } from "@/components/SovereignTierModal";
 import { formatInZone } from "../../../shared/time";
 import { MAJOR_ASPECT_ORB_DEGREES } from "../../../shared/chartRules";
+import { calculateEnergyStarsAndLots } from "../../../shared/energyStarsAndLots";
 import type { ChartResult } from "../../../server/astronomy";
 import type { ReadingScope, Worldview } from "../../../server/astrologyCore";
 
@@ -477,41 +478,79 @@ export function ProfileGuideScreen({ result, mainTab, setMainTab, worldview, set
                         </CardTitle>
                       </CardHeader>
                       <CardContent className="overflow-x-auto p-0">
-                        <table className="w-full min-w-[700px] text-left text-sm">
-                          <thead className="bg-white/[0.035] text-[10px] uppercase tracking-[0.18em] text-slate-500">
-                            <tr>
-                              <th className="px-5 py-3">Star</th>
-                              <th className="px-5 py-3">Immutable degree</th>
-                              <th className="px-5 py-3">Local house</th>
-                              <th className="px-5 py-3">
-                                Star decan / overlays
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-white/5">
-                            {result.frozenStars.map(row => (
-                              <tr
-                                key={row.name}
-                                className="transition-colors hover:bg-white/[0.035]"
-                              >
-                                <td className="px-3 py-3 sm:px-5 sm:py-4">
-                                  <CalculationReveal row={row} kind="star" />
-                                </td>
-                                <td className="px-5 py-4 font-mono text-amber-200">
-                                  {row.display}
-                                </td>
-                                <td className="px-5 py-4">
-                                  <span className="rounded-full bg-amber-200/10 px-2.5 py-1 text-xs">
-                                    House {row.house}
-                                  </span>
-                                </td>
-                                <td className="px-5 py-4">
-                                  <OverlayCell row={row} />
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
+                        {(() => {
+                          const starStatusByName = new Map(
+                            calculateEnergyStarsAndLots(result).natalStarPositions.map(pos => [
+                              pos.starName,
+                              pos,
+                            ])
+                          );
+                          return (
+                            <table className="w-full min-w-[780px] text-left text-sm">
+                              <thead className="bg-white/[0.035] text-[10px] uppercase tracking-[0.18em] text-slate-500">
+                                <tr>
+                                  <th className="px-5 py-3">Star</th>
+                                  <th className="px-5 py-3">Immutable degree</th>
+                                  <th className="px-5 py-3">Local house</th>
+                                  <th className="px-5 py-3">Activation status</th>
+                                  <th className="px-5 py-3">
+                                    Star decan / overlays
+                                  </th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-white/5">
+                                {result.frozenStars.map(row => {
+                                  const pos = starStatusByName.get(row.name);
+                                  const isActive = pos?.activationStatus === "active";
+                                  return (
+                                    <tr
+                                      key={row.name}
+                                      className="transition-colors hover:bg-white/[0.035]"
+                                    >
+                                      <td className="px-3 py-3 sm:px-5 sm:py-4">
+                                        <CalculationReveal row={row} kind="star" />
+                                      </td>
+                                      <td className="px-5 py-4 font-mono text-amber-200">
+                                        {row.display}
+                                      </td>
+                                      <td className="px-5 py-4">
+                                        <span className="rounded-full bg-amber-200/10 px-2.5 py-1 text-xs">
+                                          House {row.house}
+                                        </span>
+                                      </td>
+                                      <td className="px-5 py-4 text-xs">
+                                        {isActive && pos ? (
+                                          <div className="space-y-1">
+                                            <span className="inline-block rounded bg-emerald-500/20 border border-emerald-400/35 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-emerald-200">
+                                              Active · In Synthesis
+                                            </span>
+                                            <div className="text-[11px] text-slate-300">
+                                              {pos.activeMajorAspects
+                                                .map(a => `${a.bodyName} ${a.aspect} (${a.orbDeg.toFixed(2)}°)`)
+                                                .join(" · ")}
+                                            </div>
+                                          </div>
+                                        ) : (
+                                          <div className="space-y-0.5">
+                                            <span className="inline-block rounded bg-slate-800 border border-slate-700 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-slate-400">
+                                              Passive · Detail Only
+                                            </span>
+                                            <div className="text-[11px] text-slate-500">
+                                              {pos?.archetype ?? "House placement only"}
+                                            </div>
+                                          </div>
+                                        )}
+                                      </td>
+                                      <td className="px-5 py-4">
+                                        <OverlayCell row={row} />
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          );
+                        })()}
                       </CardContent>
                     </Card>
                   </div>

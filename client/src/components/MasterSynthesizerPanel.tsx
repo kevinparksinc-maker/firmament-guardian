@@ -1,12 +1,15 @@
 import { readingProse } from "@shared/readingProse";
 import { useLocation } from "wouter";
 import React, { useState } from "react";
-import { Sparkles, BookOpen, ChevronDown, ChevronUp, ShieldCheck, AlertCircle, Layers, Star, RefreshCw, Search } from "lucide-react";
+import { Sparkles, BookOpen, ChevronDown, ChevronUp, ShieldCheck, AlertCircle, Layers, Star, RefreshCw, Search, Flame, Table } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { readingCacheIdentity } from "@shared/readingIdentity";
+import { formatReadingError } from "@/lib/utils";
 import type { ChartResult } from "../../../server/astronomy";
 import { PlanetPersonaMatrixSpreadsheet } from "./PlanetPersonaMatrixSpreadsheet";
 import { InteractiveNatalCompanion } from "./InteractiveNatalCompanion";
-import { Table } from "lucide-react";
+import { SoulJourneyPanel } from "./SoulJourneyPanel";
+import { CompensationTrailView } from "./CompensationTrailView";
 
 function renderInlineMarkdown(text: string): React.ReactNode[] {
   // Strip any unbalanced trailing ** so bold never bleeds
@@ -93,6 +96,8 @@ export interface MasterSynthesizerPanelProps {
   presentation?: "summary" | "full" | "evidence";
   initialQuestion?: string;
   mode?: "natal" | "transit" | "combined";
+  birthName?: string;
+  endOfLifeDate?: string;
 }
 
 export function MasterSynthesizerPanel({
@@ -100,12 +105,18 @@ export function MasterSynthesizerPanel({
   initialQuestion,
   presentation = "full",
   mode,
+  birthName,
+  endOfLifeDate,
 }: MasterSynthesizerPanelProps) {
   const [, navigate] = useLocation();
   const [question, setQuestion] = useState(
     initialQuestion || "What is my core life trajectory, purpose, and highest calling?"
   );
+  const [submittedQuestion, setSubmittedQuestion] = useState(
+    initialQuestion || "What is my core life trajectory, purpose, and highest calling?"
+  );
   const [activeTab, setActiveTab] = useState<"story" | "chat" | "matrix" | "evidence">("story");
+  const [readingLens, setReadingLens] = useState<"karmic_evolution" | "behavioral">("behavioral");
   const [expandedThemeId, setExpandedThemeId] = useState<string | null>(null);
   const [showEvidenceDrawer, setShowEvidenceDrawer] = useState(presentation === "evidence");
   const [activeEvidenceFilter, setActiveEvidenceFilter] = useState<string | null>(null);
@@ -118,6 +129,8 @@ export function MasterSynthesizerPanel({
   const evidencePercent = result ? Math.round(result.qualityAudit.groundedRatio * 100) : 0;
 
   const handleSynthesize = (qToUse?: string) => {
+    const resolvedQ = qToUse ?? question;
+    setSubmittedQuestion(resolvedQ);
     const version = ++requestVersion.current;
     setResult(null);
     synthesizeMutation.mutate(
@@ -126,7 +139,9 @@ export function MasterSynthesizerPanel({
         chart,
         worldview: chart.worldview,
         mode: selectedMode,
-        question: qToUse ?? question,
+        question: resolvedQ,
+        ...(birthName ? { birthName } : {}),
+        ...(endOfLifeDate ? { endOfLifeDate } : {}),
       },
       {
         onSuccess: data => {
@@ -136,11 +151,15 @@ export function MasterSynthesizerPanel({
     );
   };
 
+  const chartIdentityKey = `${readingCacheIdentity(chart, selectedMode, initialQuestion ?? "")}::name=${birthName ?? ""}::eol=${endOfLifeDate ?? ""}`;
+
   React.useEffect(() => {
+    const nextQ = initialQuestion || question;
     if (initialQuestion) setQuestion(initialQuestion);
-    handleSynthesize(initialQuestion || question);
+    setSubmittedQuestion(nextQ);
+    handleSynthesize(nextQ);
     return () => { requestVersion.current += 1; };
-  }, [chart, initialQuestion, selectedMode]);
+  }, [chartIdentityKey]);
 
   return (
     <div className="space-y-6">
@@ -179,9 +198,9 @@ export function MasterSynthesizerPanel({
         </form>
       </div>
 
-      {synthesizeMutation.error && <p role="alert" className="rounded-xl border border-rose-300/30 bg-rose-950/30 p-4 text-sm text-rose-200">{synthesizeMutation.error.message} Your chart is preserved; use Synthesize to try again.</p>}
+      {readingLens === "behavioral" && synthesizeMutation.error && <p role="alert" className="rounded-xl border border-rose-300/30 bg-rose-950/30 p-4 text-sm text-rose-200">{formatReadingError(synthesizeMutation.error)}</p>}
 
-      {synthesizeMutation.isPending && !result && (
+      {readingLens === "behavioral" && synthesizeMutation.isPending && !result && (
         <div className="flex flex-col items-center justify-center p-12 text-center rounded-2xl border border-cyan-500/20 bg-slate-950/80 backdrop-blur-md">
           <RefreshCw className="w-8 h-8 text-cyan-400 animate-spin mb-4" />
           <h3 className="text-lg font-semibold text-cyan-100">Generating Master Synthesis…</h3>
@@ -239,6 +258,54 @@ export function MasterSynthesizerPanel({
         </button>
       </div>
 
+      {/* Reading Lens Switcher: Karmic Evolution (Soul Journey 70/30) vs Standard Behavioral */}
+      {(activeTab === "story" || activeTab === "evidence") && (
+        <div
+          role="group"
+          aria-label="Reading interpretation lens"
+          className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-slate-950/75 p-3.5 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="space-y-0.5 px-1">
+            <div className="text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-slate-400">
+              Reading Lens
+            </div>
+            <p className="text-xs text-slate-300">
+              {readingLens === "karmic_evolution"
+                ? "Soul Journey active: 70% Vedic karmic path (Dasha cycles, Rahu/Ketu nodes, Dharma & Karma houses) + 30% Western archetypes."
+                : "Standard Behavioral synthesis active across all calculated chart methods."}
+            </p>
+          </div>
+          <div className="inline-flex rounded-xl border border-white/10 bg-slate-900/90 p-1 shrink-0">
+            <button
+              type="button"
+              aria-pressed={readingLens === "karmic_evolution"}
+              onClick={() => setReadingLens("karmic_evolution")}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all ${
+                readingLens === "karmic_evolution"
+                  ? "bg-gradient-to-r from-amber-500/25 to-orange-500/20 text-amber-200 border border-amber-400/45 shadow-sm"
+                  : "text-slate-400 hover:text-slate-100 border border-transparent"
+              }`}
+            >
+              <Flame className="h-3.5 w-3.5 text-amber-300" />
+              Karmic Evolution (70/30)
+            </button>
+            <button
+              type="button"
+              aria-pressed={readingLens === "behavioral"}
+              onClick={() => setReadingLens("behavioral")}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all ${
+                readingLens === "behavioral"
+                  ? "bg-cyan-500/20 text-cyan-200 border border-cyan-400/45 shadow-sm"
+                  : "text-slate-400 hover:text-slate-100 border border-transparent"
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5 text-cyan-300" />
+              Standard Behavioral
+            </button>
+          </div>
+        </div>
+      )}
+
       {activeTab === "chat" && (
         <InteractiveNatalCompanion chart={chart} mode={selectedMode} />
       )}
@@ -247,7 +314,24 @@ export function MasterSynthesizerPanel({
         <PlanetPersonaMatrixSpreadsheet chart={chart} />
       )}
 
-      {result && activeTab !== "matrix" && activeTab !== "chat" && (
+      {(activeTab === "story" || activeTab === "evidence") && readingLens === "karmic_evolution" && (
+        <SoulJourneyPanel
+          chart={chart}
+          mode={selectedMode}
+          birthName={birthName}
+          endOfLifeDate={endOfLifeDate}
+          question={
+            submittedQuestion &&
+            !/^\s*WHO ARE YOU\b/i.test(submittedQuestion) &&
+            submittedQuestion !== initialQuestion
+              ? submittedQuestion
+              : undefined
+          }
+          presentation={activeTab === "evidence" ? "evidence" : presentation}
+        />
+      )}
+
+      {result && readingLens === "behavioral" && activeTab !== "matrix" && activeTab !== "chat" && (
         <div className="space-y-6">
           {activeTab === "story" && (
             <>
@@ -498,6 +582,105 @@ export function MasterSynthesizerPanel({
                     <p className="text-[10px] text-slate-400 uppercase tracking-wider mt-0.5">Evidence Traced</p>
                   </div>
                 </div>
+
+                {result.configurationIntelligence?.verifiedFixedStars &&
+                  result.configurationIntelligence.verifiedFixedStars.length > 0 && (
+                    <div className="space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h4 className="text-xs font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
+                          <Star className="w-3.5 h-3.5 text-amber-300" />
+                          Active Fixed-Star Planetary Configurations ({result.configurationIntelligence.verifiedFixedStars.length}
+                          {result.configurationIntelligence.fixedStarSynthesisPlan?.witnessSummary
+                            ? ` contacts → ${result.configurationIntelligence.fixedStarSynthesisPlan.witnessSummary.domainLevelIndependentAxes} independent domain axes`
+                            : ""}
+                          )
+                        </h4>
+                        {result.configurationIntelligence.passiveFixedStars && (
+                          <span className="text-[10px] font-mono text-slate-400">
+                            {result.configurationIntelligence.passiveFixedStars.length} passive placements excluded from synthesis
+                          </span>
+                        )}
+                      </div>
+                      {result.narrativeAudit?.fixedStarCoverageAudit && (
+                        <div className="rounded-xl border border-slate-800 bg-slate-900/75 p-3 text-[11px] space-y-1.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-semibold text-cyan-200">
+                              Finished Narrative Coverage: {result.narrativeAudit.fixedStarCoverageAudit.interpretedContactCount}/{result.narrativeAudit.fixedStarCoverageAudit.totalActiveContacts} contacts ({result.narrativeAudit.fixedStarCoverageAudit.coveragePercent}%) across {result.narrativeAudit.fixedStarCoverageAudit.interpretedGroupCount}/{result.narrativeAudit.fixedStarCoverageAudit.domainGroupCount} life domains
+                            </span>
+                            <span className="font-mono text-[10px] text-slate-400">
+                              {result.narrativeAudit.fixedStarCoverageAudit.independentWitnessAxes} independent witness axes
+                            </span>
+                          </div>
+                          {result.configurationIntelligence.fixedStarSynthesisPlan?.witnessSummary?.inflationGuardrailNote && (
+                            <p className="text-[10px] text-slate-400 leading-relaxed">
+                              {result.configurationIntelligence.fixedStarSynthesisPlan.witnessSummary.inflationGuardrailNote}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {result.configurationIntelligence.verifiedFixedStars.map(fs => (
+                          <div
+                            key={fs.evidenceId}
+                            className={`rounded-xl border p-3 text-xs space-y-1.5 ${
+                              fs.emphasisTier === "primary"
+                                ? "border-amber-400/40 bg-amber-950/20"
+                                : fs.emphasisTier === "supporting"
+                                  ? "border-cyan-400/30 bg-cyan-950/15"
+                                  : "border-slate-800 bg-slate-900/60"
+                            }`}
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-semibold text-white">
+                                {fs.body} {fs.contactType} {fs.starName}
+                              </span>
+                              <span className="font-mono text-[10px] text-amber-300">
+                                {fs.orbDeg.toFixed(2)}° orb
+                                {fs.isRoyalStar ? " · ROYAL STAR" : ""}
+                                {" · "}
+                                {fs.emphasisTier === "primary"
+                                  ? "PRIMARY"
+                                  : fs.emphasisTier === "supporting"
+                                    ? "SUPPORTING"
+                                    : "ACTIVE"}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-slate-400">
+                              {fs.body} in {fs.bodySign} H{fs.bodyHouse} ({fs.bodyDignity}
+                              {fs.bodyRulesHouses.length ? `; rules H${fs.bodyRulesHouses.join(", H")}` : ""}) · {fs.ptolemaicNature}
+                              {fs.couplingType && fs.couplingType !== "independent" ? ` · Coupled axis: ${fs.geometricClusterLabel}` : " · Independent witness"}
+                            </p>
+                            <p className="text-[11px] text-slate-300 leading-relaxed">
+                              <strong className="text-amber-200/90">Gift:</strong> {fs.gift}
+                              {fs.nemesis ? (
+                                <>
+                                  {" · "}
+                                  <strong className="text-rose-200/90">Test:</strong> {fs.nemesis}
+                                </>
+                              ) : null}
+                            </p>
+                            {fs.corroboratingConfigurations.length > 0 && (
+                              <p className="text-[10px] text-emerald-300/90 leading-snug">
+                                <strong>Corroborated:</strong> {fs.corroboratingConfigurations.join(" · ")}
+                              </p>
+                            )}
+                            {fs.contradictingOrLimitingFactors.length > 0 && (
+                              <p className="text-[10px] text-rose-300/85 leading-snug">
+                                <strong>Limits:</strong> {fs.contradictingOrLimitingFactors.join(" · ")}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                <CompensationTrailView
+                  report={result.compensationIntelligence}
+                  birthDate={chart.input?.date}
+                  birthName={birthName}
+                  compact
+                />
 
                 <div className="space-y-3">
                   <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider">

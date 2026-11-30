@@ -253,14 +253,11 @@ export function EnergyFixedStarsAndLots({
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-5">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-[#D9B66F] shadow-[0_0_8px_#D9B66F]" />
-            <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#D9B66F]">
-              Deep Layer · Traditional Timing
-            </span>
-          </div>
+          <span className="text-xs font-medium text-[#D9B66F]">
+            Traditional Timing Layer
+          </span>
           <h2 className="mt-1 font-serif text-2xl font-bold text-white sm:text-3xl">
-            Fixed Stars & Hermetic Arabic Lots
+            Fixed Stars &amp; Hermetic Arabic Lots
           </h2>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-300 sm:text-sm">
             Fixed stars spotlight sharper turning points and character tests,
@@ -270,16 +267,12 @@ export function EnergyFixedStarsAndLots({
         </div>
 
         {/* Sect & Active Counters */}
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 font-semibold text-slate-200">
-            {data.sect === "unknown" ? "Sect unavailable" : data.sect === "day" ? "☀ Day Sect Chart" : "☾ Night Sect Chart"}
-          </span>
-          <span className="rounded-lg border border-cyan-400/30 bg-cyan-950/30 px-3 py-1.5 font-semibold text-cyan-200">
-            ★ {activeStarCount} Active Star{activeStarCount === 1 ? "" : "s"}
-          </span>
-          <span className="rounded-lg border border-[#D9B66F]/40 bg-[#D9B66F]/15 px-3 py-1.5 font-semibold text-[#F3D79B]">
-            ◈ {activeLotHitCount} Lot Hit{activeLotHitCount === 1 ? "" : "s"}
-          </span>
+        <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-slate-300 tabular-nums">
+          <span>{data.sect === "day" ? "Day Sect" : "Night Sect"}</span>
+          <span aria-hidden="true">·</span>
+          <span className="text-cyan-200">{activeStarCount} active star{activeStarCount === 1 ? "" : "s"}</span>
+          <span aria-hidden="true">·</span>
+          <span className="text-[#F3D79B]">{activeLotHitCount} lot hit{activeLotHitCount === 1 ? "" : "s"}</span>
         </div>
       </div>
 
@@ -426,7 +419,7 @@ export function EnergyFixedStarsAndLots({
               </h3>
             </div>
             <span className="text-[11px] text-slate-400">
-              Major contacts 100% impact · Minor contacts 50% calibrated impact
+              Major aspects within 5° orb
             </span>
           </div>
 
@@ -474,14 +467,8 @@ export function EnergyFixedStarsAndLots({
                             </div>
 
                             <div className="flex items-center gap-1.5">
-                              <span
-                                className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${
-                                  aspect.isMajor
-                                    ? "border-teal-400/40 bg-teal-950/70 text-[#2DD4BF]"
-                                    : "border-amber-400/40 bg-amber-950/70 text-amber-300"
-                                }`}
-                              >
-                                {aspect.isMajor ? "Major 100%" : "Minor 50%"}
+                              <span className="rounded-md border border-teal-400/40 bg-teal-950/70 px-2 py-0.5 text-[10px] font-bold text-[#2DD4BF]">
+                                Major
                               </span>
                               <span
                                 className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${

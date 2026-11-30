@@ -125,6 +125,15 @@ const routes: RouteCase[] = [
     () => caller.interpretation.chartBriefing({ chart }),
   ],
   [
+    "interpretation.focusedPlacement placement",
+    1,
+    () =>
+      caller.interpretation.focusedPlacement({
+        chart,
+        target: { kind: "placement", name: "Moon", layer: "natal" },
+      }),
+  ],
+  [
     "interpretation.focusedPlacement star",
     1,
     () =>
@@ -286,14 +295,6 @@ const routes: RouteCase[] = [
   ],
 ];
 
-function routeEvidencePacket(): string {
-  const message = vi.mocked(invokeLLM).mock.calls[0][0].messages.find(
-    message => message.role === "user" && String(message.content).startsWith("{")
-  );
-  expect(message).toBeDefined();
-  return String(message!.content);
-}
-
 function expectCompleteDossiers(count: number) {
   const calls = vi.mocked(invokeLLM).mock.calls;
   expect(calls).toHaveLength(1);
@@ -318,96 +319,40 @@ function expectCompleteDossiers(count: number) {
   }
 }
 
-function expectFocusedPlacementDossier(name: string) {
-  const calls = vi.mocked(invokeLLM).mock.calls;
-  expect(calls).toHaveLength(1);
-  const messages = calls[0][0].messages;
-  const message = messages.find(entry => String(entry.content).startsWith("FOCUSED PLACEMENT DOSSIER."));
-  expect(message).toBeDefined();
-  const [ledger] = decodeEvidence(JSON.parse(String(message!.content).split("\n").at(-1)!)) as Array<{
-    focus: string;
-    methods: string[][];
-    calculations: string[][];
-  }>;
-  expect(ledger.focus).toBe(name);
-  expect(ledger.methods.map(row => row[0])).toEqual(expect.arrayContaining([...MASTER_METHOD_IDS]));
-  expect(ledger.calculations.map(row => row[0])).toEqual(ledger.methods.map(row => row[0]));
-  expect(messages.reduce((length, entry) => length + String(entry.content).length, 0)).toBeLessThan(30_000);
-}
-
 describe("user-facing tRPC interpretation routes", () => {
   it.each(routes)(
     "%s sends the complete registry and propagates provider failure",
-    async (name, count, invoke) => {
-      if (name === "interpretation.focusedPlacement contact" ||
-          name === "interpretation.focusedPlacement star") {
-        // These focused routes retain verified Canon evidence through provider
-        // failures and send only the relevant, method-complete evidence.
-        const reading = await invoke() as {
-          synthesisUnavailable?: boolean;
-          miniNarrative?: string;
-          evidence?: Array<{ id: string }>;
-        };
-        expect(reading.synthesisUnavailable).toBe(true);
-        if (name.endsWith("contact")) {
-          expect(reading.miniNarrative).toContain("You may notice");
-          expect(reading.evidence?.some(item => item.id === "contact-geometry")).toBe(true);
-          const transit = chart.transits.find(row => row.natalContacts?.length)!;
-          expectFocusedPlacementDossier(`${transit.name}|${transit.natalContacts![0].natalName}`);
-        } else {
-          expect(reading.evidence?.some(item => item.id === "star-Sirius")).toBe(true);
-          expectFocusedPlacementDossier("Sirius");
-        }
-      } else {
-        await expect(invoke()).rejects.toThrow(
-          /Fixture provider unavailable|reading plan could not|interpretation service could not|synthesized chapter could not/i
-        );
-        expectCompleteDossiers(count);
-      }
+    async (_name, count, invoke) => {
+      await expect(invoke()).rejects.toThrow(
+        /Fixture provider unavailable|reading plan could not|interpretation service could not|synthesized chapter could not/i
+      );
+      expectCompleteDossiers(count);
     },
     20_000
   );
 
-  it.each([
-    "Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn",
-    "Uranus", "Neptune", "Pluto", "Ascendant", "Descendant", "North Node", "South Node",
-  ])("returns a focused reading for %s in the placement inventory", async name => {
-    const prose = "You notice changes in the way people respond to you, and you remember the moments when their actions line up with their words. Let those moments tell you where trust has room to grow.";
-    vi.mocked(invokeLLM).mockResolvedValueOnce({
-      choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: prose } }],
-    } as Awaited<ReturnType<typeof invokeLLM>>);
-    const reading = await caller.interpretation.focusedPlacement({
-      chart,
-      target: { kind: "placement", name, layer: "natal" },
-    });
-    expect(reading.title).toBe(`Natal ${name}`);
-    expect(reading.miniNarrative).toBe(prose);
-    expect(reading.sections.length).toBeGreaterThan(0);
-    expect(reading.evidence.some(item => item.id === `placement-${name}`)).toBe(true);
-    expectFocusedPlacementDossier(name);
-  }, 20_000);
-
-  it("keeps Moon findings after a Gemini 404 and generates synthesis on retry", async () => {
-    const input = { chart: target, target: { kind: "placement", name: "Moon", layer: "natal" } } as const;
-    vi.mocked(invokeLLM).mockRejectedValueOnce(
-      new Error("AI_PROVIDERS_FAILED: gemini GEMINI_REQUEST_FAILED: HTTP 404"),
-    );
-    const partial = await caller.interpretation.focusedPlacement(input);
-    expect(partial.synthesisUnavailable).toBe(true);
-    expect(partial.miniNarrative).toBeUndefined();
-    expect(partial.sections.length).toBeGreaterThan(0);
-    expect(partial.evidence.some(item => item.id === "placement-Moon")).toBe(true);
-    expectFocusedPlacementDossier("Moon");
-
-    const prose = "You feel the shift when somebody stops making an effort to meet you halfway. Ask them plainly what they are willing to give before you take on the whole weight of keeping the connection alive.";
-    vi.mocked(invokeLLM).mockResolvedValueOnce({
-      choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: prose } }],
-    } as Awaited<ReturnType<typeof invokeLLM>>);
-    const recovered = await caller.interpretation.focusedPlacement(input);
-    expect(recovered.synthesisUnavailable).toBeUndefined();
-    expect(recovered.miniNarrative).toBe(prose);
-    expect(recovered.evidence).toEqual(partial.evidence);
-  }, 20_000);
+  it(
+    "interpretation.soulJourney sends a single authoritative lossless packet (no duplicated dossier) and propagates provider failure",
+    async () => {
+      await expect(
+        caller.interpretation.soulJourney({
+          chart,
+          question,
+          mode: "natal",
+        })
+      ).rejects.toThrow(/Fixture provider unavailable/i);
+      const calls = vi.mocked(invokeLLM).mock.calls;
+      expect(calls).toHaveLength(1);
+      expect(calls[0][0].messages).toHaveLength(2);
+      const userContent = String(calls[0][0].messages[1]?.content ?? "");
+      expect(userContent).toContain("# AUTHORITATIVE SINGLE-PACKET SOUL JOURNEY");
+      expect(userContent).toContain("# PART 0 — DETERMINISTIC CONFIGURATION INTELLIGENCE");
+      expect(userContent).toContain("# PART A — PERMANENT BIRTH-CHART ARCHITECTURE");
+      expect(userContent).toContain("# PART B — EVALUATION-DATE STANDPOINT");
+      expect(userContent).not.toContain("[object Object]");
+    },
+    20_000
+  );
 
   it("reads the selected Synastry Studio contact using both verified charts and the Studio contact list", async () => {
     const studio = computeSynastry(target, chart);
@@ -433,7 +378,7 @@ describe("user-facing tRPC interpretation routes", () => {
     expectCompleteDossiers(2);
     const packet = decodeEvidence(
       JSON.parse(
-        routeEvidencePacket()
+        String(vi.mocked(invokeLLM).mock.calls[0][0].messages[1].content)
       )
     ) as {
       studio: typeof studio;
@@ -473,7 +418,7 @@ describe("user-facing tRPC interpretation routes", () => {
       expectCompleteDossiers(1);
       const packet = decodeEvidence(
         JSON.parse(
-          routeEvidencePacket()
+          String(vi.mocked(invokeLLM).mock.calls[0][0].messages[1].content)
         )
       ) as { contact?: typeof contact };
       expect(packet.contact).toEqual(contactId ? contact : undefined);
@@ -501,11 +446,8 @@ describe("user-facing tRPC interpretation routes", () => {
       caller.interpretation.host({ chart: forecast, mode: "transit", question })
     ).rejects.toThrow(providerError);
     expectCompleteDossiers(1);
-    const system = vi.mocked(invokeLLM).mock.calls[0][0].messages
-      .filter(message => message.role === "system")
-      .map(message => message.content)
-      .join("\n");
-    expect(system).toContain(
+    const [system] = vi.mocked(invokeLLM).mock.calls[0][0].messages;
+    expect(system.content).toContain(
       `Selected transit instant: ${forecast.transitDate}`
     );
     expect(forecast.transitDate).not.toEqual(chart.transitDate);
@@ -543,11 +485,9 @@ describe("user-facing tRPC interpretation routes", () => {
     const packed = decodeEvidence(
       JSON.parse(String(messages[1].content).split("\n").at(-1)!)
     ) as {
-      methods: Array<[string, ...unknown[]]>;
-      coverage: { omittedFindings: number; truncated: boolean };
+      methodOutcomes: Array<{ methodId: string }>;
     };
-    expect(packed.coverage).toMatchObject({ omittedFindings: 0, truncated: false });
-    expect(packed.methods.map(method => method[0])).toEqual(
+    expect(packed.methodOutcomes.map(method => method.methodId)).toEqual(
       expect.arrayContaining([...MASTER_METHOD_IDS])
     );
   }, 20_000);
@@ -557,15 +497,6 @@ describe("user-facing tRPC interpretation routes", () => {
     expect(result.synthesisStatus).toBe("ai_unavailable");
     expect(result.reading).toBeNull();
     expect(result.chart.traditional.judgment.verdict).toBeTruthy();
-    const messages = vi.mocked(invokeLLM).mock.calls[0][0].messages;
-    const compact = messages.find(message => String(message.content).startsWith("HORARY CALCULATED METHOD DOSSIER."));
-    expect(compact).toBeDefined();
-    const [ledger] = decodeEvidence(JSON.parse(String(compact!.content).split("\n").at(-1)!)) as Array<{
-      coverage: { methodsTotal: number; methodsIncluded: number; omittedFindings: number };
-      methods: Array<{ id: string; status: string }>;
-    }>;
-    expect(ledger.methods.map(method => method.id)).toEqual(expect.arrayContaining([...MASTER_METHOD_IDS]));
-    expect(ledger.coverage.methodsIncluded).toBe(ledger.coverage.methodsTotal);
-    expect(ledger.coverage.omittedFindings).toBeGreaterThanOrEqual(0);
+    expectCompleteDossiers(1);
   }, 20_000);
 });

@@ -171,10 +171,15 @@ export async function getZodiacSignReading(input: SignReadingInput): Promise<Zod
   };
   const response = await runInterpretation("ZODIAC_READING", synthesis, {
     maxTokens: 2400,
+    timeoutMs: 60_000,
     messages: [
       { role: "system", content: `${FIRMAMENT_MASTER_INTERPRETATION_PROMPT}\nYou are interpreting a sign-centered ruler-anchored celestial reading, NOT a natal chart, local Ascendant or traditional Horary yes/no judgment. Ground each relationship in the supplied evidence. Answer WHAT, WHY, HOW, CONSEQUENCE, MEANING in clear English. Keep flow/friction symbolic and avoid invented facts, certainty or universal outcome claims. Explain God View independently from Agent View. Discuss relevant house themes and supported nakshatras, manazil, decans and fixed star conjunctions only where relevant. Do not invent a 12-sign forecast algorithm beyond the supplied snapshot.` },
       { role: "user", content: evidence.evidenceText + "\n\nThe shared dossier describes the God View sky. Keep its houses distinct from the ruler-anchored Agent houses in the sign-specific evidence.\n" + "\nProvide a thorough human-facing interpretation of this sign's sky. Start with a direct meaningful answer and explain the ruling planet, all relevant houses, contacts, and God/Agent comparison. Include possible concrete life manifestations, practical reflection, and epistemic boundaries." },
     ],
   });
-  return { evidence, reading: interpretationText(response), generatedBy: "master-interpreter", masterSynthesis };
+  const reading = interpretationText(response).trim();
+  if (!reading) {
+    throw new Error("ZODIAC_READING_EMPTY: The interpretation service returned no reading.");
+  }
+  return { evidence, reading, generatedBy: "master-interpreter", masterSynthesis };
 }

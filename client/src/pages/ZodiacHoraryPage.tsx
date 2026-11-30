@@ -3,6 +3,8 @@ import { Link } from "wouter";
 import { Compass, Eye, MoonStar, Orbit, Sparkles, ArrowLeft, Loader2, ShieldCheck } from "lucide-react";
 import { Streamdown } from "streamdown";
 import { trpc } from "@/lib/trpc";
+import { formatReadingError } from "@/lib/utils";
+import { readingProse } from "@shared/readingProse";
 import { ZODIAC_SIGNS, formatLongitude } from "../../../shared/hybrid";
 import { SIGN_RULERS, SIGN_SYMBOLS, type ZodiacSign } from "../../../shared/zodiacSigns";
 import "./ZodiacHoraryPage.css";
@@ -53,7 +55,7 @@ export default function ZodiacHoraryPage() {
           {reading.isPending ? <Loader2 className="animate-spin" size={20}/> : <Sparkles size={20}/>}
           {reading.isPending ? "Examining the sky…" : `Read ${sign}'s celestial conditions`}
         </button>
-        {reading.isError && <p role="alert" className="zh2050-error">The sky could not be calculated: {reading.error.message}. Please check your date and try again.</p>}
+        {reading.isError && <p role="alert" className="zh2050-error">{formatReadingError(reading.error)}</p>}
       </section>
 
       {selected && <section className="zh2050-results" aria-label="Calculated zodiac sign reading">
@@ -67,7 +69,7 @@ export default function ZodiacHoraryPage() {
         <div className="zh2050-tabs" role="group" aria-label="Reading sections">
           {([{id:"human",label:"Your reading"},{id:"agent",label:"Agent territory"},{id:"god",label:"God View"},{id:"evidence",label:"Complete evidence"}] as const).map(x=><button key={x.id} aria-pressed={tab===x.id} className={tab===x.id?"active":""} type="button" onClick={()=>setTab(x.id)}>{x.label}</button>)}
         </div>
-        {tab === "human" && <article className="zh2050-reading"><Streamdown>{reading.data!.reading}</Streamdown></article>}
+        {tab === "human" && <article className="zh2050-reading"><Streamdown>{readingProse(reading.data!.reading)}</Streamdown></article>}
         {(tab === "agent" || tab === "god") && (() => {
           const frame = tab === "agent" ? selected.agent : selected.god;
           const houses = tab === "agent" ? selected.agentHouses : selected.godHouses;

@@ -140,7 +140,7 @@ describe("Compact Chart page placement summaries", () => {
     expect(result.placements[0].name).toBe("Sun");
     const call = vi.mocked(invokeLLM).mock.calls[0][0];
     expect(call.max_tokens).toBe(2000);
-    expect(call.timeoutMs).toBe(25000);
+    expect(call.timeoutMs).toBe(45000);
     expect(call.response_format).toMatchObject({
       type: "json_schema",
       json_schema: { strict: true },

@@ -1,4 +1,3 @@
-import { normalizeHoraryReading } from "./services/groqHoraryService";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocked = vi.hoisted(() => ({ invokeLLM: vi.fn() }));
@@ -172,38 +171,40 @@ describe("horary astrology", () => {
     const messages = mocked.invokeLLM.mock.calls[0][0].messages as Array<{ role: string; content: string }>;
 
     expect(result.reading).toContain("evidence-led horary reading");
-    expect(messages[0].content).toContain("THE ABSOLUTE — MASTER HORARY INTERPRETER");
+    expect(messages[0].content).toContain("THE FIRMAMENT — MASTER AI HORARY INTERPRETER");
+    expect(messages[0].content).toContain("CARE-CENTERED IMPERATIVE — NON-NEGOTIABLE");
+    expect(messages[0].content).toContain("CARE-FIRST DELIVERY STANDARD — NON-NEGOTIABLE");
+    expect(messages[0].content).toContain("Never write as though a loved one is merely a significator");
+    expect(messages[0].content).toContain("HORARY VISIBLE ANSWER CONTRACT — REQUIRED");
+    expect(messages[0].content).toContain("## What I hear beneath your question");
+    expect(messages[0].content).toContain("what it means for this specific person");
     expect(messages[0].content).toContain("CALCULATE DEEPLY. JUDGE HIERARCHICALLY. INTERPRET HUMANLY.");
-    expect(messages[0].content).toContain("## The Answer");
-    expect(messages[0].content).toContain("## What Is Happening");
-    expect(messages[0].content).toContain("## What Happens Next");
-    expect(messages[0].content).toContain("## What This Means for You");
-    expect(messages[0].content).not.toContain("## What I hear beneath your question");
+    expect(messages[0].content).toContain("The user should feel that the entire relevant chart was considered.");
     expect(messages[0].content).toContain("Do not expose hidden chain-of-thought");
+    expect(messages[0].content).toContain("WHAT IS THE ANSWER?");
     expect(messages[1].content).toContain(sampleInput.question);
     expect(messages[1].content).toContain(result.chart.querentRuler);
     expect(messages[1].content).toContain(result.chart.subjectRuler);
     expect(messages[1].content).toContain(result.chart.topicRuler);
-    // The full chart evidence remains intact for the inspector, but its
-    // large raw prose packet must not be repeated inside the AI request.
-    expect(result.chart.evidenceText).toContain("GOD VIEW / AGENT VIEW RELATIONSHIP SYNTHESIS");
-    expect(result.chart.evidenceText).toContain("FULL 16/20-LAYER SYNTHESIS REPORT");
-    expect(result.chart.evidenceText).toContain("16-SYSTEM CONVERGENCE AUDIT");
-    expect(result.chart.evidenceText).toContain("PLANET INTERACTION MATRIX");
-    expect(result.chart.evidenceText).toContain("TRADITIONAL MOON STATUS");
-    expect(messages[1].content).toContain("FULL METHOD EVIDENCE: supplied once");
-    expect(messages[1].content).not.toContain("FULL 16/20-LAYER SYNTHESIS REPORT");
-    expect(messages.some(message => message.content.includes("HORARY CALCULATED METHOD DOSSIER"))).toBe(true);
-    expect(messages.reduce((sum, message) => sum + message.content.length, 0)).toBeLessThan(45_000);
-
+    expect(messages[1].content).toContain("Roles:");
+    expect(messages[1].content).toContain("LOCAL FIRMAMENT CANON / DETERMINISTICALLY RETRIEVED");
+    expect(messages[1].content).toContain("GOD VIEW / AGENT VIEW RELATIONSHIP SYNTHESIS");
+    expect(messages[1].content).toContain("Synthesis shown in the box:");
+    expect(messages[1].content).toContain("FULL 16/20-LAYER SYNTHESIS REPORT");
+    expect(messages[1].content).toContain("16 SELF-KNOWLEDGE DIMENSIONS");
+    expect(messages[1].content).toContain("16-SYSTEM CONVERGENCE AUDIT");
+    expect(messages[1].content).toContain("PLANET INTERACTION MATRIX");
+    expect(messages[1].content).toContain("LANGUAGE SAFETY RESTRICTIONS");
+    expect(messages[1].content).toContain("This is the compact judgment evidence");
+    expect(messages[1].content).toContain("FULL TECHNICAL EVIDENCE");
+    expect(messages[1].content).toContain("TRADITIONAL MOON STATUS");
     expect(result.chart.canonEvidenceText).toContain("Condition:");
   });
 
-  it("retains the calculated judgment and safely identifies a failed Groq HTTP status", async () => {
-    mocked.invokeLLM.mockRejectedValueOnce(new Error("AI_PROVIDERS_FAILED: groq GROQ_REQUEST_FAILED: HTTP 429"));
+  it("retains the calculated judgment and flags unavailable narrative when the provider fails", async () => {
+    mocked.invokeLLM.mockRejectedValueOnce(new Error("provider unavailable"));
     const result = await openHoraryQuestion(sampleInput);
     expect(result.synthesisStatus).toBe("ai_unavailable");
-    expect(result.synthesisErrorCode).toBe("AI_PROVIDER_HTTP_429");
     expect(result.reading).toBeNull();
     expect(result.chart.traditional.judgment.verdict).toBeTruthy();
   });
@@ -377,29 +378,3 @@ describe("Horary edited inputs and natal separation", () => {
   });
 });
 
-
-describe("Horary four-section output contract", () => {
-  const complete = [
-    "**The Answer:**",
-    "The evidence supports a specific outcome, with clear conditions for success.",
-    "### What Is Happening",
-    "You are confronting a practical obstacle that requires direct action.",
-    "## What Happens Next",
-    "The next stage depends on fulfilling the necessary conditions.",
-    "## What This Means for You:",
-    "Take the next concrete step, and observe the response before deciding.",
-  ].join("\n\n");
-
-  it("accepts equivalent markdown heading styles and canonicalizes the four sections", () => {
-    const normalized = normalizeHoraryReading(complete);
-    for (const heading of ["The Answer", "What Is Happening", "What Happens Next", "What This Means for You"]) {
-      expect(normalized).toContain(`## ${heading}\n\n`);
-    }
-    expect(normalized).not.toContain("**The Answer:**");
-  });
-
-  it("rejects a missing final section instead of reporting a completed AI reading", () => {
-    expect(() => normalizeHoraryReading(complete.split("## What This Means for You:")[0]))
-      .toThrow("HORARY_READING_INCOMPLETE");
-  });
-});

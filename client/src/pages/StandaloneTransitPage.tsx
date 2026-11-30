@@ -4,6 +4,8 @@ import { useProfileSession } from "@/contexts/ProfileSessionContext";
 import { calculateIndependentEnergyRead } from "@/lib/energyScoring";
 import { localDateTime } from "@/lib/transitTime";
 import { trpc } from "@/lib/trpc";
+import { readingProse } from "@shared/readingProse";
+import { formatReadingError } from "@/lib/utils";
 import { knownCity } from "@shared/profileLocations";
 import { EnergyScoringKey } from "@/components/EnergyScoringKey";
 import { ChartWheel } from "@/components/ChartWheel";
@@ -37,23 +39,29 @@ export default function StandaloneTransitPage() {
   const [reading, setReading] = useState<{
     chart: ChartResult;
     text: string;
+    contactId?: string;
     error?: boolean;
   }>();
+  const readingVersion = useRef(0);
   const interpret = async (contactId?: string) => {
     if (!result) return;
+    const version = ++readingVersion.current;
+    const targetChart = result;
     setReading(undefined);
     try {
-      const text = await synthesis.mutateAsync({ chart: result, contactId });
-      setReading({ chart: result, text });
+      const text = await synthesis.mutateAsync({ chart: targetChart, contactId });
+      if (version === readingVersion.current) {
+        setReading({ chart: targetChart, contactId, text: readingProse(text) });
+      }
     } catch (error) {
-      setReading({
-        chart: result,
-        text:
-          error instanceof Error
-            ? error.message
-            : "The reading could not be completed.",
-        error: true,
-      });
+      if (version === readingVersion.current) {
+        setReading({
+          chart: targetChart,
+          contactId,
+          text: formatReadingError(error),
+          error: true,
+        });
+      }
     }
   };
   const calculate = trpc.hybrid.calculate.useMutation();
@@ -337,14 +345,25 @@ export default function StandaloneTransitPage() {
                 Read this sky
               </button>
               {(synthesis.isPending || reading?.chart === result) && (
-                <p
-                  className="whitespace-pre-wrap text-sm"
-                  role={reading?.error ? "alert" : "status"}
-                >
-                  {synthesis.isPending
-                    ? "Synthesizing the event sky…"
-                    : reading?.text}
-                </p>
+                <div className="space-y-2 rounded-xl border border-white/10 bg-slate-950/60 p-3.5 text-sm">
+                  <p
+                    className={reading?.error ? "whitespace-pre-wrap text-rose-200" : "whitespace-pre-wrap text-slate-200"}
+                    role={reading?.error ? "alert" : "status"}
+                  >
+                    {synthesis.isPending
+                      ? "Synthesizing the event sky…"
+                      : reading?.text}
+                  </p>
+                  {reading?.error && !synthesis.isPending && (
+                    <button
+                      type="button"
+                      onClick={() => void interpret(reading.contactId)}
+                      className="rounded-lg border border-rose-300/40 bg-rose-400/10 px-3 py-1.5 text-xs font-medium text-rose-100 hover:bg-rose-400/20"
+                    >
+                      Retry sky reading
+                    </button>
+                  )}
+                </div>
               )}
               <details>
                 <summary className="cursor-pointer text-cyan-200">

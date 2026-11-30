@@ -2,6 +2,7 @@ import type { ChartResult, ChartRow } from "../../astronomy";
 import { angularDistance } from "../../astrologyCore";
 import { normalizeLongitude, signAtLongitude } from "../../../shared/hybrid";
 import type { EvidenceItem } from "../evidenceTypes";
+import { classifyChartFixedStars } from "../canon/fixedStarsAndLots";
 import {
   BEHAVIORAL_POLARITY_AXES,
   COMPACT_PATTERN_INDEX,
@@ -207,6 +208,13 @@ export function evaluateBehavioralIntelligence(
   );
   const transits = chart.transits ?? [];
   const frozenStars = chart.frozenStars ?? [];
+  const classifiedFixedStars = classifyChartFixedStars(chart);
+  const activeStarsByBody = new Map<string, typeof classifiedFixedStars.activeConfigurations>();
+  for (const fc of classifiedFixedStars.activeConfigurations) {
+    const arr = activeStarsByBody.get(fc.body) ?? [];
+    arr.push(fc);
+    activeStarsByBody.set(fc.body, arr);
+  }
   const allPoints = [
     ...bodies,
     ...(chart.ascendant ? [chart.ascendant] : []),
@@ -334,17 +342,21 @@ export function evaluateBehavioralIntelligence(
       });
     }
 
-    // Overlay modifiers (Nakshatra, Manzil, Decan, Royal Stars)
+    // Overlay modifiers (Nakshatra, Manzil, Decan, Active Fixed-Star Configurations)
     let hasOverlay = false;
     const primaryBody = bodyByName.get(pattern.primaryPlanets[0] ?? "Sun");
     if (primaryBody?.overlay) {
       hasOverlay = true;
-      const royalContact = (primaryBody.royalStarContacts ?? []).find(
-        c => c.contact
-      );
+      const bodyActiveStars = activeStarsByBody.get(primaryBody.name) ?? [];
+      const activeStarClause = bodyActiveStars.length
+        ? `, active fixed-star ${bodyActiveStars
+            .slice(0, 2)
+            .map(s => `${s.aspect} ${s.isRoyalStar ? "Royal Star " : ""}${s.starName} (${s.orbDeg.toFixed(2)}°)`)
+            .join(" & ")}`
+        : "";
       channels.push({
         channel: "overlay",
-        detail: `${primaryBody.name} in ${primaryBody.overlay.nakshatra} (Pada ${primaryBody.overlay.pada}), ${primaryBody.overlay.manzil}, ${primaryBody.overlay.decan}${royalContact ? `, near Royal Star ${royalContact.name}` : ""}`,
+        detail: `${primaryBody.name} in ${primaryBody.overlay.nakshatra} (Pada ${primaryBody.overlay.pada}), ${primaryBody.overlay.manzil}, ${primaryBody.overlay.decan}${activeStarClause}`,
       });
     }
 
@@ -1002,11 +1014,15 @@ export function evaluateBehavioralIntelligence(
     .slice(0, 4)
     .map(([h, info]) => `House ${h} ruled by ${info.ruler} in House ${info.inHouse}`);
   const angularBodies = bodies.filter(b => ANGULAR_HOUSES.has(b.house));
-  const royalContacts = frozenStars.flatMap(star =>
-    (star.royalStarContacts ?? [])
-      .filter(c => c.contact)
-      .map(c => `${star.name} near ${c.name} (${c.distance.toFixed(1)}°)`)
-  );
+  const activeStarSummaries = classifiedFixedStars.activeConfigurations.map(fc => {
+    const aspectVerb =
+      fc.aspect === "conjunction"
+        ? "conjunct"
+        : fc.aspect === "opposition"
+          ? "opposite"
+          : fc.aspect;
+    return `${fc.body} ${aspectVerb} ${fc.isRoyalStar ? "Royal Star " : ""}${fc.starName} (${fc.orbDeg.toFixed(2)}°)`;
+  });
   const godAgentShifts = bodies.filter(
     b => b.godHouse != null && b.agentHouse != null && b.godHouse !== b.agentHouse
   );
@@ -1090,10 +1106,10 @@ export function evaluateBehavioralIntelligence(
     {
       system: "9. Fixed Stars",
       category: "Traditional Overlay",
-      status: royalContacts.length > 0 ? "convergent" : "supporting",
-      evidenceSummary: royalContacts.length
-        ? royalContacts.slice(0, 3).join(" · ")
-        : `${frozenStars.length} immutable frozen stars locked against tropical degrees`,
+      status: activeStarSummaries.length > 0 ? "convergent" : "supporting",
+      evidenceSummary: activeStarSummaries.length
+        ? `${activeStarSummaries.length} active planetary fixed-star configuration(s): ${activeStarSummaries.join(" · ")} (${classifiedFixedStars.passivePlacements.length} passive house placements excluded from synthesis)`
+        : `0 active planetary fixed-star aspects (${frozenStars.length} catalogued stars are passive house placements only, excluded from synthesis)`,
     },
     {
       system: "10. Lunar Mansions (Manzils)",

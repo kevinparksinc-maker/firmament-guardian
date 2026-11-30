@@ -31,6 +31,7 @@ export interface UserProfileData {
   transitLongitude?: number;
   transitTimezone?: string;
   primaryFocus?: string;
+  endOfLifeDate?: string;
 }
 
 export const CITY_PRESETS = [
@@ -265,6 +266,17 @@ export function NatalProfileBuilder({
       return;
     }
 
+    const trimmedEol = formData.endOfLifeDate?.trim() || "";
+    if (
+      trimmedEol &&
+      (!/^\d{4}-\d{2}-\d{2}$/.test(trimmedEol) ||
+        !Number.isFinite(Date.parse(`${trimmedEol}T00:00:00.000Z`)) ||
+        new Date(`${trimmedEol}T00:00:00.000Z`).toISOString().slice(0, 10) !== trimmedEol)
+    ) {
+      setFormError("Optional end-of-life date must be a valid YYYY-MM-DD calendar date.");
+      return;
+    }
+
     const payload: UserProfileData = {
       ...formData,
       time: formData.birthTimeUnknown ? "12:00" : formData.time,
@@ -272,6 +284,7 @@ export function NatalProfileBuilder({
       transitLatitude: currentCitySame ? formData.latitude : formData.transitLatitude,
       transitLongitude: currentCitySame ? formData.longitude : formData.transitLongitude,
       transitTimezone: currentCitySame ? formData.timezone : formData.transitTimezone,
+      ...(trimmedEol ? { endOfLifeDate: trimmedEol } : { endOfLifeDate: undefined }),
     };
 
     onSaveProfile(payload);
@@ -397,6 +410,27 @@ export function NatalProfileBuilder({
                 </p>
               )}
             </div>
+          </div>
+
+          {/* Optional Historical Profile End-of-Life Date */}
+          <div className="space-y-1.5 rounded-xl border border-white/10 bg-black/25 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="profile-eol" className="text-xs font-medium text-slate-300 flex items-center gap-1.5">
+                <Calendar className="h-3.5 w-3.5 text-amber-300" />
+                <span>Historical Profile? Optional End-of-Life Date</span>
+              </Label>
+              <span className="text-[10px] font-mono text-slate-500">Leave blank for living profiles</span>
+            </div>
+            <Input
+              id="profile-eol"
+              type="date"
+              value={formData.endOfLifeDate ?? ""}
+              onChange={e => setFormData(prev => ({ ...prev, endOfLifeDate: e.target.value || undefined }))}
+              className="border-white/10 bg-black/40 text-slate-100 focus:border-amber-400/50"
+            />
+            <p className="text-[11px] text-slate-400">
+              When studying a historical figure, enter their recorded end-of-life date so lifetime Dasha timelines stop accurately instead of projecting future periods.
+            </p>
           </div>
 
           {/* Birth Location Field & Geocoding */}

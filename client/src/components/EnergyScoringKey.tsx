@@ -8,10 +8,10 @@ export function EnergyScoringKey() {
       <div className="mt-4 space-y-4 text-xs leading-6">
         <p>
           <strong className="text-teal-200">Harmony:</strong> conjunction,
-          trine, sextile and semisextile.{" "}
-          <strong className="text-rose-200">Friction:</strong> square,
-          opposition, semisquare and quincunx. These labels describe the
-          configured symbolic flow of a contact.
+          trine and sextile.{" "}
+          <strong className="text-rose-200">Friction:</strong> square and
+          opposition. Only the five major aspects are scored, and these labels
+          describe the configured symbolic flow of a contact.
         </p>
         <p>
           Orb is the distance from an exact aspect angle. Only contacts within
@@ -20,9 +20,9 @@ export function EnergyScoringKey() {
         </p>
         <p>
           Contact points = intensity × first body's star weight × second body's
-          star weight × aspect factor. Conjunction, sextile, square, trine and
-          opposition use factor 1; minor aspects use 0.5. Each pair is counted
-          once in its comparison.
+          star weight. All five major aspects (conjunction, sextile, square,
+          trine and opposition) carry full weight. Each pair is counted once in
+          its comparison.
         </p>
         <p>
           Harmony % = harmony points ÷ total harmony and friction points × 100.

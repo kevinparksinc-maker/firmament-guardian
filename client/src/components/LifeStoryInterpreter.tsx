@@ -3,22 +3,25 @@ import { Link } from "wouter";
 import { BookOpen, Loader2, Sparkles } from "lucide-react";
 import { Streamdown } from "streamdown";
 import { trpc } from "@/lib/trpc";
+import { readingProse } from "@shared/readingProse";
 import type { ChartResult } from "../../../server/astronomy";
+import type { LifeStageKey, LifeStoryChapterAudit } from "../../../server/lifeStoryEngine";
 
-const STAGES = [
-  { key: "birth_origins", title: "Birth: The World You Enter", period: "Home, family circumstances and the start of the journey" },
-  { key: "childhood", title: "Childhood: Home, School & First Discoveries", period: "Growing up, early experiences and first opportunities" },
-  { key: "adolescence", title: "Teenage Years: Turning Points", period: "Education, friendships, first openings and new directions" },
-  { key: "early_adulthood", title: "Young Adulthood: Work, Love & Independence", period: "Life outside childhood and the first adult crossroads" },
-  { key: "adult_development", title: "Adult Years: Family, Achievements & Trials", period: "Building a life and confronting major reversals" },
-  { key: "later_life", title: "Later Years: Contribution & Legacy", period: "What later chapters of life may bring and leave behind" },
-  { key: "turning_points", title: "The Major Turning Points", period: "A lifetime of evidence-supported openings and setbacks" },
-  { key: "future_chapters", title: "The Road Ahead", period: "Upcoming life chapters in the supplied timing windows" },
-] as const;
+const STAGES: ReadonlyArray<{
+  key: LifeStageKey;
+  title: string;
+  period: string;
+}> = [
+  { key: "childhood", title: "Birth, Parents, Childhood & School", period: "Early roots & school years" },
+  { key: "adolescence", title: "Gifts, Hobbies, Friends & Youth", period: "Adolescence & emerging passions" },
+  { key: "early_adulthood", title: "Money, Career, Love & Independence", period: "Building adulthood" },
+  { key: "adult_development", title: "Marriage, Children, Hardship & Rebuilding", period: "Tests, family & power" },
+  { key: "later_life", title: "Faith, Turning Points & Later Years", period: "Purpose, timing & legacy" },
+];
 
 export function LifeStoryInterpreter({ chart }: { chart: ChartResult }) {
   const [open, setOpen] = useState(false);
-  const [chapters, setChapters] = useState<Record<number, string>>({});
+  const [chapters, setChapters] = useState<Record<number, { content: string; audit?: LifeStoryChapterAudit }>>({});
   const [active, setActive] = useState<number | null>(null);
   const story = trpc.lifeStory.generateChapter.useMutation();
 
@@ -28,8 +31,11 @@ export function LifeStoryInterpreter({ chart }: { chart: ChartResult }) {
     if (chapters[index]) return;
     const stage = STAGES[index];
     try {
-      const answer = await story.mutateAsync({ chart, chapterKey: stage.key });
-      setChapters(previous => ({ ...previous, [index]: answer.content }));
+      const result = await story.mutateAsync({ chart, chapterKey: stage.key });
+      setChapters(previous => ({
+        ...previous,
+        [index]: { content: readingProse(result.content), audit: result.audit },
+      }));
     } catch {
       // The mutation error is shown below and the chapter can be retried.
     }
@@ -42,7 +48,7 @@ export function LifeStoryInterpreter({ chart }: { chart: ChartResult }) {
         <div>
           <div className="flex items-center gap-2 text-fuchsia-200"><BookOpen className="h-5 w-5" /><span className="text-xs font-bold uppercase tracking-[0.2em]">Firmament Life Story</span></div>
           <h2 className="mt-2 font-serif text-2xl text-white">The Story Within Your Stars</h2>
-          <p className="mt-1 max-w-xl text-sm text-slate-300">A deep, chronological life journey—from childhood and first opportunities to adulthood, major changes and legacy.</p>
+          <p className="mt-1 max-w-xl text-sm text-slate-300">A deep, chapter-by-chapter portrait drawn from every calculated chart layer, Profections, Lots, and timing cycles.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link
@@ -62,17 +68,45 @@ export function LifeStoryInterpreter({ chart }: { chart: ChartResult }) {
         </div>
       </div>
       {open && <div className="relative mt-5 space-y-3">
-        <p className="text-xs text-slate-400">Choose a chapter of life's journey. Read about possible real-world experiences and turning points from symbolic chart evidence—not a behavior or personality profile.</p>
+        <p className="text-xs text-slate-400">Choose a life stage to generate its own detailed narrative from all calculated chart layers. Chapters are based on symbolic chart evidence, not verified personal history.</p>
         <div className="grid gap-2 sm:grid-cols-2">
           {STAGES.map((stage, index) => <button key={stage.title} type="button" disabled={story.isPending} onClick={() => void read(index)} className={`rounded-xl border p-3 text-left transition hover:border-fuchsia-300/70 hover:bg-fuchsia-400/10 ${active === index ? "border-fuchsia-300/70 bg-fuchsia-400/10" : "border-white/15 bg-white/5"}`}>
             <span className="flex items-center gap-2 text-sm font-semibold text-white"><Sparkles className="h-4 w-4 text-fuchsia-300" />{stage.title}</span>
             <span className="mt-1 block text-xs text-slate-400">{stage.period}{chapters[index] ? " · Ready" : ""}</span>
           </button>)}
         </div>
-        {story.isPending && <p role="status" className="flex items-center gap-2 text-sm text-fuchsia-200"><Loader2 className="h-4 w-4 animate-spin" />Writing this chapter from your chart evidence…</p>}
+        {story.isPending && <p role="status" className="flex items-center gap-2 text-sm text-fuchsia-200"><Loader2 className="h-4 w-4 animate-spin" />Stacking all chart layers for this life stage…</p>}
         {story.error && !story.isPending && <p role="alert" className="text-sm text-rose-300">Chapter generation failed: {story.error.message}. Select the chapter to retry.</p>}
-        {active !== null && chapters[active] && <article className="rounded-2xl border border-fuchsia-300/20 bg-slate-950/70 p-4 text-sm leading-7 text-slate-100 sm:p-6">
-          <Streamdown>{chapters[active]}</Streamdown>
+        {active !== null && chapters[active] && <article className="space-y-4 rounded-2xl border border-fuchsia-300/20 bg-slate-950/70 p-4 text-sm leading-7 text-slate-100 sm:p-6">
+          <Streamdown>{chapters[active].content}</Streamdown>
+          {chapters[active].audit && (
+            <details className="rounded-xl border border-white/10 bg-black/35 p-3 text-xs">
+              <summary className="cursor-pointer font-semibold uppercase tracking-wider text-amber-200/90">
+                Stacked chart witnesses &amp; wired layers ({chapters[active].audit!.layersIncluded.length} layers active)
+              </summary>
+              <div className="mt-2.5 space-y-2.5">
+                {chapters[active].audit!.controllingThesis && (
+                  <p className="text-slate-100"><strong className="text-fuchsia-200">Thesis:</strong> {chapters[active].audit!.controllingThesis}</p>
+                )}
+                {chapters[active].audit!.soulEvolutionArc && (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <p className="rounded-lg border border-amber-300/20 bg-amber-950/20 p-2 text-slate-200">
+                      <strong className="text-amber-200">Releasing:</strong> {chapters[active].audit!.soulEvolutionArc!.releasing}
+                    </p>
+                    <p className="rounded-lg border border-emerald-300/20 bg-emerald-950/20 p-2 text-slate-200">
+                      <strong className="text-emerald-200">Evolving Toward:</strong> {chapters[active].audit!.soulEvolutionArc!.evolvingToward}
+                    </p>
+                  </div>
+                )}
+                {chapters[active].audit!.stackedWitnesses && chapters[active].audit!.stackedWitnesses!.length > 0 && (
+                  <ul className="list-disc space-y-1 pl-4 text-slate-200">
+                    {chapters[active].audit!.stackedWitnesses!.map((w, idx) => <li key={idx}>{w}</li>)}
+                  </ul>
+                )}
+                <p className="text-slate-400">{chapters[active].audit!.layersIncluded.join(" · ")}</p>
+              </div>
+            </details>
+          )}
         </article>}
       </div>}
     </section>

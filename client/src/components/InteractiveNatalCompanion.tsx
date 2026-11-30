@@ -1,6 +1,9 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Sparkles, Send, User, Bot, RotateCcw, Compass, Heart, Briefcase, Shield, Clock, ChevronRight, Copy, Check } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { readingCacheIdentity } from "@shared/readingIdentity";
+import { readingProse } from "@shared/readingProse";
+import { formatReadingError } from "@/lib/utils";
 import type { ChartResult } from "../../../server/astronomy";
 import { Streamdown } from "streamdown";
 
@@ -74,8 +77,32 @@ We can explore your emotional wiring, career trajectory, relationship blind spot
   const [input, setInput] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const chatVersionRef = useRef(0);
+  const chartIdentityKey = readingCacheIdentity(chart, mode, "");
 
   const chatMutation = trpc.interpretation.chatWithChart.useMutation();
+
+  const createIntroMessage = (): ChatMessage => ({
+    id: `intro-${Date.now()}`,
+    role: "assistant",
+    content: `Welcome to your personal astrological conversation.
+
+Here, all the intricate calculations—degrees, virupas, bounds, Nakshatras, and planetary speeds—work silently in the background. My job is to speak with you like a perceptive, grounded friend and mentor.
+
+We can explore your emotional wiring, career trajectory, relationship blind spots, life seasons, or any specific placements you want to unpack. What part of your life is calling for clarity right now?`,
+    timestamp: new Date(),
+    suggestedFollowUps: [
+      "Walk me through my chart's big story in plain English",
+      "What kind of work or career actually fulfills my wiring?",
+      "What is my biggest blind spot in relationships?",
+    ],
+  });
+
+  useEffect(() => {
+    chatVersionRef.current += 1;
+    setMessages([createIntroMessage()]);
+    hasTriggeredInitial.current = false;
+  }, [chartIdentityKey]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -92,11 +119,12 @@ We can explore your emotional wiring, career trajectory, relationship blind spot
       hasTriggeredInitial.current = true;
       handleSendMessage(initialQuestion);
     }
-  }, [initialQuestion]);
+  }, [initialQuestion, chartIdentityKey]);
 
   const handleSendMessage = (textToSend?: string) => {
     const text = (textToSend ?? input).trim();
     if (!text || chatMutation.isPending) return;
+    const version = ++chatVersionRef.current;
 
     const userMessage: ChatMessage = {
       id: `user-${Date.now()}`,
@@ -123,20 +151,22 @@ We can explore your emotional wiring, career trajectory, relationship blind spot
       },
       {
         onSuccess: data => {
+          if (version !== chatVersionRef.current) return;
           const assistantMessage: ChatMessage = {
             id: `assistant-${Date.now()}`,
             role: "assistant",
-            content: data.answer,
+            content: readingProse(data.answer),
             timestamp: new Date(),
             suggestedFollowUps: data.suggestedFollowUps,
           };
           setMessages(prev => [...prev, assistantMessage]);
         },
         onError: err => {
+          if (version !== chatVersionRef.current) return;
           const errorMessage: ChatMessage = {
             id: `error-${Date.now()}`,
             role: "assistant",
-            content: `I'm having a brief connection pause with the reasoning engine (${err.message}). Your chart is completely safe—please try sending your question once more.`,
+            content: formatReadingError(err),
             timestamp: new Date(),
           };
           setMessages(prev => [...prev, errorMessage]);
@@ -283,7 +313,7 @@ We can explore your emotional wiring, career trajectory, relationship blind spot
               <Bot className="w-3.5 h-3.5" />
             </div>
             <div className="p-3.5 rounded-2xl rounded-tl-none bg-slate-900 border border-slate-800 text-xs text-slate-400 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
+              <span className="w-2 h-2 rounded-full bg-cyan-400" />
               <span>Synthesizing your chart and reasoning through the celestial patterns…</span>
             </div>
           </div>

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const { env } = vi.hoisted(() => ({ env: {
   groqApiKey: "private-test-key", groqModel: "openai/gpt-oss-120b",
-  anthropicApiKey: "old-claude-key", geminiApiKey: "",
+  anthropicApiKey: "old-claude-key", geminiApiKey: "", openrouterApiKey: "",
 } }));
 vi.mock("./_core/env", () => ({ ENV: env }));
 import { getLLMProviderStatus, invokeLLM, listLLMModels } from "./_core/llm";

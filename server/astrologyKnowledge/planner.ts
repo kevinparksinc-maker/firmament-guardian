@@ -19,6 +19,32 @@ export function planKnowledge(
     /when|timing|soon|next|today|current|right time|60 days|future/.test(q);
   const domains = ["western", "vedic", "arabic"];
   const subjects = new Set<string>(["Sun", "Moon", "Ascendant"]);
+  const trackedBodies = [
+    "Sun",
+    "Moon",
+    "Mercury",
+    "Venus",
+    "Mars",
+    "Jupiter",
+    "Saturn",
+    "Uranus",
+    "Neptune",
+    "Pluto",
+    "Chiron",
+    "Ceres",
+    "Pallas",
+    "Juno",
+    "Vesta",
+    "Ascendant",
+    "Descendant",
+    "Midheaven",
+    "North Node",
+    "South Node",
+  ];
+  for (const body of trackedBodies) {
+    const pattern = new RegExp(`\\b${body.toLowerCase().replace(/\s+/g, "\\s+")}\\b`, "i");
+    if (pattern.test(q)) subjects.add(body);
+  }
   const techniques = new Set<string>([
     "aspects",
     "dignity",

@@ -2,8 +2,16 @@ import { useState, useEffect, useRef } from "react";
 import { BookOpen, Compass, Clock, Sparkles, ChevronDown, ShieldCheck, Sliders, Volume2, VolumeX, BookmarkPlus, Eye, Loader2, RefreshCw } from "lucide-react";
 import { Streamdown } from "streamdown";
 import { trpc } from "@/lib/trpc";
+import { readingCacheIdentity } from "@shared/readingIdentity";
+import { readingProse } from "@shared/readingProse";
+import { formatReadingError } from "@/lib/utils";
 import type { ChartResult } from "../../../server/astronomy";
-import type { LifeStageKey } from "../../../server/lifeStoryEngine";
+import type {
+  ChapterVimshottariWindows,
+  LifeStageKey,
+  LifeStoryChapterAudit,
+  LifeStoryPlan,
+} from "../../../server/lifeStoryEngine";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -27,11 +35,27 @@ export function LifeStoryDashboard({ chart, onSaveReading }: LifeStoryDashboardP
     early_adulthood: true,
   });
   const [generatedChapters, setGeneratedChapters] = useState<Record<string, string>>({});
+  const [generatedAudits, setGeneratedAudits] = useState<Record<string, LifeStoryChapterAudit>>({});
+  const [generatedPlans, setGeneratedPlans] = useState<Record<string, LifeStoryPlan>>({});
+  const [generatedDashas, setGeneratedDashas] = useState<Record<string, ChapterVimshottariWindows>>({});
   const [chapterErrors, setChapterErrors] = useState<Record<string, string>>({});
   const [generatingKey, setGeneratingKey] = useState<LifeStageKey | null>(null);
-  const generationLock = useRef(false);
   const [isAuditingOpen, setIsAuditingOpen] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const generationLock = useRef(false);
+  const generationVersion = useRef(0);
+  const chartIdentityKey = readingCacheIdentity(chart, "natal", "");
+
+  useEffect(() => {
+    generationVersion.current += 1;
+    generationLock.current = false;
+    setGeneratingKey(null);
+    setGeneratedChapters({});
+    setGeneratedAudits({});
+    setGeneratedPlans({});
+    setGeneratedDashas({});
+    setChapterErrors({});
+  }, [chartIdentityKey]);
 
   // tRPC query to calculate chronological milestones, profections, and chapters
   const cyclesQuery = trpc.lifeStory.calculateCycles.useQuery(
@@ -71,18 +95,23 @@ export function LifeStoryDashboard({ chart, onSaveReading }: LifeStoryDashboardP
   const handleGenerateChapter = async (chapterKey: LifeStageKey) => {
     if (generationLock.current || generateChapterMutation.isPending) return;
     generationLock.current = true;
+    const version = ++generationVersion.current;
     setGeneratingKey(chapterKey);
-    setChapterErrors(prev => ({ ...prev, [chapterKey]: "" }));
+    setChapterErrors(prev => {
+      const next = { ...prev };
+      delete next[chapterKey];
+      return next;
+    });
     setExpandedChapterKeys(prev => ({ ...prev, [chapterKey]: true }));
     try {
       // Only use the scrubbed timeline selection when it belongs to this chapter.
       // Otherwise the server chooses an age inside the chapter's own interval.
-      const selectedChapter = chapters.find(ch => ch.key === chapterKey);
+      const targetChapter = chapters.find(c => c.key === chapterKey);
       const chapterAge =
         selectedAge !== null &&
-        selectedChapter &&
-        selectedAge >= selectedChapter.ageRange[0] &&
-        selectedAge < selectedChapter.ageRange[1]
+        targetChapter &&
+        selectedAge >= targetChapter.ageRange[0] &&
+        selectedAge <= targetChapter.ageRange[1]
           ? selectedAge
           : undefined;
       toast.info("Master Interpreter is synthesizing your life story chapter...");
@@ -91,22 +120,44 @@ export function LifeStoryDashboard({ chart, onSaveReading }: LifeStoryDashboardP
         chapterKey,
         selectedAge: chapterAge,
       });
+      if (version !== generationVersion.current) return;
       if (typeof res.content !== "string" || !res.content.trim()) {
         throw new Error("The interpretation service returned an empty chapter. Retry this chapter.");
       }
       setGeneratedChapters(prev => ({
         ...prev,
-        [chapterKey]: res.content,
+        [chapterKey]: readingProse(res.content),
       }));
+      if (res.audit) {
+        setGeneratedAudits(prev => ({
+          ...prev,
+          [chapterKey]: res.audit,
+        }));
+      }
+      if (res.genesisPlan) {
+        setGeneratedPlans(prev => ({
+          ...prev,
+          [chapterKey]: res.genesisPlan,
+        }));
+      }
+      if (res.dashaWindows) {
+        setGeneratedDashas(prev => ({
+          ...prev,
+          [chapterKey]: res.dashaWindows,
+        }));
+      }
       setExpandedChapterKeys(prev => ({ ...prev, [chapterKey]: true }));
       toast.success(`${res.title} chapter generated successfully!`);
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to generate chapter. Please retry.";
-      setChapterErrors(prev => ({ ...prev, [chapterKey]: message }));
-      toast.error(message);
+      if (version !== generationVersion.current) return;
+      const friendly = formatReadingError(err, "Failed to generate this life story chapter. Please retry.");
+      setChapterErrors(prev => ({ ...prev, [chapterKey]: friendly }));
+      toast.error(friendly);
     } finally {
-      generationLock.current = false;
-      setGeneratingKey(null);
+      if (version === generationVersion.current) {
+        generationLock.current = false;
+        setGeneratingKey(null);
+      }
     }
   };
 
@@ -150,6 +201,9 @@ export function LifeStoryDashboard({ chart, onSaveReading }: LifeStoryDashboardP
           activeAge,
           profection,
           generatedChapters,
+          generatedAudits,
+          generatedPlans,
+          generatedDashas,
         },
       },
       {
@@ -185,9 +239,9 @@ export function LifeStoryDashboard({ chart, onSaveReading }: LifeStoryDashboardP
               Chronological <em>Life Story</em>
             </h1>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300">
-              Read a chronological life story based on symbolic chart testimony and changing life-stage themes.
-              Draws on Annual Profections, indicative cycle windows, Vimshottari Dasha, and
-              dual God/Agent frames. Life events are interpretive possibilities, not verified history.
+              Transform your natal chart and planetary returns into a continuous biographical arc.
+              Grounded in exact Hellenistic Annual Profections, major planetary return cycles,
+              Vimshottari Dasha, and dual God/Agent reference frames.
             </p>
           </div>
 
@@ -544,7 +598,7 @@ export function LifeStoryDashboard({ chart, onSaveReading }: LifeStoryDashboardP
                   {chapter.keyCycles.length > 0 && (
                     <div className="space-y-2">
                       <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                        Approximate Life-Cycle Windows ({chapter.keyCycles.length})
+                        Major Planetary Cycles ({chapter.keyCycles.length})
                       </h4>
                       <div className="grid gap-2 sm:grid-cols-2">
                         {chapter.keyCycles.map(cycle => (
@@ -567,23 +621,48 @@ export function LifeStoryDashboard({ chart, onSaveReading }: LifeStoryDashboardP
                             <p className="mt-1 text-[11px] text-slate-300 leading-relaxed">
                               {cycle.description}
                             </p>
+                            <div className="mt-2 text-[10px] text-emerald-300 bg-emerald-400/10 p-1.5 rounded-lg border border-emerald-400/20">
+                              <strong>Remedy / Practice:</strong> {cycle.constructiveAdvice}
+                            </div>
                           </div>
                         ))}
                       </div>
                     </div>
                   )}
 
+                  {/* Persistent generation progress & error status */}
                   {isGenerating && (
-                    <div role="status" aria-live="polite" className="flex items-center gap-3 rounded-xl border border-fuchsia-300/30 bg-fuchsia-950/40 p-4 text-sm text-fuchsia-100">
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className="flex items-center gap-3 rounded-xl border border-fuchsia-300/30 bg-fuchsia-950/40 p-4 text-sm text-fuchsia-100"
+                    >
                       <Loader2 size={20} className="shrink-0 animate-spin" />
-                      <div><p className="font-semibold">Generating this chapter…</p><p className="mt-1 text-xs text-fuchsia-200/80">Your request is in progress. The chapter will appear here when the interpretation service returns.</p></div>
+                      <div>
+                        <p className="font-semibold">Generating this chapter…</p>
+                        <p className="mt-1 text-xs text-fuchsia-200/80">
+                          Your request is in progress. The chapter will appear here when the
+                          interpretation service returns.
+                        </p>
+                      </div>
                     </div>
                   )}
                   {chapterError && !isGenerating && (
-                    <div role="alert" className="rounded-xl border border-rose-400/40 bg-rose-950/40 p-4 text-sm text-rose-100">
+                    <div
+                      role="alert"
+                      className="rounded-xl border border-rose-400/40 bg-rose-950/40 p-4 text-sm text-rose-100"
+                    >
                       <p className="font-semibold">Chapter generation failed</p>
                       <p className="mt-1 whitespace-pre-wrap break-words text-xs">{chapterError}</p>
-                      <button type="button" disabled={generationBusy} onClick={() => void handleGenerateChapter(chapter.key)} className="mt-3 rounded-lg border border-rose-300/40 px-3 py-2 text-xs font-semibold disabled:opacity-60">Retry Chapter</button>
+                      <button
+                        type="button"
+                        disabled={generationBusy}
+                        onClick={() => void handleGenerateChapter(chapter.key)}
+                        className="mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-rose-300/40 px-3 py-2 text-xs font-semibold hover:bg-rose-400/15 disabled:opacity-60"
+                      >
+                        <RefreshCw size={13} />
+                        <span>Retry Chapter</span>
+                      </button>
                     </div>
                   )}
 
@@ -607,19 +686,148 @@ export function LifeStoryDashboard({ chart, onSaveReading }: LifeStoryDashboardP
                       </div>
 
                       <div className="prose prose-invert prose-fuchsia max-w-none text-sm leading-8 text-slate-200">
-                        <Streamdown>{narrative}</Streamdown>
+                        <Streamdown>{readingProse(narrative)}</Streamdown>
                       </div>
+
+                      {generatedAudits[chapter.key] && (
+                        <details className="rounded-xl border border-white/10 bg-black/35 p-3.5 text-xs">
+                          <summary className="cursor-pointer font-semibold uppercase tracking-wider text-amber-200/90">
+                            Vedic karmic evidence, Dasha windows &amp; wired layers (
+                            {generatedAudits[chapter.key].layersIncluded.length} layers active)
+                          </summary>
+                          <div className="mt-3 space-y-3">
+                            {generatedAudits[chapter.key].controllingThesis && (
+                              <div className="space-y-1 border-b border-white/10 pb-2.5">
+                                <p className="text-[11px] font-semibold uppercase tracking-wider text-fuchsia-200/90">
+                                  Controlling karmic thesis
+                                </p>
+                                <p className="leading-5 text-slate-100">
+                                  {generatedAudits[chapter.key].controllingThesis}
+                                </p>
+                              </div>
+                            )}
+                            {generatedAudits[chapter.key].soulEvolutionArc && (
+                              <div className="grid gap-2 border-b border-white/10 pb-2.5 sm:grid-cols-2">
+                                <div className="rounded-lg border border-amber-300/20 bg-amber-950/20 p-2.5">
+                                  <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-200">
+                                    Releasing
+                                  </p>
+                                  <p className="mt-1 leading-5 text-slate-200">
+                                    {generatedAudits[chapter.key].soulEvolutionArc!.releasing}
+                                  </p>
+                                </div>
+                                <div className="rounded-lg border border-emerald-300/20 bg-emerald-950/20 p-2.5">
+                                  <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-200">
+                                    Evolving Toward
+                                  </p>
+                                  <p className="mt-1 leading-5 text-slate-200">
+                                    {generatedAudits[chapter.key].soulEvolutionArc!.evolvingToward}
+                                  </p>
+                                </div>
+                              </div>
+                            )}
+                            {generatedDashas[chapter.key] && (
+                              <div className="space-y-1.5 border-b border-white/10 pb-2.5">
+                                <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-200/90">
+                                  Overlapping Vimshottari Mahadasha / Antardasha Windows
+                                </p>
+                                {generatedDashas[chapter.key].available ? (
+                                  <ul className="list-disc space-y-1 pl-4 text-slate-200">
+                                    {generatedDashas[chapter.key].mahadashas.map(md => (
+                                      <li key={md.evidenceId}>
+                                        <strong>{md.lord} Mahadasha</strong> ({md.start} – {md.end})
+                                        {md.antardashas.length > 0 && (
+                                          <span className="text-slate-400">
+                                            {" "}· Sub-periods: {md.antardashas.map(ad => `${ad.antardashaLord} (${ad.start.slice(0, 7)})`).join(", ")}
+                                          </span>
+                                        )}
+                                      </li>
+                                    ))}
+                                  </ul>
+                                ) : (
+                                  <p className="text-amber-200/90">
+                                    {generatedDashas[chapter.key].timingGap ?? generatedDashas[chapter.key].reason}
+                                  </p>
+                                )}
+                              </div>
+                            )}
+                            {generatedAudits[chapter.key].stackedWitnesses &&
+                              generatedAudits[chapter.key].stackedWitnesses!.length > 0 && (
+                                <div className="space-y-1.5 border-b border-white/10 pb-2.5">
+                                  <p className="text-[11px] font-semibold uppercase tracking-wider text-cyan-200/90">
+                                    Colliding chart witnesses behind this chapter
+                                  </p>
+                                  <ul className="list-disc space-y-1 pl-4 text-slate-200">
+                                    {generatedAudits[chapter.key].stackedWitnesses!.map((w, wIdx) => (
+                                      <li key={wIdx}>{w}</li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+                            {generatedPlans[chapter.key]?.beats && generatedPlans[chapter.key].beats.length > 0 && (
+                              <div className="space-y-2 border-b border-white/10 pb-2.5">
+                                <p className="text-[11px] font-semibold uppercase tracking-wider text-violet-200/90">
+                                  Structured chronological developments ({generatedPlans[chapter.key].beats.length})
+                                </p>
+                                <div className="space-y-2">
+                                  {generatedPlans[chapter.key].beats.map((beat, bIdx) => (
+                                    <div key={bIdx} className="rounded-lg border border-white/10 bg-white/5 p-2.5 space-y-1">
+                                      <p className="font-semibold text-white">
+                                        {beat.timingWindow} · {beat.lifeDomain}
+                                      </p>
+                                      <p className="text-slate-200">
+                                        <span className="text-amber-200">Leading Vedic Evidence:</span> {beat.leadingVedicEvidence}
+                                      </p>
+                                      <p className="text-slate-300">
+                                        <span className="text-cyan-200">Behavioral Response:</span> {beat.behavioralResponse}
+                                      </p>
+                                      <p className="text-slate-400">
+                                        <span className="text-slate-300">Corroboration / Limits:</span> {beat.corroborationOrLimitations}
+                                      </p>
+                                      <p className="font-mono text-[10px] text-slate-400">
+                                        Evidence IDs: {beat.findingIds.join(", ")}
+                                      </p>
+                                    </div>
+                                  ))}
+                                </div>
+                                {generatedPlans[chapter.key].gaps.length > 0 && (
+                                  <div className="pt-1 text-amber-200/85">
+                                    <p className="text-[10px] font-semibold uppercase tracking-wider">Timing &amp; Evidence Gaps</p>
+                                    <ul className="list-disc pl-4 mt-1 space-y-0.5">
+                                      {generatedPlans[chapter.key].gaps.map((g, gIdx) => (
+                                        <li key={gIdx}>{g}</li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                            <div className="space-y-1">
+                              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                                Calculated layers wired into this chapter
+                              </p>
+                              <p className="leading-5 text-slate-300">
+                                {generatedAudits[chapter.key].layersIncluded.join(" · ")}
+                              </p>
+                            </div>
+                          </div>
+                        </details>
+                      )}
                     </div>
                   ) : (
                     <div className="rounded-2xl border border-dashed border-white/15 bg-black/20 p-8 text-center space-y-3">
                       <BookOpen size={32} className="mx-auto text-fuchsia-300/60" />
                       <div>
                         <h4 className="font-serif text-lg font-semibold text-white">
-                          {isGenerating ? "Writing your chapter…" : chapterError ? "Chapter not generated" : "Chapter Narrative Unwritten"}
+                          {isGenerating
+                            ? "Writing your chapter…"
+                            : chapterError
+                            ? "Chapter not generated"
+                            : "Chapter Narrative Unwritten"}
                         </h4>
                         <p className="text-xs text-slate-400 mt-1 max-w-md mx-auto">
                           Click below to have the Master Interpreter synthesize this chapter using
-                          your exact natal chart, profections, and active planetary returns.
+                          your exact natal chart, stage-wide profections, and active planetary returns.
                         </p>
                       </div>
                       <button
@@ -629,8 +837,18 @@ export function LifeStoryDashboard({ chart, onSaveReading }: LifeStoryDashboardP
                         aria-busy={isGenerating}
                         className="disabled:opacity-60 disabled:cursor-not-allowed inline-flex min-h-11 items-center gap-2 rounded-xl border border-fuchsia-400/50 bg-fuchsia-500/20 px-5 text-xs font-semibold text-white shadow-[0_0_20px_rgba(217,70,239,0.2)] hover:bg-fuchsia-500/30"
                       >
-                        {isGenerating ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
-                        <span>{isGenerating ? "Synthesizing chapter…" : chapterError ? "Retry " + chapter.title : "Generate " + chapter.title}</span>
+                        {isGenerating ? (
+                          <Loader2 size={14} className="animate-spin" />
+                        ) : (
+                          <Sparkles size={14} />
+                        )}
+                        <span>
+                          {isGenerating
+                            ? "Synthesizing chapter…"
+                            : chapterError
+                            ? `Retry ${chapter.title}`
+                            : `Generate ${chapter.title}`}
+                        </span>
                       </button>
                     </div>
                   )}

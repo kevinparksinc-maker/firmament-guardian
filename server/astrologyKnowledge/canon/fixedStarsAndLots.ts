@@ -386,44 +386,760 @@ const FIXED_STAR_DOCTRINE: Record<
       epistemicCategory: "TRADITION",
     },
   },
+
+  Pleiades: {
+    isRoyalStar: false,
+    constellation: "M45 Tauri (The Seven Sisters / Alcyone Reference Point)",
+    astronomicalFact: {
+      category: "FACT",
+      statement:
+        "Open star cluster in Taurus (anchored at Alcyone, η Tauri), one of the earliest recorded naked-eye asterisms near the ecliptic.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Stellar Catalog / Firmament Locked Hybrid Frame (35.20°)",
+        epistemicCategory: "FACT",
+      },
+    },
+    ptolemaicPlanetaryNature: "Of the nature of the Moon and Mars",
+    traditionalMeaning:
+      "Deep emotional sensitivity, prophetic or visionary perception, artistic poignancy, and mourning transformed into collective empathy.",
+    giftWhenIntegrated:
+      "Heightened inner sight, compassionate artistry, and the ability to give voice to unspoken grief or longing.",
+    nemesisOrTest:
+      "Judgmental sharpness, emotional overwhelm, or losing perspective through chronic sorrow or grievance.",
+    firmamentOrbRule: {
+      category: "FIRMAMENT_CANON",
+      statement:
+        "Locked at 35°12′ (Taurus 05°12′) in the Firmament Hybrid Zodiac; evaluated within a 2° major-aspect orb.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Firmament Fixed Star Doctrine",
+        epistemicCategory: "FIRMAMENT_CANON",
+      },
+    },
+    provenance: {
+      tradition: "hellenistic",
+      sourceTitle: "Ptolemy, Tetrabiblos I.9; Anonymous of 379; Robson; Brady",
+      epistemicCategory: "TRADITION",
+    },
+  },
+
+  Betelgeuse: {
+    isRoyalStar: false,
+    constellation: "Alpha Orionis (The Right Shoulder of Orion)",
+    astronomicalFact: {
+      category: "FACT",
+      statement:
+        "First-magnitude red supergiant (α Orionis) marking the raised shoulder of Orion.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Stellar Catalog / Firmament Locked Hybrid Frame (63.9667°)",
+        epistemicCategory: "FACT",
+      },
+    },
+    ptolemaicPlanetaryNature: "Of the nature of Mars and Mercury",
+    traditionalMeaning:
+      "Unconstrained ambition, decisive command, material fortune, and rapid rise through energetic execution and visible leadership.",
+    giftWhenIntegrated:
+      "Bold executive drive, swift strategic coordination, and earning honors through tangible results.",
+    nemesisOrTest:
+      "Impulsive overreach, impatience with restraint, or escalating conflict when thwarted.",
+    firmamentOrbRule: {
+      category: "FIRMAMENT_CANON",
+      statement:
+        "Locked at 63°58′ (Gemini 03°58′) in the Firmament Hybrid Zodiac; evaluated within a 2° major-aspect orb.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Firmament Fixed Star Doctrine",
+        epistemicCategory: "FIRMAMENT_CANON",
+      },
+    },
+    provenance: {
+      tradition: "hellenistic",
+      sourceTitle: "Ptolemy, Tetrabiblos I.9; Anonymous of 379; Robson",
+      epistemicCategory: "TRADITION",
+    },
+  },
+
+  Bellatrix: {
+    isRoyalStar: false,
+    constellation: "Gamma Orionis (The Female Warrior / Left Shoulder of Orion)",
+    astronomicalFact: {
+      category: "FACT",
+      statement:
+        "Second-magnitude blue-white giant star (γ Orionis) marking Orion's left shoulder.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Stellar Catalog / Firmament Locked Hybrid Frame (56.1667°)",
+        epistemicCategory: "FACT",
+      },
+    },
+    ptolemaicPlanetaryNature: "Of the nature of Mars and Mercury",
+    traditionalMeaning:
+      "Courage forged through adversity, rapid decision-making, martial eloquence, and success won only by confronting shadow or resistance directly.",
+    giftWhenIntegrated:
+      "Fearless strategic candor, resilience under fire, and hard-won authority.",
+    nemesisOrTest:
+      "Reckless provocation, combative defensiveness, or victory undone by pride.",
+    firmamentOrbRule: {
+      category: "FIRMAMENT_CANON",
+      statement:
+        "Locked at 56°10′ (Taurus 26°10′) in the Firmament Hybrid Zodiac; evaluated within a 2° major-aspect orb.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Firmament Fixed Star Doctrine",
+        epistemicCategory: "FIRMAMENT_CANON",
+      },
+    },
+    provenance: {
+      tradition: "hellenistic",
+      sourceTitle: "Ptolemy, Tetrabiblos I.9; Robson; Brady",
+      epistemicCategory: "TRADITION",
+    },
+  },
+
+  Alnitak: {
+    isRoyalStar: false,
+    constellation: "Zeta Orionis (Eastern Star of Orion's Belt)",
+    astronomicalFact: {
+      category: "FACT",
+      statement:
+        "Triple star system (ζ Orionis) forming the eastern anchor of Orion's Belt near the celestial equator.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Stellar Catalog / Firmament Locked Hybrid Frame (59.90°)",
+        epistemicCategory: "FACT",
+      },
+    },
+    ptolemaicPlanetaryNature: "Of the nature of Jupiter and Saturn",
+    traditionalMeaning:
+      "Disciplined stewardship, administrative stamina, and building structured enterprises that endure through measured authority.",
+    giftWhenIntegrated:
+      "Patient command, architectural planning, and steady follow-through on ambitious commitments.",
+    nemesisOrTest:
+      "Overburdening oneself with duty, austerity, or stubborn attachment to hierarchy.",
+    firmamentOrbRule: {
+      category: "FIRMAMENT_CANON",
+      statement:
+        "Locked at 59°54′ (Taurus 29°54′) in the Firmament Hybrid Zodiac; evaluated within a 2° major-aspect orb.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Firmament Fixed Star Doctrine",
+        epistemicCategory: "FIRMAMENT_CANON",
+      },
+    },
+    provenance: {
+      tradition: "hellenistic",
+      sourceTitle: "Ptolemy, Tetrabiblos I.9 (Orion Belt); Robson; Ebertin",
+      epistemicCategory: "TRADITION",
+    },
+  },
+
+  Alnilam: {
+    isRoyalStar: false,
+    constellation: "Epsilon Orionis (Central Star of Orion's Belt — String of Pearls)",
+    astronomicalFact: {
+      category: "FACT",
+      statement:
+        "Luminous blue supergiant (ε Orionis) forming the central jewel of Orion's Belt.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Stellar Catalog / Firmament Locked Hybrid Frame (58.6833°)",
+        epistemicCategory: "FACT",
+      },
+    },
+    ptolemaicPlanetaryNature: "Of the nature of Jupiter and Saturn",
+    traditionalMeaning:
+      "Public honors, sudden spotlight, and high-profile responsibility that tests whether achievement is built for fleeting applause or lasting value.",
+    giftWhenIntegrated:
+      "Radiant composure in public office and uniting disparate efforts into a coherent whole.",
+    nemesisOrTest:
+      "Fleeting recognition, burnout from relentless visibility, or confusing status with substance.",
+    firmamentOrbRule: {
+      category: "FIRMAMENT_CANON",
+      statement:
+        "Locked at 58°41′ (Taurus 28°41′) in the Firmament Hybrid Zodiac; evaluated within a 2° major-aspect orb.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Firmament Fixed Star Doctrine",
+        epistemicCategory: "FIRMAMENT_CANON",
+      },
+    },
+    provenance: {
+      tradition: "hellenistic",
+      sourceTitle: "Ptolemy, Tetrabiblos I.9 (Orion Belt); Robson; Brady",
+      epistemicCategory: "TRADITION",
+    },
+  },
+
+  Mintaka: {
+    isRoyalStar: false,
+    constellation: "Delta Orionis (Western Star of Orion's Belt)",
+    astronomicalFact: {
+      category: "FACT",
+      statement:
+        "Multiple star system (δ Orionis) lying almost directly on the celestial equator as the western star of Orion's Belt.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Stellar Catalog / Firmament Locked Hybrid Frame (57.5833°)",
+        epistemicCategory: "FACT",
+      },
+    },
+    ptolemaicPlanetaryNature: "Of the nature of Jupiter and Saturn (with Mercurial precision)",
+    traditionalMeaning:
+      "Resourceful fortune, keen organizational perception, and navigating complex structures with alert timing.",
+    giftWhenIntegrated:
+      "Clear-eyed diplomacy, disciplined resource stewardship, and reliable judgment in pivotal negotiations.",
+    nemesisOrTest:
+      "Over-caution, hyper-control, or hesitating at decisive thresholds.",
+    firmamentOrbRule: {
+      category: "FIRMAMENT_CANON",
+      statement:
+        "Locked at 57°35′ (Taurus 27°35′) in the Firmament Hybrid Zodiac; evaluated within a 2° major-aspect orb.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Firmament Fixed Star Doctrine",
+        epistemicCategory: "FIRMAMENT_CANON",
+      },
+    },
+    provenance: {
+      tradition: "hellenistic",
+      sourceTitle: "Ptolemy, Tetrabiblos I.9 (Orion Belt); Robson",
+      epistemicCategory: "TRADITION",
+    },
+  },
+
+  Castor: {
+    isRoyalStar: false,
+    constellation: "Alpha Geminorum (The Mortal Twin)",
+    astronomicalFact: {
+      category: "FACT",
+      statement:
+        "Sextuple star system (α Geminorum) marking the head of the mortal twin in Gemini.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Stellar Catalog / Firmament Locked Hybrid Frame (85.45°)",
+        epistemicCategory: "FACT",
+      },
+    },
+    ptolemaicPlanetaryNature: "Of the nature of Mercury",
+    traditionalMeaning:
+      "Razor-sharp intellect, storytelling, literary or communicative distinction, and sudden swings between brilliance and vulnerability.",
+    giftWhenIntegrated:
+      "Inventive articulation, subtle wit, and translating complex ideas into compelling cultural form.",
+    nemesisOrTest:
+      "Nervous over-extension, verbal sharpness that wounds, or abrupt reversals after rapid ascent.",
+    firmamentOrbRule: {
+      category: "FIRMAMENT_CANON",
+      statement:
+        "Locked at 85°27′ (Gemini 25°27′) in the Firmament Hybrid Zodiac; evaluated within a 2° major-aspect orb.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Firmament Fixed Star Doctrine",
+        epistemicCategory: "FIRMAMENT_CANON",
+      },
+    },
+    provenance: {
+      tradition: "hellenistic",
+      sourceTitle: "Ptolemy, Tetrabiblos I.9; Anonymous of 379; Robson; Brady",
+      epistemicCategory: "TRADITION",
+    },
+  },
+
+  Pollux: {
+    isRoyalStar: false,
+    constellation: "Beta Geminorum (The Immortal Twin)",
+    astronomicalFact: {
+      category: "FACT",
+      statement:
+        "Brightest star in Gemini (β Geminorum), an orange giant marking the immortal twin.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Stellar Catalog / Firmament Locked Hybrid Frame (88.4333°)",
+        epistemicCategory: "FACT",
+      },
+    },
+    ptolemaicPlanetaryNature: "Of the nature of Mars",
+    traditionalMeaning:
+      "Hard-edged candor, fearless endurance through trials, investigative realism, and learning truth through direct experience rather than theory.",
+    giftWhenIntegrated:
+      "Unflinching honesty, resilience under harsh criticism, and athletic or strategic tenacity.",
+    nemesisOrTest:
+      "Harshness, cynicism, or seeking confrontation when patience would prevail.",
+    firmamentOrbRule: {
+      category: "FIRMAMENT_CANON",
+      statement:
+        "Locked at 88°26′ (Gemini 28°26′) in the Firmament Hybrid Zodiac; evaluated within a 2° major-aspect orb.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Firmament Fixed Star Doctrine",
+        epistemicCategory: "FIRMAMENT_CANON",
+      },
+    },
+    provenance: {
+      tradition: "hellenistic",
+      sourceTitle: "Ptolemy, Tetrabiblos I.9; Anonymous of 379; Robson; Brady",
+      epistemicCategory: "TRADITION",
+    },
+  },
+
+  Procyon: {
+    isRoyalStar: false,
+    constellation: "Alpha Canis Minoris (The Star Before the Dog)",
+    astronomicalFact: {
+      category: "FACT",
+      statement:
+        "First-magnitude binary star (α Canis Minoris) rising just ahead of Sirius in the night sky.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Stellar Catalog / Firmament Locked Hybrid Frame (90.9833°)",
+        epistemicCategory: "FACT",
+      },
+    },
+    ptolemaicPlanetaryNature: "Of the nature of Mercury and Mars",
+    traditionalMeaning:
+      "Swift initiative, decisive breakthroughs, and sudden elevation that demands disciplined consolidation so gains do not evaporate quickly.",
+    giftWhenIntegrated:
+      "Quick-witted resourcefulness, courage to seize fleeting openings, and energetic execution.",
+    nemesisOrTest:
+      "Haste, impatience, or treating a fast breakthrough as permanent without building roots.",
+    firmamentOrbRule: {
+      category: "FIRMAMENT_CANON",
+      statement:
+        "Locked at 90°59′ (Cancer 00°59′) in the Firmament Hybrid Zodiac; evaluated within a 2° major-aspect orb.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Firmament Fixed Star Doctrine",
+        epistemicCategory: "FIRMAMENT_CANON",
+      },
+    },
+    provenance: {
+      tradition: "hellenistic",
+      sourceTitle: "Ptolemy, Tetrabiblos I.9; Anonymous of 379; Robson; Brady",
+      epistemicCategory: "TRADITION",
+    },
+  },
+
+  Capella: {
+    isRoyalStar: false,
+    constellation: "Alpha Aurigae (The She-Goat / Charioteer's Star)",
+    astronomicalFact: {
+      category: "FACT",
+      statement:
+        "First-magnitude quadruple star system (α Aurigae), the brightest star in Auriga.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Stellar Catalog / Firmament Locked Hybrid Frame (57.0667°)",
+        epistemicCategory: "FACT",
+      },
+    },
+    ptolemaicPlanetaryNature: "Of the nature of Mars and Mercury",
+    traditionalMeaning:
+      "Fierce love of independence, intellectual curiosity, inventive agility, and honor won through self-directed freedom rather than conformity.",
+    giftWhenIntegrated:
+      "Independent thinking, resourceful adaptability, and protecting autonomy for oneself and others.",
+    nemesisOrTest:
+      "Restlessness, contrarian resistance to helpful guidance, or scattering focus across too many pursuits.",
+    firmamentOrbRule: {
+      category: "FIRMAMENT_CANON",
+      statement:
+        "Locked at 57°04′ (Taurus 27°04′) in the Firmament Hybrid Zodiac; evaluated within a 2° major-aspect orb.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Firmament Fixed Star Doctrine",
+        epistemicCategory: "FIRMAMENT_CANON",
+      },
+    },
+    provenance: {
+      tradition: "hellenistic",
+      sourceTitle: "Ptolemy, Tetrabiblos I.9; Anonymous of 379; Robson; Brady",
+      epistemicCategory: "TRADITION",
+    },
+  },
+
+  Arcturus: {
+    isRoyalStar: false,
+    constellation: "Alpha Boötis (The Bear-Watcher / Path-Finder)",
+    astronomicalFact: {
+      category: "FACT",
+      statement:
+        "Brightest star in the northern celestial hemisphere (α Boötis), a first-magnitude orange giant.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Stellar Catalog / Firmament Locked Hybrid Frame (179.45°)",
+        epistemicCategory: "FACT",
+      },
+    },
+    ptolemaicPlanetaryNature: "Of the nature of Jupiter and Mars",
+    traditionalMeaning:
+      "Pathfinding leadership, opening uncharted frontiers, protective guardianship, and enduring renown earned through principled initiative.",
+    giftWhenIntegrated:
+      "Pioneering a new standard or direction that guides others across unfamiliar territory.",
+    nemesisOrTest:
+      "Headstrong stubbornness, belligerent righteousness, or refusing to pace bold leaps.",
+    firmamentOrbRule: {
+      category: "FIRMAMENT_CANON",
+      statement:
+        "Locked at 179°27′ (Virgo 29°27′) in the Firmament Hybrid Zodiac; evaluated within a 2° major-aspect orb.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Firmament Fixed Star Doctrine",
+        epistemicCategory: "FIRMAMENT_CANON",
+      },
+    },
+    provenance: {
+      tradition: "hellenistic",
+      sourceTitle: "Ptolemy, Tetrabiblos I.9; Anonymous of 379; Robson; Brady",
+      epistemicCategory: "TRADITION",
+    },
+  },
+
+  Vega: {
+    isRoyalStar: false,
+    constellation: "Alpha Lyrae (The Falling Eagle / Harp of Orpheus)",
+    astronomicalFact: {
+      category: "FACT",
+      statement:
+        "First-magnitude star (α Lyrae), brightest star of Lyra and historic northern pole anchor.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Stellar Catalog / Firmament Locked Hybrid Frame (260.5333°)",
+        epistemicCategory: "FACT",
+      },
+    },
+    ptolemaicPlanetaryNature: "Of the nature of Venus and Mercury",
+    traditionalMeaning:
+      "Artistic enchantment, magnetic charisma, musical or aesthetic refinement, and persuasive cultural grace.",
+    giftWhenIntegrated:
+      "Captivating creative presence, refined aesthetic mastery, and harmonizing audiences through artistry.",
+    nemesisOrTest:
+      "Vanity, theatrical aloofness, or using charm to evade practical accountability.",
+    firmamentOrbRule: {
+      category: "FIRMAMENT_CANON",
+      statement:
+        "Locked at 260°32′ (Sagittarius 20°32′) in the Firmament Hybrid Zodiac; evaluated within a 2° major-aspect orb.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Firmament Fixed Star Doctrine",
+        epistemicCategory: "FIRMAMENT_CANON",
+      },
+    },
+    provenance: {
+      tradition: "hellenistic",
+      sourceTitle: "Ptolemy, Tetrabiblos I.9; Anonymous of 379; Robson; Brady",
+      epistemicCategory: "TRADITION",
+    },
+  },
+
+  Deneb: {
+    isRoyalStar: false,
+    constellation: "Alpha Cygni (Deneb Adige — The Tail of the Swan)",
+    astronomicalFact: {
+      category: "FACT",
+      statement:
+        "First-magnitude blue-white supergiant (α Cygni), one of the most intrinsically luminous naked-eye stars.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Stellar Catalog / Firmament Locked Hybrid Frame (310.5333°)",
+        epistemicCategory: "FACT",
+      },
+    },
+    ptolemaicPlanetaryNature: "Of the nature of Venus and Mercury",
+    traditionalMeaning:
+      "Elevated artistic idealism, visionary breadth, quick learning, and guiding others through poetic, spiritual, or cultural imagination.",
+    giftWhenIntegrated:
+      "Sweeping creative vision, inspiring grace, and translating lofty ideals into accessible art or teaching.",
+    nemesisOrTest:
+      "Detachment from mundane details or disillusionment when reality falls short of the ideal.",
+    firmamentOrbRule: {
+      category: "FIRMAMENT_CANON",
+      statement:
+        "Locked at 310°32′ (Aquarius 10°32′) in the Firmament Hybrid Zodiac; evaluated within a 2° major-aspect orb.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Firmament Fixed Star Doctrine",
+        epistemicCategory: "FIRMAMENT_CANON",
+      },
+    },
+    provenance: {
+      tradition: "hellenistic",
+      sourceTitle: "Ptolemy, Tetrabiblos I.9; Robson; Brady",
+      epistemicCategory: "TRADITION",
+    },
+  },
+
+  Altair: {
+    isRoyalStar: false,
+    constellation: "Alpha Aquilae (The Flying Eagle)",
+    astronomicalFact: {
+      category: "FACT",
+      statement:
+        "First-magnitude fast-rotating star (α Aquilae) marking the neck of the Eagle.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Stellar Catalog / Firmament Locked Hybrid Frame (276.9999°)",
+        epistemicCategory: "FACT",
+      },
+    },
+    ptolemaicPlanetaryNature: "Of the nature of Mars and Jupiter",
+    traditionalMeaning:
+      "Bold daring, eagle-eyed ambition, willingness to take decisive risks, and sudden ascent through fearless initiative.",
+    giftWhenIntegrated:
+      "High-altitude vision, decisive courage in high-stakes moments, and rallying others to bold standards.",
+    nemesisOrTest:
+      "Overconfidence, rash risk-taking, or mistaking adrenaline for sound strategy.",
+    firmamentOrbRule: {
+      category: "FIRMAMENT_CANON",
+      statement:
+        "Locked at 277°00′ (Capricorn 07°00′) in the Firmament Hybrid Zodiac; evaluated within a 2° major-aspect orb.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Firmament Fixed Star Doctrine",
+        epistemicCategory: "FIRMAMENT_CANON",
+      },
+    },
+    provenance: {
+      tradition: "hellenistic",
+      sourceTitle: "Ptolemy, Tetrabiblos I.9; Anonymous of 379; Robson; Brady",
+      epistemicCategory: "TRADITION",
+    },
+  },
+
+  Canopus: {
+    isRoyalStar: false,
+    constellation: "Alpha Carinae (The Rudder / Navigator of the Ship Argo)",
+    astronomicalFact: {
+      category: "FACT",
+      statement:
+        "Second-brightest star in Earth's night sky (α Carinae), historic southern navigation beacon.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Stellar Catalog / Firmament Locked Hybrid Frame (80.1667°)",
+        epistemicCategory: "FACT",
+      },
+    },
+    ptolemaicPlanetaryNature: "Of the nature of Saturn and Jupiter",
+    traditionalMeaning:
+      "Long-range navigation, steadiness through vast journeys, principled stewardship, and steering complex collective ventures to safe harbor.",
+    giftWhenIntegrated:
+      "Strategic foresight, calm command across long horizons, and preserving integrity during protracted voyages.",
+    nemesisOrTest:
+      "Excessive conservatism, stubborn adherence to outdated maps, or heavy personal austerity.",
+    firmamentOrbRule: {
+      category: "FIRMAMENT_CANON",
+      statement:
+        "Locked at 80°10′ (Gemini 20°10′) in the Firmament Hybrid Zodiac; evaluated within a 2° major-aspect orb.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Firmament Fixed Star Doctrine",
+        epistemicCategory: "FIRMAMENT_CANON",
+      },
+    },
+    provenance: {
+      tradition: "hellenistic",
+      sourceTitle: "Ptolemy, Tetrabiblos I.9; Robson; Brady",
+      epistemicCategory: "TRADITION",
+    },
+  },
+
+  Alhena: {
+    isRoyalStar: false,
+    constellation: "Gamma Geminorum (The Proudly Marching One / Foot of the Twin)",
+    astronomicalFact: {
+      category: "FACT",
+      statement:
+        "Second-magnitude subgiant star (γ Geminorum) marking the foot of Pollux in Gemini.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Stellar Catalog / Firmament Locked Hybrid Frame (74.3167°)",
+        epistemicCategory: "FACT",
+      },
+    },
+    ptolemaicPlanetaryNature: "Of the nature of Mercury and Venus",
+    traditionalMeaning:
+      "Dedicated mission, artistic and rhetorical elegance, and carrying a deeply felt cause or craft step by step with grace.",
+    giftWhenIntegrated:
+      "Expressive skill, peace-making diplomacy, and devotion to a meaningful artistic or humanitarian path.",
+    nemesisOrTest:
+      "Over-identifying with a cause at the expense of bodily rest or boundaries.",
+    firmamentOrbRule: {
+      category: "FIRMAMENT_CANON",
+      statement:
+        "Locked at 74°19′ (Gemini 14°19′) in the Firmament Hybrid Zodiac; evaluated within a 2° major-aspect orb.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Firmament Fixed Star Doctrine",
+        epistemicCategory: "FIRMAMENT_CANON",
+      },
+    },
+    provenance: {
+      tradition: "hellenistic",
+      sourceTitle: "Ptolemy, Tetrabiblos I.9; Robson; Brady",
+      epistemicCategory: "TRADITION",
+    },
+  },
+
+  Denebola: {
+    isRoyalStar: false,
+    constellation: "Beta Leonis (The Tail of the Lion)",
+    astronomicalFact: {
+      category: "FACT",
+      statement:
+        "Second-magnitude star (β Leonis) marking the tail of Leo.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Stellar Catalog / Firmament Locked Hybrid Frame (146.8333°)",
+        epistemicCategory: "FACT",
+      },
+    },
+    ptolemaicPlanetaryNature: "Of the nature of Saturn and Venus",
+    traditionalMeaning:
+      "Unconventional perspective, standing outside mainstream consensus, swift judgment, and public notoriety or reformist distinction.",
+    giftWhenIntegrated:
+      "Original independent vision, principled dissent, and serving the collective from an unorthodox vantage.",
+    nemesisOrTest:
+      "Public controversy, alienation from institutions, or impulsive decisions inviting sudden criticism.",
+    firmamentOrbRule: {
+      category: "FIRMAMENT_CANON",
+      statement:
+        "Locked at 146°50′ (Leo 26°50′) in the Firmament Hybrid Zodiac; evaluated within a 2° major-aspect orb.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Firmament Fixed Star Doctrine",
+        epistemicCategory: "FIRMAMENT_CANON",
+      },
+    },
+    provenance: {
+      tradition: "hellenistic",
+      sourceTitle: "Ptolemy, Tetrabiblos I.9; Anonymous of 379; Robson; Brady",
+      epistemicCategory: "TRADITION",
+    },
+  },
+
+  Zubenelgenubi: {
+    isRoyalStar: false,
+    constellation: "Alpha Librae (The Southern Scale / Claws of the Scorpion)",
+    astronomicalFact: {
+      category: "FACT",
+      statement:
+        "Binary star system (α Librae) lying almost directly on the ecliptic, marking the southern pan of Libra's scales.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Stellar Catalog / Firmament Locked Hybrid Frame (200.30°)",
+        epistemicCategory: "FACT",
+      },
+    },
+    ptolemaicPlanetaryNature: "Of the nature of Saturn and Mars",
+    traditionalMeaning:
+      "Karmic balancing of scales, intense commitment to social justice or reform, and personal cost when fighting systemic inequity.",
+    giftWhenIntegrated:
+      "Principled advocacy, unflinching fairness, and dedicating personal effort to collective repair.",
+    nemesisOrTest:
+      "Martyrdom, vindictive score-settling, or carrying disproportionate burdens for others' debts.",
+    firmamentOrbRule: {
+      category: "FIRMAMENT_CANON",
+      statement:
+        "Locked at 200°18′ (Libra 20°18′) in the Firmament Hybrid Zodiac; evaluated within a 2° major-aspect orb.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Firmament Fixed Star Doctrine",
+        epistemicCategory: "FIRMAMENT_CANON",
+      },
+    },
+    provenance: {
+      tradition: "hellenistic",
+      sourceTitle: "Ptolemy, Tetrabiblos I.9; Robson; Brady",
+      epistemicCategory: "TRADITION",
+    },
+  },
+
+  Nunki: {
+    isRoyalStar: false,
+    constellation: "Sigma Sagittarii (The Star of the Proclamation of the Sea)",
+    astronomicalFact: {
+      category: "FACT",
+      statement:
+        "Second-magnitude blue-white star (σ Sagittarii) near the ecliptic in the vane of Sagittarius's arrow.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Stellar Catalog / Firmament Locked Hybrid Frame (287.60°)",
+        epistemicCategory: "FACT",
+      },
+    },
+    ptolemaicPlanetaryNature: "Of the nature of Jupiter and Mercury",
+    traditionalMeaning:
+      "Authoritative voice, prophetic or diplomatic proclamation, truthfulness, and broad cultural or spiritual reach.",
+    giftWhenIntegrated:
+      "Articulate conviction, generous optimism, and speaking with credibility that travels far beyond one's circle.",
+    nemesisOrTest:
+      "Dogmatic certainty or overpromising before verifying practical ground.",
+    firmamentOrbRule: {
+      category: "FIRMAMENT_CANON",
+      statement:
+        "Locked at 287°36′ (Capricorn 17°36′) in the Firmament Hybrid Zodiac; evaluated within a 2° major-aspect orb.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Firmament Fixed Star Doctrine",
+        epistemicCategory: "FIRMAMENT_CANON",
+      },
+    },
+    provenance: {
+      tradition: "babylonian",
+      sourceTitle: "Babylonian MUL.APIN (Enki/Eridu star); Ptolemy; Robson; Brady",
+      epistemicCategory: "TRADITION",
+    },
+  },
+
+  Markab: {
+    isRoyalStar: false,
+    constellation: "Alpha Pegasi (The Saddle of Pegasus)",
+    astronomicalFact: {
+      category: "FACT",
+      statement:
+        "Second-magnitude star (α Pegasi) forming the southwestern corner of the Great Square of Pegasus.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Stellar Catalog / Firmament Locked Hybrid Frame (328.70°)",
+        epistemicCategory: "FACT",
+      },
+    },
+    ptolemaicPlanetaryNature: "Of the nature of Mars and Mercury",
+    traditionalMeaning:
+      "Steadfast intellectual anchor, grounded reliability under pressure, and protecting hard-won honors against sudden recklessness.",
+    giftWhenIntegrated:
+      "Dependable judgment, steady mental anchor for others, and durable practical achievement.",
+    nemesisOrTest:
+      "Stubborn pride, fiery impatience, or letting avoidable impulsiveness jeopardize long-built stability.",
+    firmamentOrbRule: {
+      category: "FIRMAMENT_CANON",
+      statement:
+        "Locked at 328°42′ (Aquarius 28°42′) in the Firmament Hybrid Zodiac; evaluated within a 2° major-aspect orb.",
+      provenance: {
+        tradition: "firmament",
+        sourceTitle: "Firmament Fixed Star Doctrine",
+        epistemicCategory: "FIRMAMENT_CANON",
+      },
+    },
+    provenance: {
+      tradition: "hellenistic",
+      sourceTitle: "Ptolemy, Tetrabiblos I.9; Robson; Brady",
+      epistemicCategory: "TRADITION",
+    },
+  },
 };
 
 export const FIXED_STAR_CANON_RECORDS: FixedStarCanonRecord[] = FIXED_STARS.map(
-  ([name, lon]) => ({
-    name,
-    firmamentLockedLongitude: lon,
-    ...(FIXED_STAR_DOCTRINE[name] ?? {
-      isRoyalStar: false,
-      constellation: "Stellar catalog anchor; see astronomical identification",
-      astronomicalFact: {
-        category: "FACT" as const,
-        statement: `${name} is included as a permanent reference in the custom Aldebaran-calibrated stellar catalog.`,
-        provenance: {
-          tradition: "firmament" as const,
-          sourceTitle: "Fixed-star catalog: 2026 reference positions, Aldebaran 45-degree calibration",
-          epistemicCategory: "FACT" as const,
-        },
-      },
-      ptolemaicPlanetaryNature: "Not yet source-verified",
-      traditionalMeaning: "Historical star-specific interpretation pending source verification.",
-      giftWhenIntegrated: "Not assigned until traditional evidence is verified.",
-      nemesisOrTest: "Not assigned until traditional evidence is verified.",
-      firmamentOrbRule: {
-        category: "FIRMAMENT_CANON" as const,
-        statement: "A natal planet activates this fixed star within a 5-degree conjunction orb.",
-        provenance: {
-          tradition: "firmament" as const,
-          sourceTitle: "The Absolute fixed-star activation rule",
-          epistemicCategory: "FIRMAMENT_CANON" as const,
-        },
-      },
-      provenance: {
-        tradition: "firmament" as const,
-        sourceTitle: "The Absolute expanded fixed-star reference catalog",
-        epistemicCategory: "FIRMAMENT_CANON" as const,
-      },
-    }),
-  })
+  ([name, lon]) => {
+    const doctrine = FIXED_STAR_DOCTRINE[name];
+    if (!doctrine) {
+      throw new Error(`Missing canonical FIXED_STAR_DOCTRINE entry for ${name}`);
+    }
+    return {
+      name,
+      firmamentLockedLongitude: lon,
+      ...doctrine,
+    };
+  }
 );
 
 /**
@@ -574,7 +1290,14 @@ export const LOT_CANON_RECORDS: Record<string, LotCanonRecord> = {
   },
 };
 
-const MAJOR_ASPECTS = [
+export type FixedStarAspectType =
+  | "conjunction"
+  | "sextile"
+  | "square"
+  | "trine"
+  | "opposition";
+
+export const MAJOR_ASPECTS = [
   ["conjunction", 0],
   ["sextile", 60],
   ["square", 90],
@@ -582,21 +1305,212 @@ const MAJOR_ASPECTS = [
   ["opposition", 180],
 ] as const;
 
+export const FIXED_STAR_ASPECT_MANIFESTATION: Record<FixedStarAspectType, string> = {
+  conjunction: "direct fusion and unmistakable amplification of the star's theme through the planet",
+  sextile: "constructive opportunity and skillful, conscious expression when deliberately engaged",
+  square: "high-tension dynamic friction, relentless drive, and decisive real-world tests",
+  trine: "natural fluency, effortless channel, and harmonizing support across related arenas",
+  opposition: "high-visibility polarity, external mirrors, and tension navigated through audiences or partners",
+};
+
 export function majorLongitudeContact(first: number, second: number, maxOrb: number) {
   const distance = Math.abs(normalizeLongitude(first) - normalizeLongitude(second));
   const separation = Math.min(distance, 360 - distance);
   for (const [aspect, angle] of MAJOR_ASPECTS) {
     const orb = Math.abs(separation - angle);
-    if (orb <= maxOrb) return { aspect, orbDeg: Number(orb.toFixed(2)) };
+    if (orb <= maxOrb) return { aspect: aspect as FixedStarAspectType, orbDeg: Number(orb.toFixed(2)) };
   }
   return undefined;
 }
 
 export function findFixedStarContactsForLongitude(longitude: number) {
   return FIXED_STAR_CANON_RECORDS.flatMap(star => {
-    const contact = majorLongitudeContact(longitude, star.firmamentLockedLongitude, star.isRoyalStar ? 5 : 2);
-    return contact ? [{ star, ...contact }] : [];
+    const maxOrbDeg = star.isRoyalStar ? 5 : 2;
+    const contact = majorLongitudeContact(longitude, star.firmamentLockedLongitude, maxOrbDeg);
+    return contact ? [{ star, maxOrbDeg, ...contact }] : [];
   }).sort((a, b) => a.orbDeg - b.orbDeg);
+}
+
+export interface ActiveFixedStarConfiguration {
+  classification: "active";
+  evidenceId: string;
+  body: string;
+  bodyDisplay: string;
+  bodySign: string;
+  bodyHouse: number;
+  starName: string;
+  starLongitude: number;
+  starDisplay: string;
+  starSign: string;
+  starHouse: number;
+  constellation: string;
+  aspect: FixedStarAspectType;
+  aspectNature: string;
+  orbDeg: number;
+  maxOrbDeg: number;
+  isRoyalStar: boolean;
+  ptolemaicPlanetaryNature: string;
+  traditionalMeaning: string;
+  giftWhenIntegrated: string;
+  nemesisOrTest: string;
+  provenance: string;
+}
+
+export interface PassiveFixedStarPlacement {
+  classification: "passive";
+  evidenceId: string;
+  starName: string;
+  starLongitude: number;
+  starDisplay: string;
+  starSign: string;
+  starHouse: number;
+  constellation: string;
+  isRoyalStar: boolean;
+  activationOrbDegrees: number;
+  ptolemaicPlanetaryNature: string;
+  traditionalMeaning: string;
+  provenance: string;
+  exclusionReason: string;
+}
+
+export interface ClassifiedChartFixedStars {
+  /**
+   * Active Fixed-Star Configurations: every catalogued fixed star forming a qualifying
+   * major aspect (conjunction, sextile, square, trine, opposition) to a natal planet
+   * within established orb rules (5° Royal Stars, 2° other catalogued stars).
+   * Activation determines inclusion across all synthesis engines.
+   */
+  activeConfigurations: ActiveFixedStarConfiguration[];
+  /**
+   * Passive Fixed-Star Placements: catalogued fixed stars occupying a natal house with
+   * ZERO qualifying major aspects to any natal planet (applies equally to Royal Stars).
+   * Displayed in chart fixed-star details only; excluded from synthesized readings.
+   */
+  passivePlacements: PassiveFixedStarPlacement[];
+  /** Star names that have at least one active natal planetary aspect. */
+  activeStarNames: string[];
+  /** Star names that are passive placements only. */
+  passiveStarNames: string[];
+}
+
+/**
+ * Single authoritative Fixed-Star classification engine for Firmament.
+ * Preserves existing fixed-star locked coordinates and established major-aspect orb rules
+ * (5° Royal Stars, 2° other canonical stars; conjunction/sextile/square/trine/opposition).
+ *
+ * Activation determines inclusion. Corroboration determines interpretive emphasis.
+ */
+export function classifyChartFixedStars(chart: ChartResult): ClassifiedChartFixedStars {
+  const natalPlanets = (chart.movingBodies ?? []).filter(
+    b => b != null && Number.isFinite(b.longitude)
+  );
+  const frozenByName = new Map((chart.frozenStars ?? []).map(fs => [fs.name, fs]));
+  const ascLon =
+    chart.ascendant && Number.isFinite(chart.ascendant.longitude)
+      ? normalizeLongitude(chart.ascendant.longitude)
+      : undefined;
+
+  const resolveStarHouse = (starName: string, starLon: number): number => {
+    const frozen = frozenByName.get(starName);
+    if (frozen && typeof frozen.house === "number" && frozen.house >= 1 && frozen.house <= 12) {
+      return frozen.house;
+    }
+    if (chart.agentViewAvailable && ascLon != null) {
+      return (Math.floor(normalizeLongitude(starLon - ascLon) / 30) % 12) + 1;
+    }
+    return (Math.floor(normalizeLongitude(starLon) / 30) % 12) + 1;
+  };
+
+  const activeConfigurations: ActiveFixedStarConfiguration[] = [];
+  const passivePlacements: PassiveFixedStarPlacement[] = [];
+  const activeStarSet = new Set<string>();
+  const seenContactKeys = new Set<string>();
+
+  for (const star of FIXED_STAR_CANON_RECORDS) {
+    const starLon = normalizeLongitude(star.firmamentLockedLongitude);
+    const starSign = ZODIAC_SIGNS[Math.floor(starLon / 30) % 12];
+    const starHouse = resolveStarHouse(star.name, starLon);
+    const maxOrbDeg = star.isRoyalStar ? 5 : 2;
+    let starActivatedByPlanet = false;
+
+    for (const planet of natalPlanets) {
+      const contact = majorLongitudeContact(planet.longitude, starLon, maxOrbDeg);
+      if (!contact) continue;
+      starActivatedByPlanet = true;
+      activeStarSet.add(star.name);
+      const key = `${planet.name.toLowerCase()}::${star.name.toLowerCase()}::${contact.aspect}`;
+      if (seenContactKeys.has(key)) continue;
+      seenContactKeys.add(key);
+
+      const planetLon = normalizeLongitude(planet.longitude);
+      const bodySign = ZODIAC_SIGNS[Math.floor(planetLon / 30) % 12];
+      activeConfigurations.push({
+        classification: "active",
+        evidenceId: `fixed-star-${planet.name.toLowerCase().replace(/\s+/g, "-")}-${star.name.toLowerCase().replace(/\s+/g, "-")}-${contact.aspect}`,
+        body: planet.name,
+        bodyDisplay: planet.display,
+        bodySign,
+        bodyHouse: planet.house,
+        starName: star.name,
+        starLongitude: starLon,
+        starDisplay: formatLongitude(starLon),
+        starSign,
+        starHouse,
+        constellation: star.constellation,
+        aspect: contact.aspect,
+        aspectNature: FIXED_STAR_ASPECT_MANIFESTATION[contact.aspect],
+        orbDeg: contact.orbDeg,
+        maxOrbDeg,
+        isRoyalStar: star.isRoyalStar,
+        ptolemaicPlanetaryNature: star.ptolemaicPlanetaryNature,
+        traditionalMeaning: star.traditionalMeaning,
+        giftWhenIntegrated: star.giftWhenIntegrated,
+        nemesisOrTest: star.nemesisOrTest,
+        provenance: star.provenance.sourceTitle,
+      });
+    }
+
+    if (!starActivatedByPlanet) {
+      passivePlacements.push({
+        classification: "passive",
+        evidenceId: `fixed-star-passive-${star.name.toLowerCase().replace(/\s+/g, "-")}`,
+        starName: star.name,
+        starLongitude: starLon,
+        starDisplay: formatLongitude(starLon),
+        starSign,
+        starHouse,
+        constellation: star.constellation,
+        isRoyalStar: star.isRoyalStar,
+        activationOrbDegrees: maxOrbDeg,
+        ptolemaicPlanetaryNature: star.ptolemaicPlanetaryNature,
+        traditionalMeaning: star.traditionalMeaning,
+        provenance: star.provenance.sourceTitle,
+        exclusionReason: `No qualifying major aspect (conjunction, sextile, square, trine, or opposition within ${maxOrbDeg}°) to any natal planet; passive house placement displayed in chart fixed-star details only and excluded from synthesized reading.`,
+      });
+    }
+  }
+
+  // Sort active configurations by exactness (tightest orb first, conjunctions slightly favored on exact ties)
+  const aspectOrder: Record<FixedStarAspectType, number> = {
+    conjunction: 0,
+    opposition: 1,
+    square: 2,
+    trine: 3,
+    sextile: 4,
+  };
+  activeConfigurations.sort(
+    (a, b) =>
+      a.orbDeg - b.orbDeg ||
+      aspectOrder[a.aspect] - aspectOrder[b.aspect] ||
+      (b.isRoyalStar ? 1 : 0) - (a.isRoyalStar ? 1 : 0)
+  );
+
+  return {
+    activeConfigurations,
+    passivePlacements,
+    activeStarNames: Array.from(activeStarSet),
+    passiveStarNames: passivePlacements.map(p => p.starName),
+  };
 }
 
 export function calculateChartHermeticLots(

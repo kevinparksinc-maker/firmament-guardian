@@ -3,10 +3,12 @@ const blockedDirectoryNames = new Set([
   ".git", "node_modules", "dist", ".next", ".cache", ".turbo",
   ".ssh", ".aws", ".secrets", ".credentials", ".config",
 ]);
+
 const blockedExactFileNames = new Set([
   ".npmrc", ".pypirc", ".netrc", ".ds_store", "id_rsa", "id_ed25519",
   "credentials.json", "service-account.json",
 ]);
+
 export function excludedFromPublicSourceZip(relativePath: string): boolean {
   const parts = relativePath.replace(/\\/g, "/").split("/").filter(Boolean);
   if (!parts.length || parts.some(part => part === "." || part === "..")) return true;

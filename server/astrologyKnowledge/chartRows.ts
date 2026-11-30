@@ -3,6 +3,7 @@ import type { ChartResult, ChartRow } from "../astronomy";
 export function chartRows(chart: ChartResult) {
   return [
     ...chart.movingBodies,
+    ...(chart.minorBodies ?? []),
     chart.ascendant,
     chart.northNode,
     chart.southNode,

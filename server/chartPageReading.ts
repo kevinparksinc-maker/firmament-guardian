@@ -6,8 +6,12 @@ import {
 } from "../shared/placementMiniReadings";
 import { z } from "zod";
 import type { ChartResult } from "./astronomy";
-import { runInterpretation, interpretationText } from "./astrologyKnowledge/synthesis/interpretationPipeline";
-import { buildAstrologyMiniInterpreterSystem } from "./master-interpreter";
+import {
+  runInterpretation,
+  interpretationText,
+  parseLlmJsonObject,
+} from "./astrologyKnowledge/synthesis/interpretationPipeline";
+import { buildAstrologyInterpreterSystem } from "./master-interpreter";
 import {
   synthesizeChartForReading,
   synthesizeMasterSnapshot,
@@ -17,10 +21,30 @@ import type { SynthesisResult } from "./astrologyKnowledge/synthesis/types";
 import { buildPlanetPersonaMatrix } from "../shared/planetPersonaMatrix";
 import { scrubNonHoraryAstrologyJargon } from "./astrologyKnowledge/synthesis/narrative";
 
+export const PLACEMENT_PROMPT_VERSION = "v3-soul-reaching";
+
+export const CHART_PAGE_PLACEMENT_SYSTEM_INSTRUCTION = buildAstrologyInterpreterSystem(
+  `Write only the requested placement readings in candid, sharp, warm, soul-reaching second-person prose ("you / your") so the reader feels heard, seen, and known. This is a CHART-ONLY surface with NO user message — OMIT the "Speak the Unspoken" conversational layer completely and NEVER echo prompt phrases like "naming the unspoken", "the unspoken", or "surface-level".
+Return JSON {"placements":[{"name":"Sun","stackedWitnesses":["..."],"killedGenericDrafts":["..."],"controllingThesis":"...","evidenceIds":["..."],"layerIds":["..."],"paragraph":"..."}]}.
+EXECUTION ORDER (MANDATORY — FOLLOW THIS EXACT SEQUENCE IN EVERY OBJECT):
+1. "stackedWitnesses": List 3–5 materially DISTINCT calculated witnesses from this placement's packet (e.g., exact sign/house/rulership + exact aspect + dignity/sovereignty/Shadbala + Nakshatra/Manzil/decan) and state HOW they reinforce or contradict each other. Technical astrology names ARE allowed inside "stackedWitnesses" (it goes only to the Evidence drawer).
+2. "killedGenericDrafts": Write 2 generic horoscope claims someone might lazily write for this sign/house (e.g., "A sharp, probing mind that is never satisfied with surface-level information") and mark each KILLED because it could describe thousands of people. NEVER reuse their wording or frame in "paragraph".
+3. "controllingThesis": Write ONE razor-sharp, soul-reaching human conclusion born strictly from the INTERSECTION or COLLISION of your "stackedWitnesses" (zero astrology jargon).
+4. "evidenceIds" and "layerIds": Copy EVERY verbatim ID from this placement's "requiredEvidenceIds" into "evidenceIds" and EVERY verbatim ID from "requiredLayerIds" into "layerIds", plus any additional verbatim "evidenceIds" / "methodId" from THIS placement's own "methods" array that you stacked. NEVER copy IDs from the attached background full-chart dossier or invent any ID.
+5. "paragraph": Write one flowing paragraph of 70–110 words (max 140 words) built directly from "controllingThesis" and the lived tension/consequence of "stackedWitnesses".
+   - Lead immediately with the controlling pattern—what you actually do in a recognizable moment, what you quietly carry, what gift people rely on you for inside that exact mechanism, and the exact friction or cost when it overreaches.
+   - End on one sharp, chart-specific final cut—no wrap-up, no generic praise, no coaching.
+   - Keep all astrology terminology out of "paragraph" and "controllingThesis": never name planets, zodiac signs, houses, degrees, aspects, lunar mansions or stations, bounds, faces, or Lots in reader-facing text. Put all technical names strictly inside "stackedWitnesses", "evidenceIds", and "layerIds".
+   - Treat any catalog lines strictly as raw signals—never copy stock phrases. Never use bullet points, headings, boilerplate openings, stock transitions, generic encouragement, recap endings, or invented events/diagnoses/motives.`
+);
+
 const summarySchema = z.object({
   placements: z.array(
     z.object({
       name: z.string(),
+      stackedWitnesses: z.array(z.string().min(4)).optional(),
+      killedGenericDrafts: z.array(z.string().min(4)).optional(),
+      controllingThesis: z.string().optional(),
       paragraph: z
         .string()
         .transform(readingProse)
@@ -181,31 +205,76 @@ export function packPlacementMiniPrompt(
   };
 }
 
-export const MINI_REQUEST_CHAR_LIMIT = 14000;
-/** One compact outcome per relevant method; full judgments remain in the evidence drawer. */
+export const MINI_REQUEST_CHAR_LIMIT = 56000;
+/** Rich witness packet per placement: keeps stacked distinct witnesses (persona, canon, multi-finding methods) while respecting request budgets. */
 export function boundedPlacementPacket(
   packets: ReturnType<typeof buildPlacementPackets>,
   limit = 260
 ) {
   return packets.map(p => {
     const methods = Array.from(new Set(p.judgments.map(j => j.methodId)));
+    const witnessProfile = {
+      sovereigntyTier: p.persona?.sovereigntyTier ?? null,
+      shadbalaStatus: p.persona?.shadbalaStatus ?? null,
+      houseSupportTier: p.persona?.houseSupportTier ?? null,
+      activeAspects: p.persona?.activeAspects?.slice(0, 5) ?? [],
+      chaldeanFaceRuler: p.persona?.chaldeanFaceRuler ?? null,
+      decanSubRuler: p.canon.decan?.elementalFamilyRuler ?? p.persona?.decanSubRuler ?? null,
+      boundsEgyptian: p.persona?.boundsEgyptian ?? null,
+      nakshatra: p.canon.nakshatra
+        ? {
+            name: p.canon.nakshatra.name,
+            deity: p.canon.nakshatra.deity,
+            shakti: p.canon.nakshatra.shakti,
+          }
+        : null,
+      manzil: p.canon.manzil ? { name: p.canon.manzil.name } : null,
+    };
+    const requiredLayerIds = [
+      "western-planets-and-signs",
+      "vedic-nakshatras-and-padas",
+      "arabic-lunar-manazil",
+      "elemental-decans",
+    ].filter(id => id === "western-planets-and-signs" || methods.includes(id));
+    const requiredEvidenceIds = [
+      p.placementEvidenceId,
+      ...["vedic-nakshatras-and-padas", "arabic-lunar-manazil", "elemental-decans"]
+        .map(layer => p.facts.find(f => f.layerId === layer)?.id)
+        .filter((id): id is string => Boolean(id)),
+    ];
     return {
       name: p.name,
       position: p.facts[0].value,
       placementEvidenceId: p.placementEvidenceId,
+      requiredLayerIds,
+      requiredEvidenceIds,
+      witnessProfile,
       methods: methods.map(methodId => {
         const matching = p.judgments.filter(j => j.methodId === methodId);
-        const selected =
-          matching.find(j => j.mechanism.includes(p.name)) ?? matching[0];
-        // Exact excerpts from executed rules; never a generic invented replacement.
-        const statement =
-          selected.judgment.length <= limit
-            ? selected.judgment
-            : selected.judgment.slice(0, limit) + "…";
+        const prioritized = [
+          ...matching.filter(j => j.mechanism.includes(p.name)),
+          ...matching.filter(j => !j.mechanism.includes(p.name)),
+        ];
+        const maxKeep =
+          methodId.includes("aspect") || methodId.includes("dignit") || methodId.includes("rulership")
+            ? 3
+            : 2;
+        const selectedGroup = prioritized.slice(0, maxKeep);
+        const selected = selectedGroup[0];
+        const combinedJudgment = selectedGroup
+          .map(item =>
+            item.judgment.length <= limit
+              ? item.judgment
+              : item.judgment.slice(0, limit) + "…"
+          )
+          .join(" | ");
+        const evidenceIds = Array.from(
+          new Set(selectedGroup.flatMap(item => item.evidenceIds.slice(0, 2)))
+        ).slice(0, 4);
         return {
           methodId,
-          judgment: statement,
-          evidenceIds: selected.evidenceIds.slice(0, 2),
+          judgment: combinedJudgment,
+          evidenceIds,
           limitation: selected.limitation,
         };
       }),
@@ -300,7 +369,9 @@ export type ChartPageReading = {
     timestamp: string;
   };
   placements: Array<
-    z.infer<typeof summarySchema>["placements"][number] & { evidence: Fact[] }
+    Omit<z.infer<typeof summarySchema>["placements"][number], "killedGenericDrafts"> & {
+      evidence: Fact[];
+    }
   >;
 };
 
@@ -336,7 +407,9 @@ export async function buildChartPageReading(
   });
   const key = createHash("sha256")
     .update(
-      placementMiniIdentity(chart, mode === "transit" ? "transit" : "natal") +
+      PLACEMENT_PROMPT_VERSION +
+        ":" +
+        placementMiniIdentity(chart, mode === "transit" ? "transit" : "natal") +
         JSON.stringify([mode, synthesis.snapshotId, names])
     )
     .digest("hex");
@@ -359,19 +432,11 @@ async function generatePlacementParagraphs(
   packets: ReturnType<typeof buildPlacementPackets>,
   synthesis: SynthesisResult
 ): Promise<ChartPageReading> {
-  const instruction = buildAstrologyMiniInterpreterSystem(
-    `Write only the requested placement readings in candid, plainspoken, intimate second-person prose ("you / your"). Read the entire calculated packet silently and weave converging layers into one grounded everyday insight, giving natural gifts the same weight as difficult patterns.
-Return JSON {"placements":[{"name":"Sun","paragraph":"...","evidenceIds":["..."],"layerIds":["..."]}]}.
-REQUIREMENTS:
-1. Keep each "paragraph" to one flowing paragraph of 70–110 words (max 140 words). Vary opening rhythm.
-2. Start with what the reader actually does in ordinary life—what they are trying to protect or get, what comes naturally that people rely on them for, and how their behavior lands with other people.
-3. Keep all astrology terminology out of "paragraph": never name planets, zodiac signs, houses, degrees, aspects, lunar mansions or stations, bounds, faces, or Lots in reader-facing text. Put all technical citations strictly inside "evidenceIds" and "layerIds".
-4. Never use bullet points, headings, boilerplate openings, stock transitions, generic encouragement, recap endings, or invented events/diagnoses/motives.`
-  );
+  const instruction = CHART_PAGE_PLACEMENT_SYSTEM_INSTRUCTION;
   const requestFor = (limit: number) => ({
     max_tokens: 2000,
     // Keep comfortably under Render reverse proxy gateway timeouts (which abort at 60s-100s).
-    timeoutMs: 25_000,
+    timeoutMs: 45_000,
     response_format: {
       type: "json_schema" as const,
       json_schema: {
@@ -386,11 +451,28 @@ REQUIREMENTS:
                 type: "object",
                 properties: {
                   name: { type: "string", enum: packets.map(p => p.name) },
-                  paragraph: { type: "string" },
+                  stackedWitnesses: {
+                    type: "array",
+                    items: { type: "string" },
+                  },
+                  killedGenericDrafts: {
+                    type: "array",
+                    items: { type: "string" },
+                  },
+                  controllingThesis: { type: "string" },
                   evidenceIds: { type: "array", items: { type: "string" } },
                   layerIds: { type: "array", items: { type: "string" } },
+                  paragraph: { type: "string" },
                 },
-                required: ["name", "paragraph", "evidenceIds", "layerIds"],
+                required: [
+                  "name",
+                  "stackedWitnesses",
+                  "killedGenericDrafts",
+                  "controllingThesis",
+                  "evidenceIds",
+                  "layerIds",
+                  "paragraph",
+                ],
                 additionalProperties: false,
               },
             },
@@ -415,7 +497,7 @@ REQUIREMENTS:
   // new Canon layers increase the packet. Split only if even minimum excerpts
   // cannot fit; never silently remove a method or invent substitute judgments.
   let request = requestFor(260);
-  for (const excerptLimit of [150, 120, 95, 75, 50]) {
+  for (const excerptLimit of [180, 140, 110, 85, 60]) {
     if (JSON.stringify(request.messages).length <= MINI_REQUEST_CHAR_LIMIT) break;
     request = requestFor(excerptLimit);
   }
@@ -439,15 +521,61 @@ REQUIREMENTS:
     throw new Error(
       "PLACEMENT_MINI_BUDGET: This placement exceeds the compact request budget."
     );
+  const normalizeRawPlacements = (rawObj: { placements?: Array<Record<string, unknown>> }) => {
+    if (rawObj && Array.isArray(rawObj.placements)) {
+      rawObj.placements = rawObj.placements.map((p: any) => ({
+        ...p,
+        controllingThesis:
+          typeof p?.controllingThesis === "string"
+            ? scrubNonHoraryAstrologyJargon(p.controllingThesis)
+            : undefined,
+        paragraph: typeof p?.paragraph === "string" ? scrubNonHoraryAstrologyJargon(p.paragraph) : p?.paragraph,
+      }));
+    }
+    return rawObj;
+  };
   const result = await runInterpretation("PLACEMENT_SUMMARY", synthesis, request);
-  const raw = JSON.parse(interpretationText(result).replace(/^\s*```(?:json)?\s*/, "").replace(/\s*```\s*$/, ""));
-  if (raw && Array.isArray(raw.placements)) {
-    raw.placements = raw.placements.map((p: any) => ({
-      ...p,
-      paragraph: typeof p?.paragraph === "string" ? scrubNonHoraryAstrologyJargon(p.paragraph) : p?.paragraph,
+  const rawText = interpretationText(result);
+  const raw = normalizeRawPlacements(
+    parseLlmJsonObject(rawText, "PLACEMENT_SUMMARY_INVALID") as {
+      placements?: Array<Record<string, unknown>>;
+    }
+  );
+  let reading: ReturnType<typeof validatePlacementSummaries>;
+  try {
+    reading = validatePlacementSummaries(raw, packets);
+  } catch (validationError) {
+    const errMsg = validationError instanceof Error ? validationError.message : String(validationError);
+    if (!/PLACEMENT_SUMMARY_(UNGROUNDED|SHALLOW|TOO_LONG)/.test(errMsg)) {
+      throw validationError;
+    }
+    const allowedCatalog = packets.map(p => ({
+      name: p.name,
+      placementEvidenceId: p.placementEvidenceId,
+      allowedLayerIds: Array.from(new Set(p.facts.map(f => f.layerId))),
+      allowedEvidenceIdsByLayer: Array.from(new Set(p.facts.map(f => f.layerId))).reduce<Record<string, string[]>>((acc, layer) => {
+        acc[layer] = p.facts.filter(f => f.layerId === layer).map(f => f.id).slice(0, 6);
+        return acc;
+      }, {}),
     }));
+    const repairResult = await runInterpretation("PLACEMENT_SUMMARY_REPAIR", synthesis, {
+      ...request,
+      messages: [
+        ...request.messages,
+        { role: "assistant" as const, content: rawText },
+        {
+          role: "user" as const,
+          content: `Your JSON failed strict grounding/length validation: ${errMsg}\n\nKeep the sharp chart-specific prose (under 110 words, zero astrology jargon) and return the corrected JSON using ONLY verbatim IDs from this exact whitelist (always include placementEvidenceId, western-planets-and-signs, vedic-nakshatras-and-padas, arabic-lunar-manazil, and elemental-decans whenever listed):\n${JSON.stringify(allowedCatalog)}`,
+        },
+      ],
+    });
+    const repairedRaw = normalizeRawPlacements(
+      parseLlmJsonObject(interpretationText(repairResult), "PLACEMENT_SUMMARY_INVALID") as {
+        placements?: Array<Record<string, unknown>>;
+      }
+    );
+    reading = validatePlacementSummaries(repairedRaw, packets);
   }
-  const reading = validatePlacementSummaries(raw, packets);
   return {
     snapshotId: synthesis.snapshotId,
     dominantConclusion: synthesis.dominantConclusion,
@@ -455,7 +583,7 @@ REQUIREMENTS:
     themes: synthesis.themes,
     methodLedgerSummary: synthesis.methodLedgerSummary,
     qualityAudit: synthesis.qualityAudit,
-    placements: reading.placements.map(p => ({
+    placements: reading.placements.map(({ killedGenericDrafts: _discarded, ...p }) => ({
       ...p,
       evidence: packets
         .find(packet => packet.name === p.name)!

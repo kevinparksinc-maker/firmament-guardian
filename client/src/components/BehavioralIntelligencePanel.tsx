@@ -21,6 +21,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
+import { readingProse } from "@shared/readingProse";
+import { formatReadingError } from "@/lib/utils";
 import type { ChartResult } from "../../../server/astronomy";
 
 type ReadingMode = "natal" | "transit" | "combined";
@@ -85,11 +87,17 @@ export function BehavioralIntelligencePanel({
   );
   const [expandedEventId, setExpandedEventId] = useState<string | null>(null);
 
-  const reportQuery = trpc.astrologyKnowledge.behavioralReport.useQuery({
-    chart,
-    question: question || "Who am I, really? What should I understand from this chart?",
-    mode,
-  });
+  const reportQuery = trpc.astrologyKnowledge.behavioralReport.useQuery(
+    {
+      chart,
+      question: question || "Who am I, really? What should I understand from this chart?",
+      mode,
+    },
+    {
+      retry: false,
+      refetchOnWindowFocus: false,
+    }
+  );
 
   const report = reportQuery.data;
 
@@ -191,7 +199,7 @@ export function BehavioralIntelligencePanel({
     return (
       <Card className="mx-auto max-w-5xl border-cyan-200/15 bg-black/25 text-slate-200">
         <CardContent className="flex items-center gap-3 p-6 text-sm text-slate-400">
-          <Brain className="h-5 w-5 animate-pulse text-cyan-300" />
+          <Brain className="h-5 w-5 text-cyan-300" />
           Translating 16 astrological systems into your personal Self-Knowledge
           & Pattern Intelligence profile…
         </CardContent>
@@ -200,7 +208,20 @@ export function BehavioralIntelligencePanel({
   }
 
   if (!report) return reportQuery.error ? (
-    <p role="alert" className="text-sm text-rose-200">{reportQuery.error.message}</p>
+    <Card className="mx-auto max-w-5xl border-rose-300/30 bg-rose-950/20 text-rose-100">
+      <CardContent className="flex flex-col gap-3 p-6 sm:flex-row sm:items-center sm:justify-between">
+        <p role="alert" className="text-sm text-rose-200">{formatReadingError(reportQuery.error)}</p>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => void reportQuery.refetch()}
+          className="shrink-0 border-rose-300/40 bg-rose-400/10 text-rose-100 hover:bg-rose-400/20"
+        >
+          Retry Behavioral Reading
+        </Button>
+      </CardContent>
+    </Card>
   ) : null;
 
   const activeBehavior =
@@ -210,7 +231,7 @@ export function BehavioralIntelligencePanel({
   return (
     <Card className="mx-auto max-w-5xl overflow-hidden border-cyan-200/20 bg-gradient-to-br from-slate-950/95 via-cyan-950/20 to-violet-950/25 text-slate-100 shadow-2xl shadow-cyan-950/25">
       <CardHeader className="border-b border-white/10 px-5 py-6 sm:px-7">
-        <div className="whitespace-pre-line text-sm leading-relaxed">{report.interpretation}</div>
+        <div className="whitespace-pre-line text-sm leading-relaxed">{readingProse(report.interpretation)}</div>
         {/* Core Firmament Manifesto Banner */}
         <div className="mb-4 grid grid-cols-2 gap-2 rounded-2xl border border-cyan-200/15 bg-black/35 p-3 sm:grid-cols-4">
           <div className="rounded-xl bg-white/[0.03] px-3 py-2">

@@ -5,8 +5,11 @@ Start from current main. This brief applies to Genesis Life Story. Target roughl
 ## Implement in the existing reading path
 
 1. In server/lifeStoryEngine.ts, derive the requested chapter’s date range and reuse buildVimshottariTimeline from server/astrologyKnowledge/vedic/timingAndAshtakavarga.ts. Pass the Mahadashas and Antardashas overlapping that range, including periods spanning a chapter boundary. Give those windows stable evidence references the chapter parser recognizes. Honor the calculator’s unknown-time result and record the resulting timing gap.
+
 2. Use the Genesis 72-question inquiry to choose a coherent chronological journey. For each major development ask what opens or changes in the person’s life, when, and with what consequence. Connect the period lord to houses it rules, occupies and aspects. Weigh applicable yogas, drishti, nakshatra and pada, planetary and house strengths, and Ashtakavarga. Use independent witnesses and counterevidence to judge the domain and scale. Preserve every available method in the shared dossier, the fixed-firmament chart, and the single generation call.
+
 3. Integrate behavior inside the turning point. Show how a specific choice or response affects work, relationships, opportunity, responsibility, or the outcome. For infancy, emphasize surrounding circumstances. Write in second person. Discard any claim that could describe almost anybody. Frame unverified events as possibilities and reserve exact timing for supplied windows.
+
 4. Extend the existing beat structure to identify the leading Vedic evidence, applicable timing window, corroboration or limitations, and behavioral response where supported. Preserve the technical plan and gaps with the chapter when saved. Keep the displayed chapter readable as connected prose.
 
 ## Verify what readers receive
