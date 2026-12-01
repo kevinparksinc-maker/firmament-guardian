@@ -15,7 +15,17 @@ export type TraditionalLot = {
 };
 export type DignityScore = { planet: string; sign: string; house: number; essential: string[]; essentialScore: number; accidental: string[]; accidentalScore: number; debilities: string[] };
 export type Reception = { from: string; to: string; by: "domicile" | "exaltation" | "triplicity" | "term" | "face"; mutual: boolean; description: string };
-export type FixedStarTestimony = { star: string; planet: string; orb: number; nature: string; meaning: string };
+export type FixedStarTestimony = {
+  star: string;
+  planet: string;
+  aspect: "conjunction" | "sextile" | "square" | "trine" | "opposition";
+  orb: number;
+  maxOrb: number;
+  isRoyalStar: boolean;
+  starLongitude: number;
+  nature: string;
+  meaning: string;
+};
 export type Radicality = { status: "radical" | "caution"; considerations: string[]; explanation: string };
 export type TraditionalTiming = { from: string; to: string; aspect: string; degreesToPerfection: number; estimatedUnits: string; method: string };
 export type MoonStatus = {
@@ -118,6 +128,14 @@ const STAR_MEANING: Record<string, string> = {
 };
 
 const CAZIMI_ORB_DEG = 17 / 60; // 17 arcminutes
+const ROYAL_STARS = new Set(["Aldebaran", "Regulus", "Antares", "Fomalhaut"]);
+const FIXED_STAR_MAJOR_ASPECTS: Array<[number, FixedStarTestimony["aspect"]]> = [
+  [0, "conjunction"],
+  [60, "sextile"],
+  [90, "square"],
+  [120, "trine"],
+  [180, "opposition"],
+];
 
 function lon(v: number) { return normalizeLongitude(v); }
 function sign(v: number) { return ZODIAC_SIGNS[Math.floor(lon(v) / 30)]; }
@@ -279,18 +297,34 @@ export function calculateTraditionalHorary(input: { ascendant: PlacementLike; ho
   const fixedStars: FixedStarTestimony[] = [];
   for (const p of [...planets, input.ascendant]) {
     for (const [star, starLon] of FIXED_STARS) {
-      const orb = distance(p.longitude, starLon);
-      if (orb <= 1) {
+      const isRoyalStar = ROYAL_STARS.has(star);
+      const maxOrb = isRoyalStar ? 5 : 2;
+      const sep = distance(p.longitude, starLon);
+      const best = FIXED_STAR_MAJOR_ASPECTS.map(([angle, aspect]) => ({
+        aspect,
+        orb: Math.abs(sep - angle),
+      })).sort((a, b) => a.orb - b.orb)[0];
+      if (best && best.orb <= maxOrb) {
         fixedStars.push({
           star,
           planet: p.name,
-          orb: Number(orb.toFixed(2)),
+          aspect: best.aspect,
+          orb: Number(best.orb.toFixed(2)),
+          maxOrb,
+          isRoyalStar,
+          starLongitude: lon(starLon),
           nature: STAR_NATURE[star] ?? "Unsupported catalog entry (coordinates recorded without fabricated nature)",
-          meaning: STAR_MEANING[star] ?? "Unsupported catalog entry (conjunction recorded by orb only; do not fabricate symbolism)",
+          meaning: STAR_MEANING[star] ?? "Unsupported catalog entry (contact recorded by orb only; do not fabricate symbolism)",
         });
       }
     }
   }
+  fixedStars.sort(
+    (a, b) =>
+      a.orb - b.orb ||
+      (a.aspect === "conjunction" ? 0 : 1) - (b.aspect === "conjunction" ? 0 : 1) ||
+      (b.isRoyalStar ? 1 : 0) - (a.isRoyalStar ? 1 : 0)
+  );
 
   const considerations: string[] = [];
   const ascDeg = lon(input.ascendant.longitude) % 30;

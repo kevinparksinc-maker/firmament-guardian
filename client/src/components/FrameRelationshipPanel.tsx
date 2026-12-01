@@ -1,3 +1,4 @@
+import React from "react";
 import type { ChartRow } from "../../../server/astronomy";
 import type { FrameRelationshipType } from "../../../server/astrologyCore";
 

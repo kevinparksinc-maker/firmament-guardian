@@ -1,3 +1,4 @@
+import React from "react";
 import type { HoraryChart } from "../../../server/horary";
 
 type Props = { chart: HoraryChart };

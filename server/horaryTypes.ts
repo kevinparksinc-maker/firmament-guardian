@@ -3,6 +3,7 @@ import type { FrameRelationship } from "./astrologyCore";
 import type { Lookahead } from "./horaryLookahead";
 import type { HoraryQuestionAnalysis } from "./horaryQuestionAnalyzer";
 import type { TraditionalHoraryEvidence } from "./horaryTraditional";
+import type { HoraryEvidenceMap } from "../shared/horaryEvidenceMap";
 
 export type HoraryPlaceInput = {
   location: string;
@@ -89,5 +90,6 @@ export type HoraryChart = {
   canonEvidenceText: string;
   evidenceText: string;
   judgmentEvidenceText: string;
+  evidenceMap?: HoraryEvidenceMap;
   unifiedSynthesisSnapshotId?: string;
 };

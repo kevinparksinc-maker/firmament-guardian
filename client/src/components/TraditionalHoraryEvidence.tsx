@@ -1,3 +1,4 @@
+import React from "react";
 import type { HoraryChart } from "../../../server/horary";
 
 type Props = { chart: HoraryChart };
@@ -25,8 +26,8 @@ export function TraditionalHoraryEvidence({ chart }: Props) {
           {traditional.receptions.length ? <ul className="space-y-2 text-xs">{traditional.receptions.map((row, index) => <li key={`${row.from}-${row.to}-${index}`} className="rounded-lg border border-white/[0.06] bg-black/15 px-3 py-2 text-slate-300">{row.description}</li>)}</ul> : <p className="text-xs text-slate-500">No configured reception was found among the classical planets.</p>}
         </section>
         <section>
-          <p className="mb-2 text-xs uppercase tracking-[.16em] text-amber-200">Fixed-star testimony</p>
-          {traditional.fixedStars.length ? <ul className="space-y-2 text-xs">{traditional.fixedStars.map((row, index) => <li key={`${row.star}-${row.planet}-${index}`} className="rounded-lg border border-white/[0.06] bg-black/15 px-3 py-2 text-slate-300"><strong className="text-white">{row.planet} conjunct {row.star}</strong> · {row.orb}° · {row.nature}<br/><span className="text-slate-400">{row.meaning}</span></li>)}</ul> : <p className="text-xs text-slate-500">No planet or Ascendant is within the configured 1° fixed-star orb.</p>}
+          <p className="mb-2 text-xs uppercase tracking-[.16em] text-amber-200">Fixed-star testimony (five major aspects)</p>
+          {traditional.fixedStars.length ? <ul className="space-y-2 text-xs">{traditional.fixedStars.map((row, index) => <li key={`${row.star}-${row.planet}-${row.aspect ?? "conjunction"}-${index}`} className="rounded-lg border border-white/[0.06] bg-black/15 px-3 py-2 text-slate-300"><strong className="text-white">{row.planet} {row.aspect ?? "conjunct"} {row.star}</strong> · {row.orb}° (max {row.maxOrb ?? (row.isRoyalStar ? 5 : 2)}°{row.isRoyalStar ? " Royal Star" : ""}) · {row.nature}<br/><span className="text-slate-400">{row.meaning}</span></li>)}</ul> : <p className="text-xs text-slate-500">No planet or Ascendant forms a qualifying major aspect within canonical fixed-star orbs (5° Royal Stars, 2° non-Royal Stars).</p>}
         </section>
         <section>
           <p className="mb-2 text-xs uppercase tracking-[.16em] text-amber-200">Traditional timing aid</p>

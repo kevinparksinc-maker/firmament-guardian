@@ -9,7 +9,7 @@ type Props = { chart: HoraryChart; reading: string };
 const glyphs: Record<string, string> = { Sun: "☉", Moon: "☽", Mercury: "☿", Venus: "♀", Mars: "♂", Jupiter: "♃", Saturn: "♄" };
 const classical = new Set(["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn"]);
 const pt = (lon: number, r: number) => {
-  const a = ((lon - 90) * Math.PI) / 180;
+  const a = ((-90 - lon) * Math.PI) / 180;
   return { x: 250 + Math.cos(a) * r, y: 250 + Math.sin(a) * r };
 };
 

@@ -110,7 +110,7 @@ export function translateHoraryToGroqRequest(chart: HoraryChart): GroqHoraryRequ
     .map(r => r.description);
 
   const fixedStars = chart.traditional.fixedStars.map(
-    s => `${s.planet} conjunct ${s.star} (${s.orb}°, ${s.nature}): ${s.meaning}`
+    s => `${s.planet} ${s.aspect} ${s.star} (${s.orb}° / max ${s.maxOrb}°${s.isRoyalStar ? " Royal Star" : ""}, ${s.nature}): ${s.meaning}`
   );
 
   const timing = chart.traditional.timing.map(
@@ -258,10 +258,18 @@ export async function synthesizeHoraryWithGroq(
     translated.threeWheels.transitMoment.stations.length
       ? `• Upcoming significator stations: ${translated.threeWheels.transitMoment.stations.join("; ")}`
       : "• No significator station in the lookahead window",
-    `RELEVANT FIXED-STAR CONTACTS (<= 1° ORB):`,
+    `RELEVANT FIXED-STAR CONTACTS (FIVE MAJOR ASPECTS ONLY; ROYAL STARS <= 5° ORB, NON-ROYAL STARS <= 2° ORB):`,
     translated.threeWheels.transitMoment.fixedStars.length
       ? translated.threeWheels.transitMoment.fixedStars.map(s => `• ${s}`).join("\n")
-      : "• None within 1° orb",
+      : "• None within canonical fixed-star orbs",
+    ...(chart.evidenceMap
+      ? [
+          `CALCULATED EVIDENCE HIERARCHY (SAME PACKET AS THE VISUAL ORRERY — NEVER INVENT UNLISTED WITNESSES):`,
+          `• Primary witnesses: ${chart.evidenceMap.items.filter(i => i.tier === "primary").map(i => `${i.label} [${i.id}]`).join("; ") || "None"}`,
+          `• Supporting witnesses: ${chart.evidenceMap.items.filter(i => i.tier === "supporting").slice(0, 10).map(i => `${i.label} [${i.id}]`).join("; ") || "None"}`,
+          `• Contradictory / complicating witnesses (do NOT hide or gloss over): ${chart.evidenceMap.items.filter(i => i.tier === "contradictory").slice(0, 10).map(i => `${i.label} [${i.id}]`).join("; ") || "None"}`,
+        ]
+      : []),
     `TIMING & PERFECTION ESTIMATES:`,
     translated.threeWheels.transitMoment.timing.length
       ? translated.threeWheels.transitMoment.timing.map(t => `• ${t}`).join("\n")

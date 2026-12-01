@@ -5,6 +5,7 @@ import { withCurrentQuestion } from "./_core/conversation";
 import { runInterpretation, interpretationText } from "./astrologyKnowledge/synthesis/interpretationPipeline";
 import { normalizeLongitude, signAtLongitude as signOf } from "../shared/hybrid";
 import { HORARY_TOPICS } from "../shared/horary";
+import { buildHoraryEvidenceMap } from "../shared/horaryEvidenceMap";
 import { calculateLookahead } from "./horaryLookahead";
 import { calculateTraditionalHorary } from "./horaryTraditional";
 import { HORARY_SYSTEM as HORARY_SPECIALIZED_SYSTEM } from "./horary-instructions";
@@ -286,7 +287,11 @@ export async function calculateHoraryChart(input: HoraryInput): Promise<HoraryCh
   const lotLines = traditional.lots.map(lot => `- ${lot.name}: ${lot.display}; house ${lot.house}; ${lot.formula}; ${lot.meaning}`).join("\n");
   const dignityLines = traditional.dignities.map(row => `- ${row.planet}: ${row.sign}, house ${row.house}; essential ${row.essential.length ? row.essential.join(", ") : "none"} (${row.essentialScore}); accidental ${row.accidental.join(", ")} (${row.accidentalScore}); debilities ${row.debilities.length ? row.debilities.join(", ") : "none"}`).join("\n");
   const receptionLines = traditional.receptions.length ? traditional.receptions.map(row => `- ${row.description}`).join("\n") : "- No configured reception found among the classical planets.";
-  const starLines = traditional.fixedStars.length ? traditional.fixedStars.map(row => `- ${row.planet} conjunct ${row.star}, orb ${row.orb}°; nature ${row.nature}; ${row.meaning}`).join("\n") : "- No classical planet or Ascendant is within the configured 1° fixed-star orb.";
+  const starLines = traditional.fixedStars.length
+    ? traditional.fixedStars
+        .map(row => `- ${row.planet} ${row.aspect} ${row.star}, orb ${row.orb}° (max ${row.maxOrb}°${row.isRoyalStar ? " Royal Star" : ""}); nature ${row.nature}; ${row.meaning}`)
+        .join("\n")
+    : "- No classical planet or Ascendant forms a qualifying major aspect within canonical fixed-star orbs (5° Royal Stars, 2° non-Royal Stars).";
   const overlayLines = traditional.overlays.map(row => `- ${row.body}: ${row.display}; Nakshatra ${row.nakshatra} Pada ${row.pada}; Manzil ${row.manzil}; Decan ${row.decan}`).join("\n");
   const timingLines = traditional.timing.length ? traditional.timing.map(row => `- ${row.from} ${row.aspect} ${row.to}: ${row.degreesToPerfection}°; ${row.estimatedUnits}; ${row.method}`).join("\n") : "- No configured key-significator perfection estimate was available.";
   const corePlacementLines = placements
@@ -335,7 +340,7 @@ export async function calculateHoraryChart(input: HoraryInput): Promise<HoraryCh
     `TRADITIONAL MOON STATUS: ${traditional.moonStatus.explanation}${traditional.moonStatus.dignitySummary ? `\nMoon condition: ${traditional.moonStatus.dignitySummary}` : ""}${traditional.moonStatus.lastSeparation ? `\nLast separation: ${traditional.moonStatus.lastSeparation.planet} (${traditional.moonStatus.lastSeparation.aspect}, orb ${traditional.moonStatus.lastSeparation.orb}°)` : ""}${traditional.moonStatus.nextApplications.length ? `\nNext applications: ${traditional.moonStatus.nextApplications.map(a => `${a.planet} ${a.aspect} in ${a.daysToPerfection} days`).join("; ")}` : ""}`,
     `PERFECTION / INTERRUPTION TESTIMONY:\n${traditional.perfection.length ? traditional.perfection.map(p => `- ${p.type.toUpperCase()} (${p.strength}): ${p.description}`).join("\n") : "- No configured direct perfection, translation, collection, prohibition, frustration, or refranation testimony was found."}`,
     `PROVISIONAL TRADITIONAL JUDGMENT (reference aid only — weigh all testimony independently; do not force yes/no if inconclusive): ${traditional.judgment.verdict}; score ${traditional.judgment.score}. ${traditional.judgment.explanation}`,
-    `FIXED-STAR TESTIMONY (conjunctions within 1° only):\n${starLines}`,
+    `FIXED-STAR TESTIMONY (five major aspects only; Royal Stars ≤ 5° orb, Non-Royal Stars ≤ 2° orb):\n${starLines}`,
     `RADICALITY / CONSIDERATIONS BEFORE JUDGMENT: status ${traditional.radicality.status}; ${traditional.radicality.explanation}\n${traditional.radicality.considerations.length ? traditional.radicality.considerations.map(row => `- ${row}`).join("\n") : "- No configured caution was triggered."}`,
     `TRADITIONAL EVENT-TIMING AID (degrees to perfection and modality estimate; not a guaranteed event date):\n${timingLines}`,
     `LUNAR MANSION / MANZIL / DECAN CONTEXT FOR CLASSICAL PLANETS AND ASCENDANT:\n${overlayLines}`,
@@ -370,7 +375,7 @@ export async function calculateHoraryChart(input: HoraryInput): Promise<HoraryCh
     `Relevant major aspects supplied by the calculator (maximum 5° orb; applying and separating):\n${aspectLines}`,
     `Moon condition & sequence: ${traditional.moonStatus.explanation}`,
     `Perfection, translation, collection, prohibition, frustration & refranation:\n${perfectionCompact}`,
-    `Relevant fixed-star contacts (within 1°):\n${starLines}`,
+    `Relevant fixed-star contacts (five major aspects only; Royal Stars ≤ 5°, Non-Royal Stars ≤ 2°):\n${starLines}`,
     `Timing aid:\n${timingLines}`,
     `LOCAL FIRMAMENT CANON / DETERMINISTICALLY RETRIEVED FOR THE RELEVANT SIGNIFICATORS:\n${canonEvidenceText}`,
     natalQuestionEvidence,
@@ -380,7 +385,7 @@ export async function calculateHoraryChart(input: HoraryInput): Promise<HoraryCh
     "This is the compact judgment evidence. The complete technical appendix follows, including dignity/debility, Lots, receptions, timing, fixed stars, lunar mansion/Manzil/Decan/Nakshatra overlays, and the Moon/perfection testimony. Keep the question-moment chart as primary authority, use natal and transit evidence only as supporting context, weigh all applicable evidence independently in clear direct second-person language, and do not force a yes or no when the testimony is inconclusive.",
   ].join("\n\n");
 
-  return {
+  const baseChart: HoraryChart = {
     question: input.question,
     questionAnalysis: analysis,
     subject,
@@ -412,6 +417,8 @@ export async function calculateHoraryChart(input: HoraryInput): Promise<HoraryCh
     evidenceText,
     judgmentEvidenceText,
   };
+  baseChart.evidenceMap = buildHoraryEvidenceMap(baseChart);
+  return baseChart;
 }
 
 export const HORARY_FULL_SYNTHESIS_STYLE = `FULL SYNTHESIS — MASTER HUMAN & CHRONOLOGICAL READING
