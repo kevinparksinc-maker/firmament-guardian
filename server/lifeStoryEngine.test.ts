@@ -1,3 +1,4 @@
+import { UNIVERSAL_COMMUNICATION_POLICY } from "./astrologyKnowledge/synthesis/communicationPolicy";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockInvokeLLM } = vi.hoisted(() => ({
@@ -193,7 +194,7 @@ describe("LifeStoryPage Engine System Instructions, 70/30 Vedic Dasha Wiring & C
     const callArg = mockInvokeLLM.mock.calls[0][0];
     expect(callArg.responseFormat).toEqual({ type: "json_object" });
     expect(callArg.messages[0].role).toBe("system");
-    expect(callArg.messages[0].content).toBe(LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS);
+    expect(callArg.messages[0].content).toBe(LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS + "\n\n" + UNIVERSAL_COMMUNICATION_POLICY);
     expect(callArg.timeoutMs).toBeGreaterThanOrEqual(90_000);
 
     const userPrompt = String(callArg.messages[1].content);

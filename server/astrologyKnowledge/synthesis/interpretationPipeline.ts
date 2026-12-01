@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { withUniversalCommunication } from "./communicationPolicy";
+import { synthesisMethodLedger } from "./methodOutcomes";
 import { invokeLLM, type InvokeResult } from "../../_core/llm";
 import { READING_BEHAVIOR_DIRECTIVE } from "../../master-interpreter";
 import { COMBINATION_INTELLIGENCE_CANON } from "../canon/combinationIntelligence";
@@ -230,7 +232,7 @@ export function interpretationEvidence(synthesis: SynthesisResult) {
       "errorCode",
       "notes",
     ],
-    calculations: synthesis.sourceSnapshot.methodExecutionLedger.map(method => [
+    calculations: synthesisMethodLedger(synthesis.sourceSnapshot).map(method => [
       method.id,
       method.status,
       compactCalculationResults(method.results),
@@ -430,13 +432,14 @@ export async function runInterpretation(
   const requestedMaxOutputTokens =
     request.max_tokens ?? request.maxTokens ?? (isLifeStory ? 6000 : null);
   // Fingerprint the assembled messages at the shared handoff without retaining chart data or prompts.
-  const serializedMessages = JSON.stringify(messages);
+  const finalMessages = withUniversalCommunication(messages);
+  const serializedMessages = JSON.stringify(finalMessages);
   const response = await invokeLLM({
     ...request,
     ...(isLifeStory && request.max_tokens == null && request.maxTokens == null
       ? { max_tokens: 6000 }
       : {}),
-    messages,
+    messages: finalMessages,
   });
   const finish = response.choices?.[0]?.finish_reason;
   if (
@@ -458,8 +461,8 @@ export async function runInterpretation(
       route,
       evidenceLayout: layout,
       sourceSnapshotIds: ledgers.map(ledger => ledger.snapshotId).filter(id => Boolean(id)),
-      messageCount: messages.length,
-      promptChars: messages.reduce((sum, message) =>
+      messageCount: finalMessages.length,
+      promptChars: finalMessages.reduce((sum, message) =>
         sum + (typeof message.content === "string"
           ? message.content.length
           : (JSON.stringify(message.content)?.length ?? 0)), 0),

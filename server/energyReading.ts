@@ -8,6 +8,7 @@ import { synthesizeChartForReading } from "./astrologyKnowledge/synthesis/readin
 import { buildAstrologyInterpreterSystem, MINI_SYNTHESIS_STYLE } from "./master-interpreter";
 import { scrubNonHoraryAstrologyJargon } from "./astrologyKnowledge/synthesis/narrative";
 import { invokeLLM } from "./_core/llm";
+import { UNIVERSAL_COMMUNICATION_POLICY } from "./astrologyKnowledge/synthesis/communicationPolicy";
 import {
   interpretationText,
   parseLlmJsonObject,
@@ -362,7 +363,7 @@ export async function generateEnergyReading(chart: ChartResult) {
       timeoutMs: 60_000,
       response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: systemPrompt },
+        { role: "system", content: `${systemPrompt}\n\n${UNIVERSAL_COMMUNICATION_POLICY}` },
         { role: "user", content: outputContractMessage },
         { role: "assistant", content: text },
         {
