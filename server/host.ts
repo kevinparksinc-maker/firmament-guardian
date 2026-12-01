@@ -1,4 +1,5 @@
 import { invokeLLM, type Message } from "./_core/llm";
+import { withUniversalCommunication } from "./astrologyKnowledge/synthesis/communicationPolicy";
 import {
   runInterpretation,
   interpretationText,
@@ -47,7 +48,7 @@ export async function askHost(
   const request = { messages, maxTokens: 1800 };
   const response = calculated
     ? await runInterpretation("CHART_HOST", calculated.synthesis, request)
-    : await invokeLLM(request);
+    : await invokeLLM({ ...request, messages: withUniversalCommunication(request.messages) });
   const reading = scrubNonHoraryAstrologyJargon(interpretationText(response));
   if (!reading) {
     throw new Error(
