@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { withUniversalCommunication } from "./communicationPolicy";
+import { synthesisMethodLedger } from "./methodOutcomes";
 import { invokeLLM, type InvokeResult } from "../../_core/llm";
 import { READING_BEHAVIOR_DIRECTIVE } from "../../master-interpreter";
 import { COMBINATION_INTELLIGENCE_CANON } from "../canon/combinationIntelligence";
@@ -231,7 +232,7 @@ export function interpretationEvidence(synthesis: SynthesisResult) {
       "errorCode",
       "notes",
     ],
-    calculations: synthesis.sourceSnapshot.methodExecutionLedger.map(method => [
+    calculations: synthesisMethodLedger(synthesis.sourceSnapshot).map(method => [
       method.id,
       method.status,
       compactCalculationResults(method.results),
