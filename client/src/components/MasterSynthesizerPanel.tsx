@@ -583,6 +583,22 @@ export function MasterSynthesizerPanel({
                   </div>
                 </div>
 
+                {result.narrativeAudit?.generation && (
+                  <details className="rounded-xl border border-slate-800 p-3 text-xs text-slate-300">
+                    <summary className="cursor-pointer">
+                      Generation details · selected attempt {result.narrativeAudit.generation.selectedAttempt}
+                    </summary>
+                    <ul className="mt-2 space-y-1">
+                      {result.narrativeAudit.generation.completedAttempts.map(({ attempt, provenance }) => (
+                        <li key={attempt}>
+                          Attempt {attempt}: {provenance.provider ?? "unknown"} · {provenance.model} ·{" "}
+                          {provenance.finishReason ?? "unknown stop reason"}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+
                 {result.configurationIntelligence?.verifiedFixedStars &&
                   result.configurationIntelligence.verifiedFixedStars.length > 0 && (
                     <div className="space-y-2.5">

@@ -1,0 +1,60 @@
+import { createHash } from "node:crypto";
+import { beforeEach, expect, it, vi } from "vitest";
+import { invokeLLM, type InvokeResult } from "../../_core/llm";
+import { runInterpretation } from "./interpretationPipeline";
+import type { SynthesisResult } from "./types";
+
+vi.mock("../../_core/llm", () => ({ invokeLLM: vi.fn() }));
+
+const synthesis = { snapshotId: "test-snapshot" } as SynthesisResult;
+const messages = [
+  { role: "system", content: "Read the supplied evidence." },
+  { role: "user", content: "Synthetic evidence packet." },
+] as const;
+const response: InvokeResult = {
+  id: "response-1",
+  created: 0,
+  provider: "gemini",
+  model: "test-model",
+  choices: [
+    { index: 0, message: { role: "assistant", content: "A reading." }, finish_reason: "stop" },
+  ],
+};
+
+beforeEach(() => vi.mocked(invokeLLM).mockReset());
+
+it("records the exact assembled prompt fingerprint and provider response metadata", async () => {
+  vi.mocked(invokeLLM).mockResolvedValue(response);
+  const result = await runInterpretation(
+    "SOUL_JOURNEY",
+    synthesis,
+    { messages: [...messages], maxTokens: 8192 },
+    "authoritative-packet"
+  );
+  const request = vi.mocked(invokeLLM).mock.calls[0][0];
+  expect(request.messages).toEqual(messages);
+  expect(result.provenance).toEqual({
+    route: "SOUL_JOURNEY",
+    evidenceLayout: "authoritative-packet",
+    sourceSnapshotIds: ["test-snapshot"],
+    messageCount: 2,
+    promptChars: messages.reduce((sum, message) => sum + message.content.length, 0),
+    promptSha256: createHash("sha256").update(JSON.stringify(request.messages)).digest("hex"),
+    requestedMaxOutputTokens: 8192,
+    provider: "gemini",
+    model: "test-model",
+    responseId: "response-1",
+    finishReason: "stop",
+    fallbackUsed: false,
+  });
+});
+
+it("rejects a cutoff instead of returning a completed trace", async () => {
+  vi.mocked(invokeLLM).mockResolvedValue({
+    ...response,
+    choices: [{ ...response.choices[0], finish_reason: "max_tokens" }],
+  });
+  await expect(runInterpretation(
+    "SOUL_JOURNEY", synthesis, { messages: [...messages] }, "authoritative-packet"
+  )).rejects.toThrow("SOUL_JOURNEY_INCOMPLETE");
+});

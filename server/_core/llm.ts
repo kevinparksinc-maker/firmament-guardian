@@ -85,6 +85,13 @@ export type ToolCall = {
   };
 };
 
+export type ProviderFailure = {
+  provider: FreeProviderId;
+  code: string;
+  status: string;
+  finishReason: string | null;
+};
+
 export type InvokeResult = {
   id: string;
   created: number;
@@ -93,6 +100,7 @@ export type InvokeResult = {
   primaryModelAttempted?: string;
   fallbackUsed?: boolean;
   fallbackReason?: string;
+  providerFailures?: ProviderFailure[];
   durationMs?: number;
   choices: Array<{
     index: number;
@@ -832,6 +840,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   const start = params.provider ? chain.findIndex(p => p.name === params.provider) : 0;
   const candidates = chain.slice(Math.max(0, start)).filter(provider => provider.key);
   const failures: string[] = [];
+  const providerFailures: ProviderFailure[] = [];
   const overallStartMs = Date.now();
   for (const provider of candidates) {
     if (params.signal?.aborted) {
@@ -853,6 +862,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
         fallbackUsed: Boolean(result.fallbackUsed || providerFallbackUsed),
         ...(providerFallbackUsed
           ? {
+              providerFailures,
               fallbackReason: [
                 `Upstream provider failures: ${failures.join("; ")}`,
                 result.fallbackReason,
@@ -874,6 +884,10 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
         (deadline.aborted || /AI_REQUEST_TIMEOUT|timeout|timed out/i.test(message)
           ? `timeout (${Math.round((params.timeoutMs ?? LLM_REQUEST_TIMEOUT_MS) / 1000)}s)`
           : "request failed");
+      const finishReason = code === `${provider.name.toUpperCase()}_INCOMPLETE:`
+        ? message.match(/finish_reason=([a-z0-9_]+)$/i)?.[1] ?? null
+        : null;
+      providerFailures.push({ provider: provider.name, code, status, finishReason });
       failures.push(`${provider.name} ${code} ${status}`);
       console.warn("[invokeLLM] Free provider failed:", provider.name, `${code} ${status}`);
     }

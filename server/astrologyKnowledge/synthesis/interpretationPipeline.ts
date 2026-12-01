@@ -1,4 +1,5 @@
-import { invokeLLM } from "../../_core/llm";
+import { createHash } from "node:crypto";
+import { invokeLLM, type InvokeResult } from "../../_core/llm";
 import { READING_BEHAVIOR_DIRECTIVE } from "../../master-interpreter";
 import { COMBINATION_INTELLIGENCE_CANON } from "../canon/combinationIntelligence";
 import { packCompactSynthesisForLLM } from "./context";
@@ -6,6 +7,29 @@ import { stringifyEvidence } from "./evidenceTransport";
 import type { SynthesisResult } from "./types";
 
 type Request = Parameters<typeof invokeLLM>[0];
+type EvidenceLayout = "complete" | "placement-reference" | "authoritative-packet";
+
+export interface GenerationProvenance {
+  route: string;
+  evidenceLayout: EvidenceLayout;
+  sourceSnapshotIds: string[];
+  messageCount: number;
+  promptChars: number;
+  promptSha256: string;
+  requestedMaxOutputTokens: number | null;
+  provider: InvokeResult["provider"] | null;
+  model: string;
+  responseId: string;
+  finishReason: string | null;
+  fallbackUsed: boolean;
+  fallbackReason?: string;
+  providerFailures?: InvokeResult["providerFailures"];
+}
+
+export interface ReadingGenerationAudit {
+  selectedAttempt: number;
+  completedAttempts: Array<{ attempt: number; provenance: GenerationProvenance }>;
+}
 
 function truncateEvidenceText(text: unknown, maxChars: number): string {
   const raw = typeof text === "string" ? text : text == null ? "" : String(text);
@@ -302,8 +326,8 @@ export async function runInterpretation(
   route: string,
   synthesis: SynthesisResult | readonly SynthesisResult[],
   request: Request,
-  layout: "complete" | "placement-reference" | "authoritative-packet" = "complete"
-) {
+  layout: EvidenceLayout = "complete"
+): Promise<InvokeResult & { provenance?: GenerationProvenance }> {
   const ledgers = (
     Array.isArray(synthesis) ? synthesis : [synthesis]
   ) as readonly SynthesisResult[];
@@ -403,6 +427,10 @@ export async function runInterpretation(
       content: READING_BEHAVIOR_DIRECTIVE,
     });
   }
+  const requestedMaxOutputTokens =
+    request.max_tokens ?? request.maxTokens ?? (isLifeStory ? 6000 : null);
+  // Fingerprint the assembled messages at the shared handoff without retaining chart data or prompts.
+  const serializedMessages = JSON.stringify(messages);
   const response = await invokeLLM({
     ...request,
     ...(isLifeStory && request.max_tokens == null && request.maxTokens == null
@@ -424,5 +452,26 @@ export async function runInterpretation(
     throw new Error(
       `${route}_EMPTY: The interpretation service returned no reading.`
     );
-  return response;
+  return {
+    ...response,
+    provenance: {
+      route,
+      evidenceLayout: layout,
+      sourceSnapshotIds: ledgers.map(ledger => ledger.snapshotId).filter(id => Boolean(id)),
+      messageCount: messages.length,
+      promptChars: messages.reduce((sum, message) =>
+        sum + (typeof message.content === "string"
+          ? message.content.length
+          : (JSON.stringify(message.content)?.length ?? 0)), 0),
+      promptSha256: createHash("sha256").update(serializedMessages).digest("hex"),
+      requestedMaxOutputTokens,
+      provider: response.provider ?? null,
+      model: response.model,
+      responseId: response.id,
+      finishReason: finish ?? null,
+      fallbackUsed: Boolean(response.fallbackUsed),
+      ...(response.providerFailures?.length ? { providerFailures: response.providerFailures } : {}),
+      ...(response.fallbackReason ? { fallbackReason: response.fallbackReason } : {}),
+    },
+  };
 }

@@ -1,3 +1,4 @@
+import type { GenerationProvenance, ReadingGenerationAudit } from "../../../server/astrologyKnowledge/synthesis/interpretationPipeline";
 import { readingCacheIdentity } from "@shared/readingIdentity";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -37,20 +38,25 @@ type Chapter = {
   focus: string;
   status: ChapterStatus;
   content?: string;
+  generation?: GenerationProvenance;
   error?: string;
 };
 type Interpretation = {
   intelligence: string;
   evidencePacket?: AstrologyEvidencePacket;
   analysis?: string;
+  planningAttempts?: GenerationProvenance[];
+  masterSynthesis?: { narrativeAudit?: { generation?: ReadingGenerationAudit } };
   reading: string;
   generatedAt: string;
   chapters: Chapter[];
 };
 
+type ReadingMessage = Message & { generation?: GenerationProvenance };
+
 const READING_MEMORY_CACHE = new Map<
   string,
-  { interpretation: Interpretation; messages: Message[] }
+  { interpretation: Interpretation; messages: ReadingMessage[] }
 >();
 
 const getReadingCacheKey = readingCacheIdentity;
@@ -60,7 +66,7 @@ function loadCachedReading(
   mode: ReadingMode,
   question = "",
   accountId = "guest"
-): { interpretation: Interpretation; messages: Message[] } | null {
+): { interpretation: Interpretation; messages: ReadingMessage[] } | null {
   const key = getReadingCacheKey(chart, mode, question, accountId);
   const inMem = READING_MEMORY_CACHE.get(key);
   if (inMem) return inMem;
@@ -72,7 +78,7 @@ function loadCachedReading(
       if (raw) {
         const parsed = JSON.parse(raw) as {
           interpretation: Interpretation;
-          messages: Message[];
+          messages: ReadingMessage[];
         };
         if (parsed?.interpretation?.chapters) {
           const normalized: Interpretation = {
@@ -100,7 +106,7 @@ function saveCachedReading(
   chart: ChartResult,
   mode: ReadingMode,
   interpretation: Interpretation | null,
-  messages: Message[],
+  messages: ReadingMessage[],
   question = "",
   accountId = "guest"
 ) {
@@ -251,7 +257,7 @@ function InterpretationPanelInner({
   const [interpretation, setInterpretation] = useState<Interpretation | null>(
     () => loadCachedReading(chart, initialMode, initialQuestion, cacheScope)?.interpretation ?? null
   );
-  const [messages, setMessages] = useState<Message[]>(
+  const [messages, setMessages] = useState<ReadingMessage[]>(
     () => loadCachedReading(chart, initialMode, initialQuestion, cacheScope)?.messages ?? []
   );
   const [isGeneratingReading, setIsGeneratingReading] = useState(false);
@@ -285,6 +291,7 @@ function InterpretationPanelInner({
   const [oralQuestion, setOralQuestion] = useState("");
   const [isListening, setIsListening] = useState(false);
   const [lastAnswer, setLastAnswer] = useState("");
+  const [lastAnswerGeneration, setLastAnswerGeneration] = useState<GenerationProvenance>();
   const [followUps, setFollowUps] = useState<string[]>([]);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const generate = trpc.interpretation.generate.useMutation();
@@ -312,11 +319,13 @@ function InterpretationPanelInner({
   const readingRunVersion = useRef(0);
   const chat = trpc.interpretation.followUp.useMutation({
     onSuccess: answer => {
-      const cleaned = readingProse(answer);
+      const cleaned = readingProse(typeof answer === "string" ? answer : answer.text);
+      const generation = typeof answer === "string" ? undefined : answer.provenance;
+      setLastAnswerGeneration(generation);
       setLastAnswer(cleaned);
       setMessages(current => [
         ...current,
-        { role: "assistant", content: cleaned },
+        { role: "assistant", content: cleaned, generation },
       ]);
     },
   });
@@ -355,17 +364,19 @@ function InterpretationPanelInner({
         mode,
         intelligence: base.intelligence,
         chapterId: chapter.id as never,
+        includeProvenance: true,
         completedChapters: completed,
         analysis: base.analysis ?? "",
         question: questionOverride.trim(),
       });
       if (runVersion !== readingRunVersion.current) return;
-      const result = readingProse(rawResult);
+      const result = readingProse(typeof rawResult === "string" ? rawResult : rawResult.text);
+      const generation = typeof rawResult === "string" ? undefined : rawResult.provenance;
       const updatedBase: Interpretation = {
         ...base,
         chapters: base.chapters.map(item =>
           item.id === chapter.id
-            ? { ...item, status: "complete", content: result }
+            ? { ...item, status: "complete", content: result, generation }
             : item
         ),
       };
@@ -443,6 +454,7 @@ function InterpretationPanelInner({
           .join("\n\n"),
       },
       mode: questionMode,
+      includeProvenance: true,
       history: next.filter(
         (
           message
@@ -469,6 +481,11 @@ function InterpretationPanelInner({
       mode,
       content: {
         intelligence: interpretation.intelligence,
+        ...(interpretation.planningAttempts ? { planningAttempts: interpretation.planningAttempts } : {}),
+        ...(interpretation.masterSynthesis?.narrativeAudit?.generation
+          ? { overviewGeneration: interpretation.masterSynthesis.narrativeAudit.generation }
+          : {}),
+        followUps: messages.filter(message => message.generation),
         chapters: interpretation.chapters
           .filter(chapter => chapter.content)
           .map(chapter => ({
@@ -476,6 +493,7 @@ function InterpretationPanelInner({
             title: chapter.title,
             subtitle: chapter.subtitle,
             content: chapter.content,
+            ...(chapter.generation ? { generation: chapter.generation } : {}),
           })),
       },
     });
@@ -537,6 +555,7 @@ function InterpretationPanelInner({
     setOralQuestion("");
     setIsListening(false);
     setLastAnswer("");
+    setLastAnswerGeneration(undefined);
     setFollowUps([]);
     generate.reset();
     chapterMutation.reset();
@@ -961,6 +980,12 @@ function InterpretationPanelInner({
                         <p className="mt-1 text-sm text-slate-400">
                           {chapter.subtitle}
                         </p>
+                        {chapter.generation && (
+                          <p className="mt-1 text-xs text-slate-400">
+                            {chapter.generation.provider ?? "Unknown provider"} · {chapter.generation.model} ·{" "}
+                            {chapter.generation.finishReason ?? "Unknown stop reason"}
+                          </p>
+                        )}
                       </div>
                       {chapter.status === "loading" && (
                         <Loader2 className="mt-2 h-5 w-5 animate-spin text-cyan-300" />
@@ -1084,6 +1109,12 @@ function InterpretationPanelInner({
                   <div className="text-xs uppercase tracking-[0.2em] text-cyan-300">
                     The chart’s answer
                   </div>
+                  {lastAnswerGeneration && (
+                    <p className="text-xs text-slate-400">
+                      {lastAnswerGeneration.provider ?? "Unknown provider"} · {lastAnswerGeneration.model} ·{" "}
+                      {lastAnswerGeneration.finishReason ?? "Unknown stop reason"}
+                    </p>
+                  )}
                   <AudioReader text={lastAnswer} label="Listen to the answer" />
                   <div className={prose}>
                     <Streamdown>{readingProse(lastAnswer)}</Streamdown>

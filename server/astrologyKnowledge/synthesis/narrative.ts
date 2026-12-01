@@ -1,4 +1,4 @@
-import { runInterpretation, interpretationText } from "./interpretationPipeline";
+import { runInterpretation, interpretationText, type ReadingGenerationAudit } from "./interpretationPipeline";
 import { FULL_SYNTHESIS_STYLE, SYNTHESIS_LAYERS_AND_EXAMPLES } from "../../master-interpreter";
 import type { SynthesisResult } from "./types";
 import { buildPlanetPersonaMatrix, type PlanetPersonaTrait } from "../../../shared/planetPersonaMatrix";
@@ -382,6 +382,7 @@ async function generate(
   let fixedStarCoverageAudit: FixedStarNarrativeCoverageAudit | undefined;
   let bestScore = -1;
   let bestText = "";
+  const generation: ReadingGenerationAudit = { selectedAttempt: 0, completedAttempts: [] };
   let bestSections: Array<{ id: string; title: string; text: string; findingIds: string[] }> = [];
   let bestAudit: FixedStarNarrativeCoverageAudit | undefined;
   let repairInstruction = "";
@@ -431,6 +432,7 @@ async function generate(
       throw retryErr;
     }
 
+    if (response.provenance) generation.completedAttempts.push({ attempt, provenance: response.provenance });
     const parsed = parseMasterSections(interpretationText(response));
     finalText = parsed.text;
     generatedSections = parsed.sections;
@@ -446,6 +448,7 @@ async function generate(
         fixedStarCoverageAudit.interpretedGroupCount * 10;
       if (score >= bestScore) {
         bestScore = score;
+        generation.selectedAttempt = attempt;
         bestText = finalText;
         bestSections = generatedSections;
         bestAudit = fixedStarCoverageAudit;
@@ -459,6 +462,7 @@ async function generate(
           .join("\n");
       }
     } else {
+      generation.selectedAttempt = attempt;
       bestText = finalText;
       bestSections = generatedSections;
       break;
@@ -523,6 +527,7 @@ async function generate(
       ? { compensationIntelligence: configIntelligence.compensationIntelligence }
       : {}),
     narrativeAudit: {
+      generation,
       passed: fixedStarCoverageAudit ? fixedStarCoverageAudit.passed : true,
       attempts: attempt,
       interpretedMethodIds: narrative.methodContributions.map(c => c.methodId),

@@ -2,7 +2,7 @@ import { buildGenesisInquiryPrompt } from "./genesisLifeStoryInquiry";
 import type { ChartResult } from "./astronomy";
 import { normalizeLongitude, formatLongitude, ZODIAC_SIGNS } from "../shared/hybrid";
 import { calculateArabicLots, type Sect } from "./utils/arabicLots";
-import { runInterpretation, interpretationText, parseLlmJsonObject } from "./astrologyKnowledge/synthesis/interpretationPipeline";
+import { runInterpretation, interpretationText, parseLlmJsonObject, type GenerationProvenance } from "./astrologyKnowledge/synthesis/interpretationPipeline";
 import { synthesizeChartForReading } from "./astrologyKnowledge/synthesis/readingBridge";
 import { scrubNonHoraryAstrologyJargon } from "./astrologyKnowledge/synthesis/narrative";
 import {
@@ -1309,6 +1309,7 @@ const STAGE_GENESIS_SECTIONS: Record<LifeStageKey, readonly string[]> = {
 };
 
 export interface LifeStoryChapterAudit {
+  generation?: GenerationProvenance;
   controllingThesis?: string;
   stackedWitnesses?: string[];
   soulEvolutionArc?: {
@@ -1799,6 +1800,7 @@ export async function generateLifeStoryChapter(
     content,
     chapterMeta: targetChapter,
     audit: {
+      generation: response.provenance,
       ...(plan.controllingThesis ? { controllingThesis: plan.controllingThesis } : {}),
       ...(plan.stackedWitnesses?.length
         ? { stackedWitnesses: plan.stackedWitnesses }

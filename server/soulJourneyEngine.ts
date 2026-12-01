@@ -20,6 +20,7 @@ import {
   interpretationText,
   parseLlmJsonObject,
   runInterpretation,
+  type ReadingGenerationAudit,
 } from "./astrologyKnowledge/synthesis/interpretationPipeline";
 import { synthesizeChartForReading } from "./astrologyKnowledge/synthesis/readingBridge";
 import { scrubLeaks, scrubNonHoraryAstrologyJargon } from "./astrologyKnowledge/synthesis/narrative";
@@ -316,6 +317,7 @@ export interface SoulJourneyTelemetry {
   promptChars: number;
   durationMs: number;
   attempts: number;
+  generation?: ReadingGenerationAudit;
   singleAuthoritativePacket: true;
   evidenceCoverage: {
     totalMatrixLayers: number;
@@ -2285,6 +2287,7 @@ export async function generateSoulJourneyReading(
 
   const MAX_ATTEMPTS = 2; // 1 initial + max 1 bounded corrective retry (exits immediately on pass)
   let attempts = 0;
+  const generation: ReadingGenerationAudit = { selectedAttempt: 0, completedAttempts: [] };
   let lastResponse: Awaited<ReturnType<typeof runInterpretation>> | undefined;
   let lastStructured: ReturnType<typeof parseSoulJourneyResponse> | undefined;
   let lastValidation: Omit<SoulJourneyValidationResult, "attempts"> = {
@@ -2360,6 +2363,7 @@ export async function generateSoulJourneyReading(
       throw retryErr;
     }
 
+    if (response.provenance) generation.completedAttempts.push({ attempt: attempts, provenance: response.provenance });
     if (response.usage) {
       hasTokenTelemetry = true;
       totalInputTokens += response.usage.prompt_tokens ?? 0;
@@ -2399,6 +2403,7 @@ export async function generateSoulJourneyReading(
     if (attemptScore >= bestScore || !lastStructured) {
       bestScore = attemptScore;
       lastResponse = response;
+      generation.selectedAttempt = attempts;
       lastStructured = structured;
       lastValidation = validation;
     }
@@ -2492,7 +2497,8 @@ export async function generateSoulJourneyReading(
           totalTokens: totalInputTokens + totalOutputTokens,
         }
       : {}),
-    promptChars: SOUL_JOURNEY_SYSTEM_INSTRUCTIONS.length + baseUserPrompt.length,
+    promptChars: lastResponse.provenance?.promptChars ?? (SOUL_JOURNEY_SYSTEM_INSTRUCTIONS.length + baseUserPrompt.length),
+    generation,
     durationMs: Date.now() - startMs,
     attempts,
     singleAuthoritativePacket: true,
