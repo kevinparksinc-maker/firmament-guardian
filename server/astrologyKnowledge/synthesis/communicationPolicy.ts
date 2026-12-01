@@ -8,13 +8,16 @@ Before returning, check that the prose is understandable without a dictionary, s
 
 /** Applies only to reader-facing generation; evidence and user messages remain unchanged. */
 export function withUniversalCommunication(messages: readonly Message[]): Message[] {
-  if (messages.some(message => message.role === "system" && message.content === UNIVERSAL_COMMUNICATION_POLICY)) {
+  if (messages.some(message => message.role === "system" && typeof message.content === "string" && message.content.includes(UNIVERSAL_COMMUNICATION_POLICY))) {
     return [...messages];
   }
   const result = [...messages];
-  const firstNonSystem = result.findIndex(message => message.role !== "system");
-  result.splice(firstNonSystem < 0 ? result.length : firstNonSystem, 0, {
-    role: "system", content: UNIVERSAL_COMMUNICATION_POLICY,
-  });
+  const index = result.findIndex(message => message.role === "system" && typeof message.content === "string");
+  if (index >= 0) {
+    const original = result[index];
+    result[index] = { ...original, content: original.content + "\n\n" + UNIVERSAL_COMMUNICATION_POLICY };
+  } else {
+    result.unshift({ role: "system", content: UNIVERSAL_COMMUNICATION_POLICY });
+  }
   return result;
 }
