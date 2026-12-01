@@ -1,3 +1,4 @@
+import { UNIVERSAL_COMMUNICATION_POLICY } from "./astrologyKnowledge/synthesis/communicationPolicy";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockInvokeLLM } = vi.hoisted(() => ({
@@ -464,7 +465,7 @@ describe("Soul Journey Complete 23-Layer Matrix, Configuration Intelligence & Ac
     // Single authoritative packet: exactly [system, user], never spliced truncated Message 2
     expect(callArg.messages).toHaveLength(2);
     expect(callArg.responseFormat).toEqual({ type: "json_object" });
-    expect(callArg.messages[0].content).toBe(SOUL_JOURNEY_SYSTEM_INSTRUCTIONS);
+    expect(callArg.messages[0].content).toBe(SOUL_JOURNEY_SYSTEM_INSTRUCTIONS + "\n\n" + UNIVERSAL_COMMUNICATION_POLICY);
 
     expect(reading.lens).toBe("karmic_evolution");
     expect(reading.weighting).toEqual({

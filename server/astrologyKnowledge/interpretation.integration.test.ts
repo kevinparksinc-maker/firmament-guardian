@@ -35,9 +35,43 @@ describe("interpretation.generate knowledge gateway integration", () => {
         tensions: [],
         chapters: Object.fromEntries(["identity", "mind-heart", "relationships", "work-purpose"].map(id => [id, { angle: "Fixture evidence", evidence: [id === "identity" ? "Sun" : "Moon"] }])),
       };
-      let content = system.includes("silent first reader") ? JSON.stringify(plan) : "A synthetic interpretation grounded in the supplied chart evidence. ".repeat(8);
+      const user = String(
+        request.messages.find((message: { role: string }) => message.role === "user")?.content ?? ""
+      );
+      let content = system.includes("silent first reader")
+        ? JSON.stringify(plan)
+        : "A synthetic interpretation grounded in the supplied chart evidence. ".repeat(8);
+      if (!system.includes("silent first reader") && user.includes("ACTIVE FIXED-STAR CONFIGURATIONS")) {
+        const starContactRegex =
+          /-\s+\[(fixed-star-[^\]]+)\]\s+\([^)]+\)\s+([A-Za-z]+)\s+\([^\n]+\)\s+(CONJUNCTION|SEXTILE|SQUARE|TRINE|OPPOSITION)\s+(?:Royal Star\s+)?([A-Za-z]+)\s+\([^)]+\)\s+\|\s+Meaning:\s*([^|]+)\|\s+Gift:\s*([^|]+)\|\s+Test:\s*([^\n|]+)/g;
+        const domainChunks = user.split(/####\s+DOMAIN GROUP\s+\d+:\s*/).slice(1);
+        const domainSections = domainChunks
+          .map(chunk => {
+            const firstNewline = chunk.indexOf("\n");
+            const heading = (firstNewline === -1 ? chunk : chunk.slice(0, firstNewline)).trim();
+            const body = firstNewline === -1 ? "" : chunk.slice(firstNewline + 1);
+            const sentences: string[] = [];
+            for (const match of Array.from(body.matchAll(starContactRegex))) {
+              const planet = match[2];
+              const aspect = match[3].toLowerCase();
+              const star = match[4];
+              const meaning = match[5].trim().replace(/\.$/, "");
+              const gift = match[6].trim().replace(/\.$/, "");
+              const test = match[7].trim().replace(/\.$/, "");
+              sentences.push(
+                `Within ${heading}, ${planet} ${aspect} ${star} channels ${meaning}, opening a constructive path through ${gift} while testing you around ${test}.`
+              );
+            }
+            if (!sentences.length) return null;
+            return `## ${heading}\n\nIn the arena of ${heading}, your chart synthesizes these lived patterns cleanly. ${sentences.join(" ")}`;
+          })
+          .filter((sec): sec is string => Boolean(sec));
+        content =
+          domainSections.length > 0
+            ? domainSections.join("\n\n")
+            : "## Core Blueprint\n\nA synthetic interpretation grounded in the supplied chart evidence.";
+      }
       if (system.includes("Interpret ALL supplied method outcomes")) {
-        const user = request.messages.find((m: {role:string}) => m.role === "user").content as string;
         const packet = JSON.parse(user.slice(user.lastIndexOf("\n") + 1));
         const active = packet.methodOutcomes.filter((o: {status:string}) => o.status === "interpreted");
         const sections = Array.from({length:3}, (_,i) => ({id:`section-${i}`,title:`Integrated theme ${i}`,text:"A connected interpretation grounded in actual method judgments, explaining the chart-specific relationship between placement, mansion, condition, and their practical consequences. ".repeat(2),findingIds:[] as string[]}));

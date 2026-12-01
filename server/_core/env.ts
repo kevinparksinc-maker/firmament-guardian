@@ -1,3 +1,6 @@
+export const DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen";
+const DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
+
 const configuredValue = (...values: (string | undefined)[]) => values.find(value => Boolean(value?.trim()))?.trim();
 
 export function sessionConfiguration(env: NodeJS.ProcessEnv = process.env) {
@@ -8,6 +11,11 @@ export function sessionConfiguration(env: NodeJS.ProcessEnv = process.env) {
     throw new Error("Production requires a unique MANUS_JWT_SECRET or JWT_SECRET of at least 32 characters.");
   }
   return { appId, secret };
+}
+
+export function resolveGroqModel(configuredModel?: string) {
+  const model = configuredModel?.trim();
+  return model && model !== "llama-3.3-70b-versatile" ? model : DEFAULT_GROQ_MODEL;
 }
 
 export const ENV = {
@@ -23,7 +31,7 @@ export const ENV = {
   forgeApiUrl: process.env.BUILT_IN_FORGE_API_URL ?? "",
   forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? "",
   groqApiKey: process.env.GROQ_API_KEY?.trim() ?? "",
-  groqModel: process.env.GROQ_MODEL?.trim() || "llama-3.3-70b-versatile",
+  groqModel: resolveGroqModel(process.env.GROQ_MODEL),
   openrouterApiKey: process.env.OPENROUTER_API_KEY?.trim() ?? "",
   openrouterModel: process.env.OPENROUTER_MODEL?.trim() || "openrouter/free",
   anthropicApiKey: process.env.ANTHROPIC_API_KEY ?? "",

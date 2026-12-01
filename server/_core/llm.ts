@@ -85,6 +85,13 @@ export type ToolCall = {
   };
 };
 
+export type ProviderFailure = {
+  provider: FreeProviderId;
+  code: string;
+  status: string;
+  finishReason: string | null;
+};
+
 export type InvokeResult = {
   id: string;
   created: number;
@@ -93,6 +100,7 @@ export type InvokeResult = {
   primaryModelAttempted?: string;
   fallbackUsed?: boolean;
   fallbackReason?: string;
+  providerFailures?: ProviderFailure[];
   durationMs?: number;
   choices: Array<{
     index: number;
@@ -380,8 +388,10 @@ export function getLLMProviderStatus() {
   const ordered = freeProviderOrder();
   const configuredModel = ENV.geminiModel?.trim();
   const geminiModels = ENV.geminiApiKey
-    ? configuredModel && configuredModel !== GEMINI_PRIMARY_MODEL
-      ? [configuredModel]
+    ? configuredModel
+      ? configuredModel === GEMINI_PRIMARY_MODEL
+        ? [GEMINI_PRIMARY_MODEL]
+        : [configuredModel, GEMINI_PRIMARY_MODEL]
       : [GEMINI_PRIMARY_MODEL, GEMINI_FALLBACK_MODEL]
     : [];
   return {
@@ -515,7 +525,67 @@ function isFallbackEligibleProviderError(error: unknown, signal?: AbortSignal): 
   );
 }
 
+const geminiModelCooldownUntil = new Map<string, number>();
+let geminiQueueTail: Promise<void> = Promise.resolve();
+let geminiLastCompletedAt = 0;
+
+async function withGeminiConcurrencySlot<T>(
+  signal: AbortSignal | undefined,
+  fn: () => Promise<T>
+): Promise<T> {
+  if (signal?.aborted) {
+    throw signal.reason ?? new Error("LLM request aborted.");
+  }
+  const previous = geminiQueueTail;
+  let release!: () => void;
+  geminiQueueTail = new Promise<void>(resolve => {
+    release = resolve;
+  });
+
+  let acquired = false;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      if (signal?.aborted) {
+        reject(signal.reason ?? new Error("LLM request aborted."));
+        return;
+      }
+      const onAbort = () => reject(signal?.reason ?? new Error("LLM request aborted."));
+      signal?.addEventListener("abort", onAbort, { once: true });
+      previous.finally(() => {
+        signal?.removeEventListener("abort", onAbort);
+        if (signal?.aborted) {
+          reject(signal.reason ?? new Error("LLM request aborted."));
+        } else {
+          acquired = true;
+          resolve();
+        }
+      });
+    });
+
+    const isTestEnv = process.env.NODE_ENV === "test" || Boolean(process.env.VITEST);
+    if (!isTestEnv && geminiLastCompletedAt > 0) {
+      const gapMs = 400 - (Date.now() - geminiLastCompletedAt);
+      if (gapMs > 0) {
+        await sleep(gapMs, signal);
+      }
+    }
+
+    return await fn();
+  } finally {
+    if (acquired) {
+      geminiLastCompletedAt = Date.now();
+      release();
+    } else {
+      previous.finally(() => release());
+    }
+  }
+}
+
 async function invokeGemini(params: InvokeParams): Promise<InvokeResult> {
+  return withGeminiConcurrencySlot(params.signal, () => invokeGeminiInner(params));
+}
+
+async function invokeGeminiInner(params: InvokeParams): Promise<InvokeResult> {
   const configuredModel = ENV.geminiModel?.trim();
   const explicitGeminiModel =
     params.model &&
@@ -523,11 +593,30 @@ async function invokeGemini(params: InvokeParams): Promise<InvokeResult> {
     params.model !== "gemini-3.8-flash"
       ? params.model
       : undefined;
-  const modelCandidates = explicitGeminiModel
+  const baseCandidates = explicitGeminiModel
     ? Array.from(new Set([explicitGeminiModel, GEMINI_PRIMARY_MODEL, GEMINI_FALLBACK_MODEL]))
-    : configuredModel && configuredModel !== GEMINI_PRIMARY_MODEL
-      ? [configuredModel]
+    : configuredModel
+      ? configuredModel === GEMINI_PRIMARY_MODEL
+        ? [GEMINI_PRIMARY_MODEL]
+        : [configuredModel, GEMINI_PRIMARY_MODEL]
       : [GEMINI_PRIMARY_MODEL, GEMINI_FALLBACK_MODEL];
+
+  const isTestEnv = process.env.NODE_ENV === "test" || Boolean(process.env.VITEST);
+  const now = Date.now();
+  const primaryModelAttempted = baseCandidates[0];
+  const modelCandidates =
+    !isTestEnv && baseCandidates.length > 1
+      ? [
+          ...baseCandidates.filter(m => (geminiModelCooldownUntil.get(m) ?? 0) <= now),
+          ...baseCandidates
+            .filter(m => (geminiModelCooldownUntil.get(m) ?? 0) > now)
+            .sort(
+              (a, b) =>
+                (geminiModelCooldownUntil.get(a) ?? 0) -
+                (geminiModelCooldownUntil.get(b) ?? 0)
+            ),
+        ]
+      : baseCandidates;
 
   const timeoutMs = params.timeoutMs ?? LLM_REQUEST_TIMEOUT_MS;
   const systemInstruction = params.messages
@@ -549,9 +638,12 @@ async function invokeGemini(params: InvokeParams): Promise<InvokeResult> {
   });
 
   const geminiStartMs = Date.now();
-  const primaryModelAttempted = modelCandidates[0];
-  let fallbackReason: string | undefined;
+  let fallbackReason: string | undefined =
+    modelCandidates[0] !== primaryModelAttempted
+      ? `Primary model ${primaryModelAttempted} is in rate-limit cooldown; routed directly to ${modelCandidates[0]}.`
+      : undefined;
   let lastError: unknown;
+  const hasDownstreamProvider = Boolean(ENV.groqApiKey || ENV.openrouterApiKey);
 
   for (let modelIdx = 0; modelIdx < modelCandidates.length; modelIdx++) {
     const model = modelCandidates[modelIdx];
@@ -611,7 +703,7 @@ async function invokeGemini(params: InvokeParams): Promise<InvokeResult> {
       }
     };
 
-    const maxAttemptsForModel = hasFallbackModel ? 2 : 3;
+    const maxAttemptsForModel = hasFallbackModel ? 2 : hasDownstreamProvider ? 3 : 4;
     for (let attempt = 0; attempt < maxAttemptsForModel; attempt++) {
       try {
         const response = await generateWithTimeout();
@@ -619,6 +711,7 @@ async function invokeGemini(params: InvokeParams): Promise<InvokeResult> {
         if (!text.trim()) {
           throw new Error(`AI_EMPTY_RESPONSE: Gemini model ${model} returned no text.`);
         }
+        geminiModelCooldownUntil.delete(model);
         const usageMeta = (response as {
           usageMetadata?: {
             promptTokenCount?: number;
@@ -639,14 +732,15 @@ async function invokeGemini(params: InvokeParams): Promise<InvokeResult> {
                   (usageMeta.promptTokenCount ?? 0) + (usageMeta.candidatesTokenCount ?? 0),
               }
             : undefined;
+        const usedFallback = model !== primaryModelAttempted;
         return {
           id: `gemini-${Date.now()}`,
           created: Math.floor(Date.now() / 1000),
           model,
           provider: "gemini",
           primaryModelAttempted,
-          fallbackUsed: modelIdx > 0,
-          ...(modelIdx > 0 && fallbackReason ? { fallbackReason } : {}),
+          fallbackUsed: usedFallback,
+          ...(usedFallback && fallbackReason ? { fallbackReason } : {}),
           durationMs: Date.now() - geminiStartMs,
           ...(usage ? { usage } : {}),
           choices: [
@@ -693,6 +787,13 @@ async function invokeGemini(params: InvokeParams): Promise<InvokeResult> {
           }
         }
 
+        if (isRateLimit && !isTestEnv) {
+          const cooldownMs = retryAfterSec
+            ? Math.min(60_000, Math.max(15_000, retryAfterSec * 1000))
+            : 45_000;
+          geminiModelCooldownUntil.set(model, Date.now() + cooldownMs);
+        }
+
         const isTransientDemand =
           err?.status === "UNAVAILABLE" ||
           err?.status === 503 ||
@@ -702,7 +803,30 @@ async function invokeGemini(params: InvokeParams): Promise<InvokeResult> {
           errStr.startsWith("AI_EMPTY_RESPONSE:") ||
           /high demand|temporarily unavailable/i.test(errStr);
 
-        const maxJitterWait = hasFallbackModel ? 3 : 8;
+        const canSwitchModel =
+          hasFallbackModel &&
+          (configuredModel && !explicitGeminiModel
+            ? isModelMissing
+            : isRateLimit || isTransientDemand || isTimeout || isModelMissing);
+
+        // If a fallback Gemini model is available and this model hit 429, switch right away
+        // instead of burning retries against a rate-limited model.
+        if (canSwitchModel && isRateLimit) {
+          fallbackReason = `Primary model ${model} failed (rate_limit_429); fell back to ${modelCandidates[modelIdx + 1]}.`;
+          console.warn(
+            `[invokeGemini] Falling back immediately from ${model} to ${modelCandidates[modelIdx + 1]} (rate_limit_429).`
+          );
+          lastError = err;
+          break;
+        }
+
+        const remainingSec = Math.max(0, Math.floor((timeoutMs - (Date.now() - geminiStartMs)) / 1000));
+        const maxJitterWait = hasFallbackModel
+          ? 3
+          : hasDownstreamProvider
+            ? 8
+            : Math.min(25, Math.max(8, remainingSec - 15));
+
         if (
           !isTimeout &&
           !isModelMissing &&
@@ -710,7 +834,11 @@ async function invokeGemini(params: InvokeParams): Promise<InvokeResult> {
           attempt < maxAttemptsForModel - 1 &&
           (!retryAfterSec || retryAfterSec <= maxJitterWait)
         ) {
-          const delayMs = retryAfterSec ? retryAfterSec * 1000 + 400 : 1200 * Math.pow(2, attempt);
+          const delayMs = retryAfterSec
+            ? Math.min(maxJitterWait * 1000, retryAfterSec * 1000 + 500)
+            : hasFallbackModel || hasDownstreamProvider
+              ? 1200 * Math.pow(2, attempt)
+              : Math.min(16_000, 2500 * Math.pow(2, attempt));
           console.warn(
             `[invokeGemini:${model}] ${isRateLimit ? "Rate limit (429)" : "Transient provider load"}, pausing ${delayMs}ms before retry ${attempt + 1}/${maxAttemptsForModel - 1}...`
           );
@@ -718,8 +846,6 @@ async function invokeGemini(params: InvokeParams): Promise<InvokeResult> {
           continue;
         }
 
-        const canSwitchModel =
-          hasFallbackModel && (isRateLimit || isTransientDemand || isTimeout || isModelMissing);
         if (canSwitchModel) {
           const reasonCode = isRateLimit ? "rate_limit_429" : isTimeout ? "timeout" : isModelMissing ? "model_not_found_404" : "transient_unavailable";
           fallbackReason = `Primary model ${model} failed (${reasonCode}); fell back to ${modelCandidates[modelIdx + 1]}.`;
@@ -832,6 +958,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   const start = params.provider ? chain.findIndex(p => p.name === params.provider) : 0;
   const candidates = chain.slice(Math.max(0, start)).filter(provider => provider.key);
   const failures: string[] = [];
+  const providerFailures: ProviderFailure[] = [];
   const overallStartMs = Date.now();
   for (const provider of candidates) {
     if (params.signal?.aborted) {
@@ -853,6 +980,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
         fallbackUsed: Boolean(result.fallbackUsed || providerFallbackUsed),
         ...(providerFallbackUsed
           ? {
+              providerFailures,
               fallbackReason: [
                 `Upstream provider failures: ${failures.join("; ")}`,
                 result.fallbackReason,
@@ -874,6 +1002,10 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
         (deadline.aborted || /AI_REQUEST_TIMEOUT|timeout|timed out/i.test(message)
           ? `timeout (${Math.round((params.timeoutMs ?? LLM_REQUEST_TIMEOUT_MS) / 1000)}s)`
           : "request failed");
+      const finishReason = code === `${provider.name.toUpperCase()}_INCOMPLETE:`
+        ? message.match(/finish_reason=([a-z0-9_]+)$/i)?.[1] ?? null
+        : null;
+      providerFailures.push({ provider: provider.name, code, status, finishReason });
       failures.push(`${provider.name} ${code} ${status}`);
       console.warn("[invokeLLM] Free provider failed:", provider.name, `${code} ${status}`);
     }

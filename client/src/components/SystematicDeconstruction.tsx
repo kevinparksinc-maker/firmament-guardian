@@ -4,6 +4,7 @@ import { Sparkles, ShieldCheck } from "lucide-react";
 import { placementRows } from "@shared/placementMiniReadings";
 import { normalizeLongitude, overlay } from "@shared/hybrid";
 import { readingProse } from "@shared/readingProse";
+import { formatReadingError } from "@/lib/utils";
 import {
   usePlacementMiniReadings,
   MiniReadingContent,
@@ -80,8 +81,7 @@ export function SystematicDeconstruction({
           role="alert"
           className="rounded-xl border border-rose-400/40 p-4 text-rose-200"
         >
-          <p>Placement summaries could not be completed.</p>
-          <p className="mt-2 break-words text-sm">{result.error.message}</p>
+          <p className="text-sm">{formatReadingError(result.error)}</p>
           <button
             type="button"
             onClick={() => result.refetch()}

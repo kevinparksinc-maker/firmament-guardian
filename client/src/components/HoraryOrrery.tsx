@@ -11,7 +11,9 @@ type Props = {
 };
 const glyphs: Record<string, string> = { Sun: "☉", Moon: "☽", Mercury: "☿", Venus: "♀", Mars: "♂", Jupiter: "♃", Saturn: "♄", Uranus: "♅", Neptune: "♆", Pluto: "♇", "North Node": "☊", "South Node": "☋" };
 const point = (longitude: number, radius: number) => {
-  const angle = (longitude - 90) * Math.PI / 180;
+  // Counterclockwise zodiac progression: 0° Aries at top, 90° Cancer on the left,
+  // 180° Libra at the bottom, and 270° Capricorn on the right.
+  const angle = (-90 - longitude) * Math.PI / 180;
   return { x: 330 + Math.cos(angle) * radius, y: 330 + Math.sin(angle) * radius };
 };
 const distance = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
@@ -40,8 +42,14 @@ export function HoraryOrrery({ natal, transit, god, questionHouses }: Props) {
 
   return <section className="rounded-2xl border border-cyan-200/20 bg-[#0b1322] p-4 shadow-2xl shadow-black/20 sm:p-6" aria-label="God View, transit and natal chart wheel">
     <p className="text-[10px] uppercase tracking-[.24em] text-cyan-200">The Absolute · Three-chart wheel</p>
-    <h2 className="mt-2 font-serif text-2xl text-white">God View · Transits · Natal</h2>
-    <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">One fixed coordinate frame, three distinct layers. Gold preserves the birth sky. Violet shows the question-time sky and its local houses. Cyan shows that same question-time sky against the fixed celestial sectors.</p>
+    <h2 className="mt-2 font-serif text-2xl text-white">God View · Question Moment · Natal</h2>
+    <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300">
+      All three rings share the same celestial coordinate system, but they do not share the same house boundaries.
+      The outer ring (cyan) shows God View on the fixed celestial zodiac; the middle ring (violet) shows the question-moment chart with its own Agent Equal Houses; and the inner ring (gold) shows your natal chart with birth-moment Agent Equal Houses when available.
+    </p>
+    <p className="mt-1.5 text-xs text-slate-400">
+      Zodiac progresses counterclockwise: 0° Aries at the top, Cancer on the left, Libra at the bottom, and Capricorn on the right.
+    </p>
     <div className="my-5 flex flex-wrap items-center gap-2" aria-label="Visible chart layers">
       {layers.map(item => <button key={item.id} type="button" aria-pressed={visible[item.id]} disabled={!item.rows.length} onClick={() => setVisible(current => ({ ...current, [item.id]: !current[item.id] }))} className="rounded-full border px-4 py-2 text-sm disabled:opacity-40" style={{ color: item.color, borderColor: visible[item.id] ? item.color : "#334155", background: visible[item.id] ? `${item.color}14` : "transparent" }}>{visible[item.id] && item.rows.length ? "●" : "○"} {item.label}{!item.rows.length ? " · unavailable" : ""}</button>)}
       <button type="button" aria-pressed={zoom} onClick={() => setZoom(value => !value)} className="rounded-full border border-white/15 px-3 py-2 text-sm text-slate-200">{zoom ? "Fit wheel" : "Enlarge wheel"}</button>
@@ -91,6 +99,6 @@ export function HoraryOrrery({ natal, transit, god, questionHouses }: Props) {
       </aside>
     </div>
     <div className="mt-5 grid gap-4 md:grid-cols-3">{layers.filter(item => visible[item.id]).map(item => <div key={item.id} className="rounded-xl border border-white/10 p-3"><h3 className="text-sm font-semibold" style={{ color: item.color }}>{item.label}</h3><p className="my-2 text-[11px] text-slate-400">{moment(item.utc)}</p><div className="flex flex-wrap gap-2">{item.rows.map(row => <button key={row.name} type="button" onClick={() => select(item.id, row)} aria-pressed={selection.layer === item.id && selection.name === row.name} className="rounded-lg border border-white/15 px-2 py-2 text-xs text-slate-200 aria-pressed:bg-white/15">{glyphs[row.name]} {row.name}</button>)}</div></div>)}</div>
-    <p className="mt-4 text-xs leading-5 text-slate-400">God View and transit planets share the question moment and exact planetary angles. Their rings distinguish fixed celestial sectors from local houses. Gold dashed lines show the selected transit planet’s calculated contacts to natal placements. Polaris marks the model’s central axis.</p>
+    <p className="mt-4 text-xs leading-5 text-slate-400">All three rings share the same celestial coordinate system (fixed-firmament longitudes progressing counterclockwise from 0° Aries at the top), but each ring keeps its own house boundaries: fixed 30° zodiac sectors on the outer God View ring, question-moment Agent houses on the middle ring, and birth-moment Agent houses on the inner natal ring when supplied. Gold dashed lines show calculated question-moment contacts to natal placements. Polaris marks the central axis.</p>
   </section>;
 }

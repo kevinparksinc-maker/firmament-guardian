@@ -1,4 +1,7 @@
-import { invokeLLM } from "../../_core/llm";
+import { createHash } from "node:crypto";
+import { withUniversalCommunication } from "./communicationPolicy";
+import { synthesisMethodLedger } from "./methodOutcomes";
+import { invokeLLM, type InvokeResult } from "../../_core/llm";
 import { READING_BEHAVIOR_DIRECTIVE } from "../../master-interpreter";
 import { COMBINATION_INTELLIGENCE_CANON } from "../canon/combinationIntelligence";
 import { packCompactSynthesisForLLM } from "./context";
@@ -6,6 +9,29 @@ import { stringifyEvidence } from "./evidenceTransport";
 import type { SynthesisResult } from "./types";
 
 type Request = Parameters<typeof invokeLLM>[0];
+type EvidenceLayout = "complete" | "placement-reference" | "authoritative-packet";
+
+export interface GenerationProvenance {
+  route: string;
+  evidenceLayout: EvidenceLayout;
+  sourceSnapshotIds: string[];
+  messageCount: number;
+  promptChars: number;
+  promptSha256: string;
+  requestedMaxOutputTokens: number | null;
+  provider: InvokeResult["provider"] | null;
+  model: string;
+  responseId: string;
+  finishReason: string | null;
+  fallbackUsed: boolean;
+  fallbackReason?: string;
+  providerFailures?: InvokeResult["providerFailures"];
+}
+
+export interface ReadingGenerationAudit {
+  selectedAttempt: number;
+  completedAttempts: Array<{ attempt: number; provenance: GenerationProvenance }>;
+}
 
 function truncateEvidenceText(text: unknown, maxChars: number): string {
   const raw = typeof text === "string" ? text : text == null ? "" : String(text);
@@ -206,7 +232,7 @@ export function interpretationEvidence(synthesis: SynthesisResult) {
       "errorCode",
       "notes",
     ],
-    calculations: synthesis.sourceSnapshot.methodExecutionLedger.map(method => [
+    calculations: synthesisMethodLedger(synthesis.sourceSnapshot).map(method => [
       method.id,
       method.status,
       compactCalculationResults(method.results),
@@ -302,8 +328,8 @@ export async function runInterpretation(
   route: string,
   synthesis: SynthesisResult | readonly SynthesisResult[],
   request: Request,
-  layout: "complete" | "placement-reference" | "authoritative-packet" = "complete"
-) {
+  layout: EvidenceLayout = "complete"
+): Promise<InvokeResult & { provenance?: GenerationProvenance }> {
   const ledgers = (
     Array.isArray(synthesis) ? synthesis : [synthesis]
   ) as readonly SynthesisResult[];
@@ -392,7 +418,7 @@ export async function runInterpretation(
         "The dedicated Life Historian instructions control this route. Use the Genesis inquiry, complete supplied chart testimony and stage-specific timing to construct a distinct life chapter, not a psychological portrait. The Canon is shared with Who Are You, but its application here is to changing worldly circumstances across time.",
         "Aim for 6–9 substantial, connected paragraphs (roughly 600–1000 words where the evidence supports that depth). Establish the stage's opening circumstances, develop the strongest connected life domains, show turning points and their consequences, and close on the transition to the next era. Do not stretch weak evidence or repeat a central personality label just to meet length.",
         "Give supported achievements, opportunities, relationships, family responsibilities, education, work, material conditions, setbacks, recoveries and contribution their rightful place. Select the domains from the chart rather than forcing a fixed life script. Use distinct configurations and cross-method testimony to explain each development; do not manufacture dates, events, diagnoses or actual biographical knowledge.",
-        "Write in direct second person with profound, accessible, literary human language. Avoid clinical terminology, generic motivational advice, repetitive abstractions, and canned moral endings. Keep technical evidence in the evidence view. Preserve uncertainty for unverified past events and future possibilities, and distinguish supplied timing from symbolic inference.",
+        "Write in direct second person using deep, honest, grounded everyday English that any regular person understands on the first read — never academic, literary, clinical, or textbook phrasing. Give MORE real-life detail using plain, clear words (real scenes of family, work, money, love, pressure, and turning points). Avoid generic motivational advice, repetitive abstractions, and canned moral endings. Keep all technical evidence in the evidence view. Preserve uncertainty for unverified past events and future possibilities, and distinguish supplied timing from symbolic inference.",
       ].join("\n\n"),
     });
   } else if (!isLifeStory && !isSoulJourney && !alreadyUsesReadingBehavior) {
@@ -403,12 +429,17 @@ export async function runInterpretation(
       content: READING_BEHAVIOR_DIRECTIVE,
     });
   }
+  const requestedMaxOutputTokens =
+    request.max_tokens ?? request.maxTokens ?? (isLifeStory ? 6000 : null);
+  // Fingerprint the assembled messages at the shared handoff without retaining chart data or prompts.
+  const finalMessages = withUniversalCommunication(messages);
+  const serializedMessages = JSON.stringify(finalMessages);
   const response = await invokeLLM({
     ...request,
     ...(isLifeStory && request.max_tokens == null && request.maxTokens == null
       ? { max_tokens: 6000 }
       : {}),
-    messages,
+    messages: finalMessages,
   });
   const finish = response.choices?.[0]?.finish_reason;
   if (
@@ -424,5 +455,26 @@ export async function runInterpretation(
     throw new Error(
       `${route}_EMPTY: The interpretation service returned no reading.`
     );
-  return response;
+  return {
+    ...response,
+    provenance: {
+      route,
+      evidenceLayout: layout,
+      sourceSnapshotIds: ledgers.map(ledger => ledger.snapshotId).filter(id => Boolean(id)),
+      messageCount: finalMessages.length,
+      promptChars: finalMessages.reduce((sum, message) =>
+        sum + (typeof message.content === "string"
+          ? message.content.length
+          : (JSON.stringify(message.content)?.length ?? 0)), 0),
+      promptSha256: createHash("sha256").update(serializedMessages).digest("hex"),
+      requestedMaxOutputTokens,
+      provider: response.provider ?? null,
+      model: response.model,
+      responseId: response.id,
+      finishReason: finish ?? null,
+      fallbackUsed: Boolean(response.fallbackUsed),
+      ...(response.providerFailures?.length ? { providerFailures: response.providerFailures } : {}),
+      ...(response.fallbackReason ? { fallbackReason: response.fallbackReason } : {}),
+    },
+  };
 }

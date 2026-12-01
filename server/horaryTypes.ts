@@ -81,6 +81,7 @@ export type HoraryChart = {
   relevantAspects: HoraryAspect[];
   otherCloseAspects: HoraryAspect[];
   lookahead: Lookahead;
+  questionChart?: ChartResult;
   natalChart?: ChartResult;
   transitChart: ChartResult;
   godChart: ChartResult;

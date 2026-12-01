@@ -203,9 +203,10 @@ export function applyMethodRules(
     valence: Polarity = "neutral",
     strength: FindingJudgment["strength"] = "moderate",
     extraEvidence: string[] = [],
-    limitation?: string
+    limitation?: string,
+    primaryEvidenceId?: string
   ) {
-    const id = evidence(index);
+    const id = primaryEvidenceId ?? evidence(index);
     requireValue(id, `No calculated evidence for ${layer.id} finding ${index}`);
     const ids = Array.from(new Set([id, ...extraEvidence]));
     const rule: CanonRuleApplication = {
@@ -540,6 +541,13 @@ export function applyMethodRules(
               : aspect === "trine" || aspect === "sextile"
                 ? "supportive"
                 : "transformative";
+          const rawContactEvidenceId =
+            typeof contact.evidenceId === "string" && contact.evidenceId
+              ? contact.evidenceId
+              : `fixed-star-${slug(body)}-${slug(name)}-${aspect}`;
+          const scopedContactEvidenceId = event
+            ? `transit:${rawContactEvidenceId.replace(/^transit:/, "")}`
+            : rawContactEvidenceId;
           emit(
             i,
             `${body} ${aspect} ${name}`,
@@ -549,7 +557,10 @@ export function applyMethodRules(
             canon.provenance.sourceTitle,
             targetDomain,
             valence,
-            aspectStrength
+            aspectStrength,
+            [],
+            undefined,
+            scopedContactEvidenceId
           );
         }
       });

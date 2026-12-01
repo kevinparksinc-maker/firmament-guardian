@@ -1,6 +1,7 @@
 import { readingProse } from "@shared/readingProse";
 import { PlanetStrengthChart, HouseStrengthChart } from "./VedicStrengthCharts";
 import { trpc } from "@/lib/trpc";
+import { formatReadingError } from "@/lib/utils";
 import type { ChartResult } from "../../../server/astronomy";
 import { VedicDivisionalCharts } from "./VedicDivisionalCharts";
 import { VedicDashaTimeline } from "./VedicDashaTimeline";
@@ -164,9 +165,9 @@ export function ChartMethodOutcomes({
       )}
       {query.error && (
         <div role="alert" className="space-y-2 text-rose-200">
-          <p>{query.error.message}</p>
+          <p>{formatReadingError(query.error)}</p>
           <button className="underline" onClick={() => query.refetch()}>
-            Retry method outcomes
+            Retry
           </button>
         </div>
       )}

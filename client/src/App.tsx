@@ -52,7 +52,8 @@ function Router() {
       <Route path="/energy/real-life"><Home section="energy" /></Route>
       <Route path="/energy/consultation"><Home section="energy" /></Route>
       <Route path="/forecast"><Home section="energy" /></Route>
-      {PROFILE_TABS.map(tab => (
+      <Route path="/horary" component={HoraryPage} />
+      {PROFILE_TABS.filter(tab => tab.section !== "horary").map(tab => (
         <Route key={tab.href} path={tab.href}><Home section={tab.section} /></Route>
       ))}
       <Route path={"/legacy"} component={LegacyHome} />
@@ -62,7 +63,6 @@ function Router() {
       <Route path={"/sports-lab"} component={SportsLabPage} />
       <Route path={"/sky"} component={SkyHomePrototype} />
       <Route path={"/life-story"} component={LifeStoryPage} />
-      <Route path={"/horary"} component={HoraryPage} />
       <Route path={"/zodiac-readings"} component={ZodiacHoraryPage} />
       <Route path={"/history"} component={History} />
       <Route path={"/guide"}><Home section="guide" /></Route>

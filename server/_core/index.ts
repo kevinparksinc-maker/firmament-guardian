@@ -3,10 +3,17 @@ import express from "express";
 import fs from "fs";
 import path from "path";
 import { createServer } from "http";
-import { sessionConfiguration } from "./env";
+import { ENV, sessionConfiguration } from "./env";
 
 async function startServer() {
-  sessionConfiguration();
+  try {
+    sessionConfiguration();
+  } catch (err) {
+    console.warn(
+      "[Server] Account session signing disabled until MANUS_JWT_SECRET or JWT_SECRET (32+ chars) is configured:",
+      err instanceof Error ? err.message : String(err)
+    );
+  }
   const app = express();
   app.set("trust proxy", 1);
   const server = createServer(app);
@@ -29,7 +36,7 @@ async function startServer() {
     res.json({
       apiUrl: process.env.MANUS_API_URL ?? "",
       browserKey: process.env.MANUS_API_BROWSER_KEY ?? "",
-      appId: sessionConfiguration().appId,
+      appId: ENV.appId,
       oauthPortalUrl: process.env.MANUS_OAUTH_PORTAL_URL ?? process.env.VITE_OAUTH_PORTAL_URL ?? "",
     });
   });

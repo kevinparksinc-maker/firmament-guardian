@@ -281,7 +281,7 @@ export function ThreeLayerOrrery({ chart }: ThreeLayerOrreryProps) {
               </span>
             </div>
             <span className="font-mono text-[11px] text-slate-500">
-              0° ARI TOP · POLARIS STILL CENTER
+              CCW ZODIAC · 0° ARI TOP · CAN LEFT · LIB BOTTOM · CAP RIGHT
             </span>
           </div>
 
@@ -571,6 +571,9 @@ export function ThreeLayerOrrery({ chart }: ThreeLayerOrreryProps) {
               ◆ 4 Royal Watchers Locked
             </span>
           </div>
+          <p className="mt-2 text-[11px] leading-5 text-slate-400">
+            All three rings share the same celestial coordinate system, but they do not share the same house boundaries.
+          </p>
         </div>
 
         {/* Right Telemetry & Body Inspector Column */}

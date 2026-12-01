@@ -100,6 +100,9 @@ export interface MasterSynthesizerPanelProps {
   endOfLifeDate?: string;
 }
 
+const MASTER_SYNTHESIS_CACHE = new Map<string, unknown>();
+const MASTER_SYNTHESIS_INFLIGHT = new Map<string, Promise<unknown>>();
+
 export function MasterSynthesizerPanel({
   chart,
   initialQuestion,
@@ -122,31 +125,74 @@ export function MasterSynthesizerPanel({
   const [activeEvidenceFilter, setActiveEvidenceFilter] = useState<string | null>(null);
 
   const synthesizeMutation = trpc.interpretation.masterSynthesize.useMutation();
-  const [result, setResult] = useState<NonNullable<typeof synthesizeMutation.data> | null>(null);
+  type MasterSynthesisResult = NonNullable<typeof synthesizeMutation.data>;
+  const [result, setResult] = useState<MasterSynthesisResult | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [requestError, setRequestError] = useState<unknown>(null);
   const requestVersion = React.useRef(0);
   const selectedMode = mode ?? chart.readingScope;
 
   const evidencePercent = result ? Math.round(result.qualityAudit.groundedRatio * 100) : 0;
 
-  const handleSynthesize = (qToUse?: string) => {
+  const buildCacheKey = (resolvedQ: string) =>
+    `master-v1::${readingCacheIdentity(chart, selectedMode, resolvedQ)}::name=${birthName ?? ""}::eol=${endOfLifeDate ?? ""}`;
+
+  const handleSynthesize = (qToUse?: string, force = false) => {
     const resolvedQ = qToUse ?? question;
     setSubmittedQuestion(resolvedQ);
+    const key = buildCacheKey(resolvedQ);
+    const cached = !force ? (MASTER_SYNTHESIS_CACHE.get(key) as MasterSynthesisResult | undefined) : undefined;
+    if (cached) {
+      setResult(cached);
+      setRequestError(null);
+      setIsLoading(false);
+      return;
+    }
+
     const version = ++requestVersion.current;
-    setResult(null);
-    synthesizeMutation.mutate(
-      {
-        ...chart.input,
-        chart,
-        worldview: chart.worldview,
-        mode: selectedMode,
-        question: resolvedQ,
-        ...(birthName ? { birthName } : {}),
-        ...(endOfLifeDate ? { endOfLifeDate } : {}),
+    if (force) setResult(null);
+    setRequestError(null);
+    setIsLoading(true);
+
+    let inflight = !force
+      ? (MASTER_SYNTHESIS_INFLIGHT.get(key) as Promise<MasterSynthesisResult> | undefined)
+      : undefined;
+    if (!inflight) {
+      inflight = synthesizeMutation
+        .mutateAsync({
+          ...chart.input,
+          chart,
+          worldview: chart.worldview,
+          mode: selectedMode,
+          question: resolvedQ,
+          ...(birthName ? { birthName } : {}),
+          ...(endOfLifeDate ? { endOfLifeDate } : {}),
+        })
+        .then(data => {
+          MASTER_SYNTHESIS_CACHE.set(key, data);
+          return data;
+        })
+        .finally(() => {
+          if (MASTER_SYNTHESIS_INFLIGHT.get(key) === inflight) {
+            MASTER_SYNTHESIS_INFLIGHT.delete(key);
+          }
+        });
+      MASTER_SYNTHESIS_INFLIGHT.set(key, inflight);
+    }
+
+    inflight.then(
+      data => {
+        if (version === requestVersion.current) {
+          setResult(data);
+          setRequestError(null);
+          setIsLoading(false);
+        }
       },
-      {
-        onSuccess: data => {
-          if (version === requestVersion.current) setResult(data);
-        },
+      err => {
+        if (version === requestVersion.current) {
+          setRequestError(err);
+          setIsLoading(false);
+        }
       }
     );
   };
@@ -157,7 +203,7 @@ export function MasterSynthesizerPanel({
     const nextQ = initialQuestion || question;
     if (initialQuestion) setQuestion(initialQuestion);
     setSubmittedQuestion(nextQ);
-    handleSynthesize(nextQ);
+    handleSynthesize(nextQ, false);
     return () => { requestVersion.current += 1; };
   }, [chartIdentityKey]);
 
@@ -168,7 +214,7 @@ export function MasterSynthesizerPanel({
         <form
           onSubmit={e => {
             e.preventDefault();
-            handleSynthesize();
+            handleSynthesize(undefined, true);
           }}
           className="flex flex-col sm:flex-row gap-2"
         >
@@ -176,36 +222,51 @@ export function MasterSynthesizerPanel({
             <Search className="w-4 h-4 text-cyan-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <textarea
               rows={3}
-              aria-label="Question for the Master Synthesizer"
+              aria-label="Ask a question for your reading"
               value={question}
               onChange={e => setQuestion(e.target.value)}
-              placeholder="Ask the Master Synthesizer regarding life purpose, timing, or direction…"
+              placeholder="Ask a question about your life, timing, or direction…"
               className="w-full pl-9 pr-4 py-2.5 text-xs bg-slate-900 border border-slate-700/80 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
             />
           </div>
           <button
             type="submit"
-            disabled={synthesizeMutation.isPending}
-            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 text-slate-950 font-bold text-xs hover:brightness-110 transition-all flex items-center justify-center gap-2 shadow-md shadow-cyan-500/20 disabled:opacity-50"
+            disabled={isLoading}
+            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 text-slate-950 font-bold text-xs hover:brightness-110 transition-all flex items-center justify-center gap-2 shadow-md shadow-cyan-500/20 disabled:opacity-50 whitespace-nowrap"
           >
-            {synthesizeMutation.isPending ? (
+            {isLoading ? (
               <RefreshCw className="w-3.5 h-3.5 animate-spin" />
             ) : (
               <Sparkles className="w-3.5 h-3.5" />
             )}
-            Synthesize
+            Generate reading
           </button>
         </form>
       </div>
 
-      {readingLens === "behavioral" && synthesizeMutation.error && <p role="alert" className="rounded-xl border border-rose-300/30 bg-rose-950/30 p-4 text-sm text-rose-200">{formatReadingError(synthesizeMutation.error)}</p>}
+      {readingLens === "behavioral" && Boolean(requestError) && !isLoading && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-300/30 bg-rose-950/30 p-4 text-sm text-rose-200"
+        >
+          <p>{formatReadingError(requestError)}</p>
+          <button
+            type="button"
+            onClick={() => handleSynthesize(submittedQuestion, true)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300/40 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-100 hover:bg-rose-500/25"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Retry
+          </button>
+        </div>
+      )}
 
-      {readingLens === "behavioral" && synthesizeMutation.isPending && !result && (
+      {readingLens === "behavioral" && isLoading && !result && (
         <div className="flex flex-col items-center justify-center p-12 text-center rounded-2xl border border-cyan-500/20 bg-slate-950/80 backdrop-blur-md">
           <RefreshCw className="w-8 h-8 text-cyan-400 animate-spin mb-4" />
-          <h3 className="text-lg font-semibold text-cyan-100">Generating Master Synthesis…</h3>
+          <h3 className="text-lg font-semibold text-cyan-100">Generating reading…</h3>
           <p className="text-xs text-slate-400 mt-1 max-w-md">
-            Weaving Hellenistic, Vedic, Babylonian, and Hermetic evidence into an integrated human reading without tradition silos.
+            Bringing together your calculated chart evidence into one clear personal reading.
           </p>
         </div>
       )}
@@ -582,6 +643,22 @@ export function MasterSynthesizerPanel({
                     <p className="text-[10px] text-slate-400 uppercase tracking-wider mt-0.5">Evidence Traced</p>
                   </div>
                 </div>
+
+                {result.narrativeAudit?.generation && (
+                  <details className="rounded-xl border border-slate-800 p-3 text-xs text-slate-300">
+                    <summary className="cursor-pointer">
+                      Generation details · selected attempt {result.narrativeAudit.generation.selectedAttempt}
+                    </summary>
+                    <ul className="mt-2 space-y-1">
+                      {result.narrativeAudit.generation.completedAttempts?.map(({ attempt, provenance }) => (
+                        <li key={attempt}>
+                          Attempt {attempt}: {provenance.provider ?? "unknown"} · {provenance.model} ·{" "}
+                          {provenance.finishReason ?? "unknown stop reason"}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
 
                 {result.configurationIntelligence?.verifiedFixedStars &&
                   result.configurationIntelligence.verifiedFixedStars.length > 0 && (

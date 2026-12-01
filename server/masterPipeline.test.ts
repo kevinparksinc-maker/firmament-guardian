@@ -63,7 +63,7 @@ describe("Mandatory shared Master Chart formation", () => {
       .results as any[];
     expect(contacts).toHaveLength(calculateEnergyRead(chart)!.contactsCount);
     expect(contacts.some(c => c.natalBody === "Ascendant")).toBe(true);
-    expect(contacts.some(c => c.majorFactor === 0.5)).toBe(true);
+    expect(contacts.every(c => c.majorFactor === 1)).toBe(true);
     expect(
       synthesis.canonApplications.some(
         a =>

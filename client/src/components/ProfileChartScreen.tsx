@@ -164,73 +164,85 @@ export function ProfileChartScreen({
               className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/40 bg-cyan-400/15 px-3.5 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-400/25"
             >
               <Zap size={14} />
-              <span>Live Energy Read</span>
+              <span>Energy</span>
             </Link>
             <Link
               href="/reading"
               className="inline-flex items-center gap-1.5 rounded-xl border border-violet-400/40 bg-violet-400/15 px-3.5 py-2 text-xs font-semibold text-violet-200 hover:bg-violet-400/25"
             >
               <BookOpen size={14} />
-              <span>Full Reading</span>
+              <span>Reading</span>
             </Link>
           </div>
         </div>
 
-        {/* View Switchers: Wheel vs Diamond & God vs Agent */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#080B14]/90 p-3 shadow-md">
-          {/* Chart Wheel Projection Mode Toggle */}
-          <div className="flex items-center gap-1 bg-[#101628] p-1 rounded-xl border border-white/10">
-            <button
-              type="button"
-              onClick={() => setChartViewMode("wheel")}
-              className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-all ${
-                chartViewMode === "wheel"
-                  ? "bg-cyan-400/20 text-cyan-200 border border-cyan-300/40 shadow-[0_0_12px_rgba(34,211,238,0.2)]"
-                  : "text-slate-400 hover:text-white"
-              }`}
-            >
-              <Orbit size={15} />
-              <span>Circular Wheel & Map (Default)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setChartViewMode("diamond")}
-              className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-all ${
-                chartViewMode === "diamond"
-                  ? "bg-[#D9B66F]/20 text-[#D9B66F] border border-[#D9B66F]/40 shadow-[0_0_12px_rgba(217,182,111,0.2)]"
-                  : "text-slate-400 hover:text-white"
-              }`}
-            >
-              <Diamond size={15} />
-              <span>North Indian Diamond</span>
-            </button>
-          </div>
+        {/* View Switchers: Wheel vs Diamond & Agent vs God View */}
+        <div className="space-y-3 rounded-2xl border border-white/10 bg-[#080B14]/90 p-3.5 shadow-md">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            {/* Chart Layout Toggle */}
+            <div className="space-y-1">
+              <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-[#101628] p-1">
+                <button
+                  type="button"
+                  onClick={() => setChartViewMode("wheel")}
+                  className={`flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all ${
+                    chartViewMode === "wheel"
+                      ? "border border-cyan-300/40 bg-cyan-400/20 text-cyan-200 shadow-[0_0_12px_rgba(34,211,238,0.2)]"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  <Orbit size={15} />
+                  <span>Chart Wheel (Default)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setChartViewMode("diamond")}
+                  className={`flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all ${
+                    chartViewMode === "diamond"
+                      ? "border border-[#D9B66F]/40 bg-[#D9B66F]/20 text-[#D9B66F] shadow-[0_0_12px_rgba(217,182,111,0.2)]"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  <Diamond size={15} />
+                  <span>Diamond Chart</span>
+                </button>
+              </div>
+              <p className="text-xs text-slate-400">
+                Choose the circular wheel (Default) or North Indian diamond layout.
+              </p>
+            </div>
 
-          {/* God View vs Agent View Toggle */}
-          <div className="flex items-center gap-1 bg-[#101628] p-1 rounded-xl border border-white/10">
-            <span className="text-[10px] uppercase font-bold text-slate-500 px-2 font-mono">Frame:</span>
-            <button
-              type="button"
-              onClick={() => onWorldviewChange("agent")}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
-                worldview === "agent"
-                  ? "bg-indigo-500/25 text-indigo-200 border border-indigo-400/30 shadow-[0_0_12px_rgba(139,92,246,0.2)]"
-                  : "text-slate-400 hover:text-white"
-              }`}
-            >
-              Agent View (Ascendant Houses)
-            </button>
-            <button
-              type="button"
-              onClick={() => onWorldviewChange("god")}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
-                worldview === "god"
-                  ? "bg-[#D9B66F]/25 text-[#D9B66F] border border-[#D9B66F]/40 shadow-[0_0_12px_rgba(217,182,111,0.2)]"
-                  : "text-slate-400 hover:text-white"
-              }`}
-            >
-              God View (Cosmic Invariant)
-            </button>
+            {/* Agent View vs God View Toggle */}
+            <div className="space-y-1">
+              <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-[#101628] p-1">
+                <span className="px-2 font-mono text-[10px] font-bold uppercase text-slate-500">Frame:</span>
+                <button
+                  type="button"
+                  onClick={() => onWorldviewChange("agent")}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                    worldview !== "god"
+                      ? "border border-indigo-400/30 bg-indigo-500/25 text-indigo-200 shadow-[0_0_12px_rgba(139,92,246,0.2)]"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  Agent View (Default)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onWorldviewChange("god")}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                    worldview === "god"
+                      ? "border border-[#D9B66F]/40 bg-[#D9B66F]/25 text-[#D9B66F] shadow-[0_0_12px_rgba(217,182,111,0.2)]"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  God View
+                </button>
+              </div>
+              <p className="text-xs text-slate-400">
+                Agent View (Default) maps houses from your birth time and city; God View anchors houses to 0° Aries.
+              </p>
+            </div>
           </div>
         </div>
       </section>
@@ -273,8 +285,8 @@ export function ProfileChartScreen({
       )}
 
       <ChartMethodOutcomes chart={chart} mode={readingMode} />
-      <section aria-label="Whole-chart synthesis" className="space-y-4">
-        <h2 className="font-serif text-2xl font-semibold text-white">Your whole-chart synthesis</h2>
+      <section aria-label="Your Reading" className="space-y-4">
+        <h2 className="font-serif text-2xl font-semibold text-white">Your Reading</h2>
         <p className="text-sm text-slate-300">The individual outcomes above now come together in one connected reading.</p>
         <MasterSynthesizerPanel chart={chart} mode={readingMode} />
       </section>

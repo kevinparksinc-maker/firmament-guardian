@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Sparkles } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { trpc } from "@/lib/trpc";
+import { formatReadingError } from "@/lib/utils";
 import { placementMiniIdentity } from "@shared/placementMiniReadings";
 import type { ChartResult } from "../../../server/astronomy";
 
@@ -194,19 +195,19 @@ export function PlacementMiniReading({
         className="mt-3 flex items-center gap-2 rounded-xl border border-amber-400/40 bg-gradient-to-r from-amber-500/15 to-amber-300/10 px-4 py-2 text-xs font-semibold text-amber-200 shadow-sm transition-all duration-200 hover:border-amber-400/60 hover:from-amber-500/25 hover:text-white active:scale-95"
       >
         <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-        <span>Synthesize {name} Reading</span>
+        <span>Generate reading</span>
       </button>
     );
   if (result.error)
     return (
       <div role="alert" className="mt-3 space-y-2 text-sm text-rose-200">
-        <p>{result.error.message}</p>
+        <p>{formatReadingError(result.error)}</p>
         <button
           type="button"
           onClick={() => result.refetch()}
           className="underline"
         >
-          Retry mini reading
+          Retry
         </button>
       </div>
     );
@@ -216,7 +217,7 @@ export function PlacementMiniReading({
         <MiniReadingContent summary={summary} />
       ) : (
         <p role="status" className="text-sm text-cyan-200">
-          Synthesizing {name}’s placement…
+          Generating {name} reading…
         </p>
       )}
     </div>

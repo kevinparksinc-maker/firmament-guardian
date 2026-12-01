@@ -40,6 +40,7 @@ import type {
 import { CompensationTrailView } from "./CompensationTrailView";
 
 const SOUL_JOURNEY_CACHE = new Map<string, SoulJourneyReading>();
+const SOUL_JOURNEY_INFLIGHT = new Map<string, Promise<SoulJourneyReading>>();
 
 export interface SoulJourneyPanelProps {
   chart: ChartResult;
@@ -65,37 +66,37 @@ const PILLAR_ACCENT: Record<
     border: "border-orange-400/25 hover:border-orange-400/45",
     badge: "bg-orange-500/15 text-orange-200 border-orange-400/35",
     dot: "bg-orange-400",
-    scopeTag: "Permanent Natal Blueprint",
+    scopeTag: "Lifelong Foundation",
   },
   "dharma-and-destiny": {
     border: "border-amber-400/25 hover:border-amber-400/45",
     badge: "bg-amber-500/15 text-amber-200 border-amber-400/35",
     dot: "bg-amber-400",
-    scopeTag: "Lifetime Blueprint · Dharma",
+    scopeTag: "Life Purpose & Calling",
   },
   "artha-karma-mastery": {
     border: "border-yellow-400/25 hover:border-yellow-400/45",
     badge: "bg-yellow-500/15 text-yellow-200 border-yellow-400/35",
     dot: "bg-yellow-300",
-    scopeTag: "Lifetime Blueprint · Artha & Craft",
+    scopeTag: "Work, Money & Mastery",
   },
   "kama-moksha-legacy": {
     border: "border-violet-400/25 hover:border-violet-400/45",
     badge: "bg-violet-500/15 text-violet-200 border-violet-400/35",
     dot: "bg-violet-300",
-    scopeTag: "Lifetime Blueprint · Kama & Moksha",
+    scopeTag: "Love, People & Peace",
   },
   "lifetime-dasha-arc": {
     border: "border-emerald-400/25 hover:border-emerald-400/45",
     badge: "bg-emerald-500/15 text-emerald-200 border-emerald-400/35",
     dot: "bg-emerald-300",
-    scopeTag: "Chronological Lifetime Chapters",
+    scopeTag: "Life Chapters Over Time",
   },
   "current-activation": {
     border: "border-cyan-400/30 hover:border-cyan-400/55",
     badge: "bg-cyan-500/15 text-cyan-200 border-cyan-400/35",
     dot: "bg-cyan-300",
-    scopeTag: "Present Standpoint · Active Timing",
+    scopeTag: "Right Now · Current Season",
   },
 };
 
@@ -108,23 +109,23 @@ const LEVEL_GROUPS: Array<{
 }> = [
   {
     level: "carrying",
-    kicker: "Level 1 · Permanent Karmic Foundation",
+    kicker: "Part 1 · Where You Start",
     heading: "What You Came Into This Life Carrying",
-    subtitle: "Inherited karmic patterns, innate gifts, baseline strengths, and core tensions embedded in the permanent birth chart.",
+    subtitle: "Your natural gifts, lifelong strengths, and the deep tensions you have been carrying from the beginning.",
     accentClass: "text-orange-300 border-orange-400/25",
   },
   {
     level: "developing",
-    kicker: "Level 2 · Lifetime Karmic Blueprint",
-    heading: "What Your Life Is Developing Toward",
-    subtitle: "Purpose and direction, material craft and accomplishments, relationships, fulfillment, liberation, and lasting legacy.",
+    kicker: "Part 2 · Where You Are Going",
+    heading: "What Your Life Is Growing Toward",
+    subtitle: "Your calling, your work and money, your closest relationships, what you are learning to let go of, and what you leave behind.",
     accentClass: "text-amber-300 border-amber-400/25",
   },
   {
     level: "activation",
-    kicker: "Level 3 · Chronological Unfolding & Present Standpoint",
-    heading: "When These Themes Activate Across Your Lifetime — And Where You Stand Now",
-    subtitle: "Major life chapters across time, followed separately by what is actively ripening right now.",
+    kicker: "Part 3 · Timing & Right Now",
+    heading: "How Your Life Unfolds Over Time — And Where You Stand Now",
+    subtitle: "Your major life chapters across the years, followed separately by what is active in your life right now.",
     accentClass: "text-cyan-300 border-cyan-400/25",
   },
 ];
@@ -214,6 +215,8 @@ export function SoulJourneyPanel({
   const [reading, setReading] = useState<SoulJourneyReading | null>(
     () => SOUL_JOURNEY_CACHE.get(cacheKey) ?? null
   );
+  const [isLoading, setIsLoading] = useState(false);
+  const [requestError, setRequestError] = useState<unknown>(null);
   const [showEvidence, setShowEvidence] = useState(presentation === "evidence");
   const [ledgerTab, setLedgerTab] = useState<
     "matrix" | "configurations" | "purusharthas" | "timing" | "compensation" | "sections"
@@ -231,27 +234,52 @@ export function SoulJourneyPanel({
     const effectiveKey = `soul-journey-v4::${readingCacheIdentity(chart, mode, question)}::name=${birthName ?? ""}::eval=${effEval ?? "today"}::eol=${effEol ?? "living"}`;
     const cached = !force ? SOUL_JOURNEY_CACHE.get(effectiveKey) : undefined;
     if (cached) {
+      setRequestError(null);
+      setIsLoading(false);
       setReading(cached);
       return;
     }
     const version = ++requestVersion.current;
     if (force) setReading(null);
-    mutation.mutate(
-      {
-        chart,
-        mode,
-        question,
-        ...(birthName ? { birthName } : {}),
-        ...(effEval ? { evaluationDate: effEval } : {}),
-        ...(effEol ? { endOfLifeDate: effEol } : {}),
-      },
-      {
-        onSuccess: data => {
+    setRequestError(null);
+    setIsLoading(true);
+
+    let inflight = !force ? SOUL_JOURNEY_INFLIGHT.get(effectiveKey) : undefined;
+    if (!inflight) {
+      inflight = mutation
+        .mutateAsync({
+          chart,
+          mode,
+          question,
+          ...(birthName ? { birthName } : {}),
+          ...(effEval ? { evaluationDate: effEval } : {}),
+          ...(effEol ? { endOfLifeDate: effEol } : {}),
+        })
+        .then(data => {
           SOUL_JOURNEY_CACHE.set(effectiveKey, data);
-          if (version === requestVersion.current) {
-            setReading(data);
+          return data;
+        })
+        .finally(() => {
+          if (SOUL_JOURNEY_INFLIGHT.get(effectiveKey) === inflight) {
+            SOUL_JOURNEY_INFLIGHT.delete(effectiveKey);
           }
-        },
+        });
+      SOUL_JOURNEY_INFLIGHT.set(effectiveKey, inflight);
+    }
+
+    inflight.then(
+      data => {
+        if (version === requestVersion.current) {
+          setReading(data);
+          setRequestError(null);
+          setIsLoading(false);
+        }
+      },
+      err => {
+        if (version === requestVersion.current) {
+          setRequestError(err);
+          setIsLoading(false);
+        }
       }
     );
   };
@@ -260,6 +288,8 @@ export function SoulJourneyPanel({
     const cached = SOUL_JOURNEY_CACHE.get(cacheKey);
     if (cached) {
       setReading(cached);
+      setRequestError(null);
+      setIsLoading(false);
       return;
     }
     setReading(null);
@@ -303,7 +333,7 @@ export function SoulJourneyPanel({
 
   return (
     <div className="space-y-6">
-      {mutation.error && !reading && (
+      {Boolean(requestError) && !reading && !isLoading && (
         <div
           role="alert"
           className="rounded-2xl border border-rose-400/30 bg-rose-950/35 p-5 text-sm text-rose-100 space-y-3"
@@ -312,7 +342,7 @@ export function SoulJourneyPanel({
             <AlertCircle className="h-4 w-4 text-rose-300" />
             Soul Journey reading could not be completed
           </div>
-          <p className="text-xs text-rose-200/85">{formatReadingError(mutation.error)}</p>
+          <p className="text-xs text-rose-200/85">{formatReadingError(requestError)}</p>
           <button
             type="button"
             onClick={() => runSoulJourney(true)}
@@ -324,7 +354,7 @@ export function SoulJourneyPanel({
         </div>
       )}
 
-      {mutation.isPending && !reading && (
+      {isLoading && !reading && (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-amber-400/25 bg-gradient-to-br from-slate-950 via-amber-950/15 to-slate-950 p-12 text-center">
           <RefreshCw className="mb-4 h-8 w-8 animate-spin text-amber-300" />
           <h3 className="font-serif text-lg font-medium text-amber-100">
@@ -378,11 +408,11 @@ export function SoulJourneyPanel({
                 </button>
                 <button
                   type="button"
-                  disabled={mutation.isPending}
+                  disabled={isLoading}
                   onClick={() => runSoulJourney(true)}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300/30 bg-amber-400/10 px-3 py-1.5 text-[11px] font-medium text-amber-100 hover:bg-amber-400/20 transition disabled:opacity-50"
                 >
-                  <RefreshCw className={`h-3 w-3 ${mutation.isPending ? "animate-spin" : ""}`} />
+                  <RefreshCw className={`h-3 w-3 ${isLoading ? "animate-spin" : ""}`} />
                   Refresh
                 </button>
               </div>
@@ -501,7 +531,7 @@ export function SoulJourneyPanel({
             {reading.soulEvolutionArc.currentKarmicStage && (
               <div className="mt-3 rounded-xl border border-cyan-300/20 bg-cyan-950/20 px-4 py-3 text-xs leading-relaxed text-cyan-100/95">
                 <span className="font-mono text-[10px] uppercase tracking-wider text-cyan-300 mr-2">
-                  Present Standpoint Inside the Journey:
+                  Where You Are Right Now:
                 </span>
                 {readingProse(reading.soulEvolutionArc.currentKarmicStage)}
               </div>
@@ -529,10 +559,10 @@ export function SoulJourneyPanel({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-300">
                   <BookOpen className="h-4 w-4" />
-                  Lifetime Soul Journey Architecture
+                  Your Lifetime Soul Journey
                 </h3>
                 <span className="font-mono text-[11px] text-slate-400">
-                  3 Levels · {reading.sections.length} Chapters · Permanent Destiny Separated from Current Timing
+                  3 Parts · {reading.sections.length} Chapters · Lifelong Pattern vs. Current Season
                 </span>
               </div>
 
@@ -642,7 +672,7 @@ export function SoulJourneyPanel({
                             {section.soulShift && (
                               <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-xs text-amber-100/90">
                                 <span className="font-mono text-[10px] uppercase tracking-wider text-amber-300 mr-2">
-                                  Karmic Clarity:
+                                  The Bottom Line:
                                 </span>
                                 {readingProse(section.soulShift)}
                               </div>
@@ -736,6 +766,14 @@ export function SoulJourneyPanel({
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[10px] text-slate-400">
+                    {reading.telemetry.generation && (
+                      <span>Selected attempt: {reading.telemetry.generation.selectedAttempt}</span>
+                    )}
+                    {reading.telemetry.generation?.completedAttempts?.map(({ attempt, provenance }) => (
+                      <span key={attempt}>
+                        Attempt {attempt}: {provenance.provider ?? "unknown"} · {provenance.model} · {provenance.finishReason ?? "unknown stop reason"}
+                      </span>
+                    ))}
                     <span>Prompt: {reading.telemetry.promptChars.toLocaleString()} chars</span>
                     {reading.telemetry.inputTokens != null && (
                       <span>

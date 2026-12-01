@@ -332,9 +332,9 @@ export async function calculateHoraryChart(input: HoraryInput): Promise<HoraryCh
     `TRADITIONAL LOTS / ARABIC PARTS (calculated formulas; interpret in context):\n${lotLines}`,
     `ESSENTIAL AND ACCIDENTAL DIGNITY / DEBILITY (traditional scoring aid, not a standalone judgment):\n${dignityLines}`,
     `RECEPTION / MUTUAL RECEPTION (host receives guest):\n${receptionLines}`,
-    `TRADITIONAL MOON STATUS: ${traditional.moonStatus.explanation}${traditional.moonStatus.nextApplications.length ? `\nNext applications: ${traditional.moonStatus.nextApplications.map(a => `${a.planet} ${a.aspect} in ${a.daysToPerfection} days`).join("; ")}` : ""}`,
-    `PERFECTION / INTERRUPTION TESTIMONY:\n${traditional.perfection.length ? traditional.perfection.map(p => `- ${p.type.toUpperCase()} (${p.strength}): ${p.description}`).join("\n") : "- No configured direct perfection, translation, collection, or prohibition testimony was found."}`,
-    `PROVISIONAL TRADITIONAL JUDGMENT: ${traditional.judgment.verdict}; score ${traditional.judgment.score}. ${traditional.judgment.explanation}`,
+    `TRADITIONAL MOON STATUS: ${traditional.moonStatus.explanation}${traditional.moonStatus.dignitySummary ? `\nMoon condition: ${traditional.moonStatus.dignitySummary}` : ""}${traditional.moonStatus.lastSeparation ? `\nLast separation: ${traditional.moonStatus.lastSeparation.planet} (${traditional.moonStatus.lastSeparation.aspect}, orb ${traditional.moonStatus.lastSeparation.orb}°)` : ""}${traditional.moonStatus.nextApplications.length ? `\nNext applications: ${traditional.moonStatus.nextApplications.map(a => `${a.planet} ${a.aspect} in ${a.daysToPerfection} days`).join("; ")}` : ""}`,
+    `PERFECTION / INTERRUPTION TESTIMONY:\n${traditional.perfection.length ? traditional.perfection.map(p => `- ${p.type.toUpperCase()} (${p.strength}): ${p.description}`).join("\n") : "- No configured direct perfection, translation, collection, prohibition, frustration, or refranation testimony was found."}`,
+    `PROVISIONAL TRADITIONAL JUDGMENT (reference aid only — weigh all testimony independently; do not force yes/no if inconclusive): ${traditional.judgment.verdict}; score ${traditional.judgment.score}. ${traditional.judgment.explanation}`,
     `FIXED-STAR TESTIMONY (conjunctions within 1° only):\n${starLines}`,
     `RADICALITY / CONSIDERATIONS BEFORE JUDGMENT: status ${traditional.radicality.status}; ${traditional.radicality.explanation}\n${traditional.radicality.considerations.length ? traditional.radicality.considerations.map(row => `- ${row}`).join("\n") : "- No configured caution was triggered."}`,
     `TRADITIONAL EVENT-TIMING AID (degrees to perfection and modality estimate; not a guaranteed event date):\n${timingLines}`,
@@ -347,9 +347,16 @@ export async function calculateHoraryChart(input: HoraryInput): Promise<HoraryCh
     natalEvidence,
     transitEvidence,
     godEvidence,
-    "Three-layer reading rule: keep the NATAL / AGENT, TRANSIT / QUESTION-MOMENT, and GOD VIEW / GEOCENTRIC evidence sets explicitly separate. Use natal houses only for the person layer; use transit contacts to describe activation; use God View for the whole-sky context. Never turn God View into local houses or a personal Ascendant.",
-    "Method boundary: the traditional layer now calculates configured Lots, dignity/debility indicators, reception, close fixed-star testimony, radicality cautions, a non-deterministic perfection timing aid, and lunar mansion/Manzil/Decan overlays. Configured perfection records include direct contact, translation, collection, and prohibition when supported by the supplied evidence. This is not an exhaustive implementation of every traditional doctrine or a complete traditional event-timing judgment; do not invent records that were not returned.",
+    "Three-layer reading rule: keep the NATAL / AGENT, TRANSIT / QUESTION-MOMENT, and GOD VIEW / GEOCENTRIC evidence sets explicitly separate. The question-moment Horary chart is the primary authority; natal and transit-to-natal evidence supplement it without overriding it. Use God View for whole-sky context and never turn God View into local houses or a personal Ascendant.",
+    "Method boundary: the traditional layer now calculates configured Lots, dignity/debility indicators (including cazimi, combust, under the beams, and peregrine), reception, close fixed-star testimony across all 30 catalog stars, radicality cautions, an applying perfection timing aid, Moon last-separation and next-application sequence, and lunar mansion/Manzil/Decan overlays. Configured perfection records include direct contact, translation, collection, prohibition, frustration, and refranation when supported by the supplied evidence. Do not invent records that were not returned, and do not force a yes/no when testimony is inconclusive.",
   ].join("\n\n");
+  const significatorDignitySummary = traditional.dignities
+    .filter(d => significatorNames.has(d.planet))
+    .map(d => `- ${d.planet} (${d.sign}, House ${d.house}): essential ${d.essential.length ? d.essential.join(", ") : "peregrine"} (${d.essentialScore}); accidental ${d.accidental.join(", ")} (${d.accidentalScore}); debilities ${d.debilities.length ? d.debilities.join(", ") : "none"}`)
+    .join("\n");
+  const perfectionCompact = traditional.perfection.length
+    ? traditional.perfection.map(p => `- ${p.type.toUpperCase()} (${p.strength}): ${p.description}`).join("\n")
+    : "- No direct perfection, translation, collection, prohibition, frustration, or refranation was found within the configured lookahead window.";
   const judgmentEvidenceText = [
     `Question: ${input.question}`,
     `Question focus: ${analysis.matterSubject} — ${analysis.intendedOutcome} (question type: ${analysis.questionType}; interpersonal: ${analysis.isInterpersonal ? "yes" : "no"}).`,
@@ -359,13 +366,18 @@ export async function calculateHoraryChart(input: HoraryInput): Promise<HoraryCh
     `Roles: querent = House 1 ruler ${querentRuler}; person asked about = House ${subjectHouse} ruler ${subjectRuler}; matter = actual House ${actualTopicHouse} ruler ${topicRuler}. Traditional judgment compares ${subject === "querent" ? querentRuler : subjectRuler} with ${topicRuler}; keep the roles separate.`,
     `Ascendant: ${ascendant.display}; Moon: ${moon.display}, ${moon.sign}, House ${moon.house}${moon.retrograde ? ", retrograde" : ""}.`,
     `Core placements:\n${corePlacementLines}`,
-    `Relevant major aspects supplied by the calculator (maximum 5° orb):\n${aspectLines}`,
+    `Significator & Moon dignities:\n${significatorDignitySummary}`,
+    `Relevant major aspects supplied by the calculator (maximum 5° orb; applying and separating):\n${aspectLines}`,
+    `Moon condition & sequence: ${traditional.moonStatus.explanation}`,
+    `Perfection, translation, collection, prohibition, frustration & refranation:\n${perfectionCompact}`,
+    `Relevant fixed-star contacts (within 1°):\n${starLines}`,
+    `Timing aid:\n${timingLines}`,
     `LOCAL FIRMAMENT CANON / DETERMINISTICALLY RETRIEVED FOR THE RELEVANT SIGNIFICATORS:\n${canonEvidenceText}`,
     natalQuestionEvidence,
     transitQuestionEvidence,
     `Radicality / considerations before judgment: status ${traditional.radicality.status}; ${traditional.radicality.explanation}${traditional.radicality.considerations.length ? `\n- ${traditional.radicality.considerations.join("\n- ")}` : ""}`,
     `Configured traditional support: ${traditional.receptions.length ? traditional.receptions.map(row => row.description).join("; ") : "No configured reception found."}`,
-    "This is the compact judgment evidence. The complete technical appendix follows, including dignity/debility, Lots, receptions, timing, fixed stars, lunar mansion/Manzil/Decan/Nakshatra overlays, and the Moon/perfection testimony. Use all supplied layers in clear English, keeping traditional horary significators and perfection as the primary judgment, with natal and transit charts as context.",
+    "This is the compact judgment evidence. The complete technical appendix follows, including dignity/debility, Lots, receptions, timing, fixed stars, lunar mansion/Manzil/Decan/Nakshatra overlays, and the Moon/perfection testimony. Keep the question-moment chart as primary authority, use natal and transit evidence only as supporting context, weigh all applicable evidence independently in clear direct second-person language, and do not force a yes or no when the testimony is inconclusive.",
   ].join("\n\n");
 
   return {
@@ -391,6 +403,7 @@ export async function calculateHoraryChart(input: HoraryInput): Promise<HoraryCh
     relevantAspects,
     otherCloseAspects,
     lookahead,
+    questionChart: calculated,
     natalChart,
     transitChart,
     godChart,
@@ -402,17 +415,17 @@ export async function calculateHoraryChart(input: HoraryInput): Promise<HoraryCh
 }
 
 export const HORARY_FULL_SYNTHESIS_STYLE = `FULL SYNTHESIS — MASTER HUMAN & CHRONOLOGICAL READING
-Write the reading in clear, grounded, direct 2026 English—as a perceptive life-story reading rather than a therapist's report or a textbook list.
+Write the reading in clear, grounded, everyday spoken English — like sitting across the table from a real person giving them the straight, honest answer to their question, not a therapist's report, an academic paper, or an astrology textbook. Anyone from any background must understand every sentence on the first read.
 - Never repeat the same placement explanation or stock phrasing across sections.
-- Explain combined configurations (aspect circuits, guest–host tensions, house-rulership chains, Nakshatra/Manzil modifiers, Hermetic Lots, Fixed Stars, and God-to-Agent integration) cleanly without quoting raw telemetry (orb decimals in body text, virupas scores, module names, configured flows, or UTC timestamps).
-- Ban poetic clichés ("cosmic", "sacred", "sacred mirror", "tapestry", "bastion", "alchemist", "underworld", "symphony"), ban shrink jargon ("protective strategies", "emotional regulation", "attachment wounds", "somatic gut-instincts"), and ban formulaic hedging ("At its best...", "Under stress, watch the trap...", "This could suggest...").
-- Let difficult truths—including the person's own part in conflict or repeated mistakes—stand honestly alongside real strengths, always showing why the chart leads there, and never invent personal events or medical diagnoses.`;
+- Explain combined configurations cleanly in plain, everyday human words with concrete real-life detail — if you reference a traditional horary factor in the evidence explanation, translate what it actually means in real life immediately without quoting raw telemetry (orb decimals in body text, virupas scores, module names, configured flows, or UTC timestamps).
+- Ban big stiff academic words ("architecture", "trajectory", "machinery", "manifestation", "calibration", "archetypal", "polarity", "mitigation", "corroboration"), ban poetic clichés ("cosmic", "sacred", "sacred mirror", "tapestry", "bastion", "alchemist", "underworld", "symphony"), ban shrink jargon ("protective strategies", "emotional regulation", "attachment wounds", "somatic gut-instincts"), and ban formulaic hedging ("At its best...", "Under stress, watch the trap...", "This could suggest...").
+- Let difficult truths—including the person's own part in conflict or repeated mistakes—stand honestly alongside real strengths, always showing why the chart leads there in plain language, and never invent personal events or medical diagnoses.`;
 
 export const HORARY_SYSTEM = `${HORARY_FULL_SYNTHESIS_STYLE}
 
 ${READING_BEHAVIOR_DIRECTIVE}
 
-HORARY OVERRIDE: Preserve the traditional judgment and required Horary sections. The specificity filter improves spoken insight, not the computed verdict; never fabricate evidence or personal language.
+HORARY OVERRIDE: Keep the question-moment chart as the primary authority for Horary judgment; treat natal and transit-to-natal evidence as supplemental context that never overrides the question chart. Independently weigh all applicable evidence (radicality, houses, significators, dignity, reception, applying/separating aspects, Moon sequence, translation/collection, prohibition/frustration/refranation, fixed stars, and timing), answer in clear direct second-person language, and never force a yes or no when testimony is mixed or inconclusive.
 
 ---
 
@@ -437,9 +450,12 @@ The three-wheel framework guides examination, not the conclusion or format. Sele
 ${HORARY_SPECIALIZED_SYSTEM}`;
 
 function synthesizeHoraryChart(chart: HoraryChart) {
+  // Always ground the primary Horary synthesis in the question-moment chart so
+  // natal data supplements the judgment rather than overriding it.
+  const primaryQuestionChart = chart.questionChart ?? chart.transitChart;
   return synthesizeChartForReading(
-    chart.natalChart ?? chart.transitChart,
-    chart.natalChart ? "combined" : "natal",
+    primaryQuestionChart,
+    "natal",
     chart.question
   );
 }

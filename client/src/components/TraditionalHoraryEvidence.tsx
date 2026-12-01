@@ -32,6 +32,39 @@ export function TraditionalHoraryEvidence({ chart }: Props) {
           <p className="mb-2 text-xs uppercase tracking-[.16em] text-amber-200">Traditional timing aid</p>
           {traditional.timing.length ? <ul className="space-y-2 text-xs">{traditional.timing.map((row, index) => <li key={`${row.from}-${row.to}-${index}`} className="rounded-lg border border-white/[0.06] bg-black/15 px-3 py-2 text-slate-300"><strong className="text-white">{row.from} {row.aspect} {row.to}</strong> · {row.degreesToPerfection}° to perfection<br/><span className="text-slate-400">{row.estimatedUnits}</span></li>)}</ul> : <p className="text-xs text-slate-500">No configured key-significator perfection estimate was available.</p>}
         </section>
+        <section>
+          <p className="mb-2 text-xs uppercase tracking-[.16em] text-amber-200">Moon condition &amp; sequence of aspects</p>
+          <div className="rounded-lg border border-white/[0.06] bg-black/15 p-3 text-xs text-slate-300 space-y-1.5">
+            <p className="text-slate-200">{traditional.moonStatus.explanation}</p>
+            {traditional.moonStatus.dignitySummary && <p className="text-slate-400">{traditional.moonStatus.dignitySummary}</p>}
+            {traditional.moonStatus.lastSeparation && (
+              <p className="text-slate-400">
+                Last separation: {traditional.moonStatus.lastSeparation.planet} ({traditional.moonStatus.lastSeparation.aspect}, {traditional.moonStatus.lastSeparation.orb}°)
+              </p>
+            )}
+            {traditional.moonStatus.nextApplications.length > 0 && (
+              <p className="text-cyan-200/90">
+                Next applications: {traditional.moonStatus.nextApplications.map(a => `${a.planet} ${a.aspect} (~${a.daysToPerfection}d)`).join(" · ")}
+              </p>
+            )}
+          </div>
+        </section>
+        <section>
+          <p className="mb-2 text-xs uppercase tracking-[.16em] text-amber-200">Perfection, translation, collection &amp; interruptions</p>
+          {traditional.perfection.length ? (
+            <ul className="space-y-2 text-xs">
+              {traditional.perfection.map((row, index) => (
+                <li key={`${row.type}-${index}`} className="rounded-lg border border-white/[0.06] bg-black/15 px-3 py-2 text-slate-300">
+                  <strong className="uppercase tracking-wider text-amber-100">{row.type}</strong> · {row.planets.join(" / ")}
+                  <br />
+                  <span className="text-slate-400">{row.description}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-xs text-slate-500">No direct perfection, translation, collection, prohibition, frustration, or refranation detected in the lookahead window.</p>
+          )}
+        </section>
         <section className="xl:col-span-2">
           <p className="mb-2 text-xs uppercase tracking-[.16em] text-amber-200">Lunar mansions, Manzils, and Decans</p>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{traditional.overlays.map(row => <div key={row.body} className="rounded-lg border border-white/[0.06] bg-black/15 px-3 py-2 text-xs"><p className="font-medium text-white">{row.body} · {row.display}</p><p className="mt-1 text-amber-100">{row.nakshatra} · Pada {row.pada}</p><p className="text-violet-200">{row.manzil}</p><p className="text-cyan-200">{row.decan}</p></div>)}</div>

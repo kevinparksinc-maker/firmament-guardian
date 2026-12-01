@@ -377,17 +377,29 @@ export function canonDossierToEvidenceItems(
         `${p.body}: ${elementalDecanTeaching(d).label}. ${elementalDecanTeaching(d).statement}`,
         elementalDecanTeaching(d).sourceTitle, [`decan-${body}-${d.index}`]);
     }
-    for (const contact of p.fixedStarContacts) {
-      const star = contact.star;
-      if (star.ptolemaicPlanetaryNature === "Not yet source-verified") {
+    const isNatalPlanet = ![
+      "Ascendant",
+      "Descendant",
+      "Midheaven",
+      "North Node",
+      "South Node",
+      "Rahu",
+      "Ketu",
+    ].includes(p.body);
+    if (isNatalPlanet) {
+      for (const contact of p.fixedStarContacts) {
+        const star = contact.star;
+        const contactEvidenceId = `fixed-star-${body}-${star.name.toLowerCase().replace(/\s+/g, "-")}-${contact.aspect}`;
+        if (star.ptolemaicPlanetaryNature === "Not yet source-verified") {
+          add(`fixed-star-${star.name.toLowerCase()}`, "firmament",
+            `${p.body} contacts ${star.name} by ${contact.aspect} at ${contact.orbDeg}° orb. Star-specific historical doctrine is unavailable.`,
+            star.provenance.sourceTitle, [contactEvidenceId]);
+          continue;
+        }
         add(`fixed-star-${star.name.toLowerCase()}`, "firmament",
-          `${p.body} contacts ${star.name} by ${contact.aspect} at ${contact.orbDeg}° orb. Star-specific historical doctrine is unavailable.`,
-          star.provenance.sourceTitle, [`star-${star.name.toLowerCase()}`]);
-        continue;
+          `${p.body} activates ${star.name} by ${contact.aspect} at ${contact.orbDeg}° orb. Nature: ${star.ptolemaicPlanetaryNature}. ${star.traditionalMeaning} Gift: ${star.giftWhenIntegrated} Test: ${star.nemesisOrTest}`,
+          star.provenance.sourceTitle, [contactEvidenceId]);
       }
-      add(`fixed-star-${star.name.toLowerCase()}`, "firmament",
-        `${p.body} activates ${star.name} by ${contact.aspect} at ${contact.orbDeg}° orb. Nature: ${star.ptolemaicPlanetaryNature}. ${star.traditionalMeaning} Gift: ${star.giftWhenIntegrated} Test: ${star.nemesisOrTest}`,
-        star.provenance.sourceTitle, [`star-${star.name.toLowerCase()}`]);
     }
   }
 

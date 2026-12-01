@@ -380,6 +380,7 @@ export async function buildUnifiedMasterChart(
     const passive = passiveByStar.get(fs.name);
     const classification: "active" | "passive" = activeContacts.length > 0 ? "active" : "passive";
     const contacts = activeContacts.map(c => ({
+      evidenceId: c.evidenceId,
       body: c.body,
       bodySign: c.bodySign,
       bodyHouse: c.bodyHouse,
@@ -405,6 +406,11 @@ export async function buildUnifiedMasterChart(
     };
   });
 
+  const activeFixedStarRecords = royalStarContacts.filter(
+    star => star.classification === "active"
+  );
+  const passiveFixedStarCount = royalStarContacts.length - activeFixedStarRecords.length;
+
   layers["fixed-stars-royal-watchers"] = {
     id: "fixed-stars-royal-watchers",
     tradition: "babylonian",
@@ -414,6 +420,10 @@ export async function buildUnifiedMasterChart(
       classifiedFixedStars.activeConfigurations.length > 0
         ? "computed-with-result"
         : "computed-no-result",
+    notes:
+      passiveFixedStarCount > 0
+        ? `${activeFixedStarRecords.length} active fixed stars (${classifiedFixedStars.activeConfigurations.length} qualifying planetary contacts) included in synthesis; ${passiveFixedStarCount} passive house placements retained in chart fixed-star details only.`
+        : undefined,
     frame: "god",
     prerequisites: ["firmament-fixed-frame"],
     calculationVersion: engineVersion,
@@ -421,7 +431,7 @@ export async function buildUnifiedMasterChart(
       ? classifiedFixedStars.activeConfigurations.map(c => c.evidenceId)
       : ["fixed-stars-passive-only"],
     sourceIds: ["ptolemy-fixed-stars", "babylonian-mul-apin"],
-    results: royalStarContacts,
+    results: activeFixedStarRecords,
   };
 
   // Layer 6: Arabic & Hermetic Lots

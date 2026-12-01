@@ -1,6 +1,7 @@
 import { readingProse } from "@shared/readingProse";
 import { useEffect, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { formatReadingError } from "@/lib/utils";
 import type { ChartResult } from "../../../server/astronomy";
 import type {
   FocusedReading,
@@ -68,16 +69,7 @@ export function FocusedPlacementReading({
         },
         onError: error => {
           if (current === version.current) {
-            // Preserve an actionable message without exposing provider stack
-            // details, request bodies, quota errors or internal chart payloads.
-            const rawMessage = error.message || "";
-            const diagnosis = rawMessage.match(/\b(?:MASTER_[A-Z_]+|TRANSIT_[A-Z_]+|FOCUSED_[A-Z_]+|AI_PROVIDERS_FAILED|AI_FREE_PROVIDER_UNCONFIGURED):/)?.[0];
-            setError(
-              /Master Chart mismatch|TRANSIT_FRAMEWORK_MISSING|FOCUSED_MOMENT_INVALID|no supported contact/.test(rawMessage)
-                ? "The selected calculation could not be verified. Refresh the chart or the 24-hour curve and try again."
-                : "This interpretation could not be completed. Your original chart has not been changed. Try again."
-            );
-            if (diagnosis) console.warn("[FocusedPlacementReading] Request failed", diagnosis);
+            setError(formatReadingError(error));
             setLoading(false);
           }
         },

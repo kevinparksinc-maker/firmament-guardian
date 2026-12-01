@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { BookOpen, Loader2, Sparkles } from "lucide-react";
 import { Streamdown } from "streamdown";
 import { trpc } from "@/lib/trpc";
+import { formatReadingError } from "@/lib/utils";
 import { readingProse } from "@shared/readingProse";
 import type { ChartResult } from "../../../server/astronomy";
 import type { LifeStageKey, LifeStoryChapterAudit } from "../../../server/lifeStoryEngine";
@@ -76,7 +77,16 @@ export function LifeStoryInterpreter({ chart }: { chart: ChartResult }) {
           </button>)}
         </div>
         {story.isPending && <p role="status" className="flex items-center gap-2 text-sm text-fuchsia-200"><Loader2 className="h-4 w-4 animate-spin" />Stacking all chart layers for this life stage…</p>}
-        {story.error && !story.isPending && <p role="alert" className="text-sm text-rose-300">Chapter generation failed: {story.error.message}. Select the chapter to retry.</p>}
+        {story.error && !story.isPending && (
+          <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-rose-300">
+            <span>{formatReadingError(story.error)}</span>
+            {active !== null && (
+              <button type="button" onClick={() => void read(active)} className="underline">
+                Retry
+              </button>
+            )}
+          </div>
+        )}
         {active !== null && chapters[active] && <article className="space-y-4 rounded-2xl border border-fuchsia-300/20 bg-slate-950/70 p-4 text-sm leading-7 text-slate-100 sm:p-6">
           <Streamdown>{chapters[active].content}</Streamdown>
           {chapters[active].audit && (

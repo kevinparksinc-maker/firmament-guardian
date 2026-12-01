@@ -20,9 +20,11 @@ import {
   interpretationText,
   parseLlmJsonObject,
   runInterpretation,
+  type ReadingGenerationAudit,
 } from "./astrologyKnowledge/synthesis/interpretationPipeline";
 import { synthesizeChartForReading } from "./astrologyKnowledge/synthesis/readingBridge";
 import { scrubLeaks, scrubNonHoraryAstrologyJargon } from "./astrologyKnowledge/synthesis/narrative";
+import { UNIVERSAL_PLAIN_LANGUAGE_STANDARD } from "./master-interpreter";
 import { computeGrahaDrishtiHouses } from "./lifeStoryEngine";
 import { PLACEMENT_METHODS } from "./placement-synthesis/registry";
 import type { PlacementAdapterContext } from "./placement-synthesis/types";
@@ -316,6 +318,7 @@ export interface SoulJourneyTelemetry {
   promptChars: number;
   durationMs: number;
   attempts: number;
+  generation?: ReadingGenerationAudit;
   singleAuthoritativePacket: true;
   evidenceCoverage: {
     totalMatrixLayers: number;
@@ -455,7 +458,7 @@ Before writing a single reader-facing sentence, test every conclusion against th
 - **ACTIVE VS. PASSIVE FIXED-STAR DOCTRINE (FULL CANONICAL CATALOG)**: Activation determines inclusion. Corroboration and geometric independence determine emphasis. Synthesis determines expression.
   - Every catalogued fixed star (Royal or non-Royal) forming a qualifying major aspect (conjunction, sextile, square, trine, or opposition) to a natal planet MUST contribute its individual symbolic meaning to the synthesized reading. Group related contacts into coherent, flowing paragraphs organized around their planetary functions and life domains inside each domain's mapped chapter (H5 & H9 → \`dharma-and-destiny\` / \`foundational-karma\`; H2, H6 & H10 → \`artha-karma-mastery\`; H3, H4, H7, H8, H11 & H12 → \`kama-moksha-legacy\` / \`foundational-karma\`)—NEVER produce a list of separate aspects, and NEVER collapse an entire multi-star chart into a single star like Regulus.
   - **Geometric Witness Independence**: Distinguish independent corroborating witnesses from geometrically coupled contacts (locked 90°/180° cross axes, narrow stellar degree clusters, or tightly conjunct planets hitting the same star) so interpretive weight is never artificially inflated while every constituent star still contributes its distinct symbolic shade.
-  - For each domain cluster, synthesize (1) each active star's individual symbolic doctrine (gift + test), (2) the natal planet's function, (3) the nature and exact orb of the aspect, (4) the planet's sign, house, dignity, and rulership, and (5) corroborating or contradicting chart configurations—never claiming celebrity as certainty and never naming stars, planets, signs, or houses in reader-facing prose. In \`westernArchetypalBridge\`, write a clear technical summary of the specific Western aspects & active fixed-star clusters woven into that chapter (NEVER a bare ID string like \`config:verified-fixed-stars\`), and cite the active \`fixed-star-...\` IDs in \`findingIds\`.
+  - For each domain cluster, synthesize (1) each active star's individual symbolic doctrine (gift + test), (2) the natal planet's function, (3) the nature and exact orb of the aspect, (4) the planet's sign, house, dignity, and rulership, and (5) corroborating or contradicting chart configurations—never claiming celebrity as certainty. When naming an active planet–aspect–star relationship inside chapter prose, immediately translate it into plain, everyday human life without orb numbers, house numbers, or textbook language. In \`westernArchetypalBridge\`, write a clear technical summary of the specific Western aspects & active fixed-star clusters woven into that chapter (NEVER a bare ID string like \`config:verified-fixed-stars\`), and cite the active \`fixed-star-...\` IDs in \`findingIds\`.
   - Any fixed star occupying a natal house without forming a qualifying major aspect to a natal planet—including unactivated Royal Stars—is a Passive Placement (chart detail only) and MUST NOT be automatically included in the synthesized reading.
 - **CONNECT CONFIGURATIONS — NOT ISOLATED CONCEPTS**: Never recite textbook definitions of a single planet, sign, or house. Synthesize how the chart's specific placements, house lordships, receptions, Nakshatra/Pada shaktis, Shadbala/Bhava Bala outliers, Ashtakavarga peaks, Graha/Rasi Drishti, Yogas, D2/D3/D9/D10 divisional projections, Lots, and Active Fixed-Star Configurations interlock into a lived life trajectory.
 - **DOCTRINE OF ABSENCE, CONCENTRATION & COMPENSATION**: Lead with the person's strongest evidenced gifts and practical resources; show how they operate together and where concentrated strengths can tip into excess; frame absent or less-represented functions (across Lo Shu/Wu Xing where calculated and across Shadbala, Bhava Bala, Ashtakavarga, dignity, and elements in their own units) as capacities approached through existing strengths, deliberate practice, or collaboration—NEVER label absence a defect, diagnose the reader, or prescribe identical balance for everyone.
@@ -518,15 +521,17 @@ Return ONE valid JSON object (no Markdown wrapper outside the JSON object) match
       "supportingLayers": ["exact layer keys from the supplied matrix"],
       "soulShift": "One sharp sentence naming the karmic shift or practical clarity in this chapter (ZERO astrology terms)",
       "findingIds": ["exact verbatim IDs copied ONLY from the supplied matrix & evidence dossier"],
-      "prose": "2-3 substantial connected second-person paragraphs (~200-280 words) translating the interconnected configuration and every mapped active fixed-star domain cluster into unmistakable lived human reality (name active planet–aspect–star relationships in natural language; KEEP readable calendar years and age ranges in Chapter 5!)"
+      "prose": "2-4 rich, connected second-person paragraphs (~260-360 words) translating the interconnected configuration and every mapped active fixed-star domain cluster into vivid, unmistakable everyday human life — written in clear, grounded plain English anyone can understand (name active planet–aspect–star relationships naturally and immediately explain what they mean in plain everyday life; KEEP readable calendar years and age ranges in Chapter 5!)"
     }
   ],
   "gaps": ["genuine birth-time, uncalibrated-layer, historical-scope, or data limitations"]
 }
 
+${UNIVERSAL_PLAIN_LANGUAGE_STANDARD}
+
 READER-FACING PROSE RULES (strictly enforced on controllingThesis, soulEvolutionArc, threeLevelSummary, section titles, soulShift, and prose):
-- Put evidence IDs, layer keys and unnecessary technical jargon STRICTLY inside stackedWitnesses, interconnectedConfiguration, leadingVedicEvidence, westernArchetypalBridge, supportingLayers, and findingIds.
-- Keep titles and summaries natural. In chapter prose, name each active planet–aspect–star relationship alongside its relevant life domain, distinct gift and challenge; explain it in plain language. Avoid other technical jargon.
+- Put evidence IDs, layer keys, Sanskrit terms (Dharma, Artha, Kama, Moksha, Purushartha, Varga, etc.), and technical jargon STRICTLY inside stackedWitnesses, interconnectedConfiguration, leadingVedicEvidence, westernArchetypalBridge, supportingLayers, and findingIds.
+- Keep titles and summaries completely natural and down-to-earth. In chapter prose, name each active planet–aspect–star relationship alongside its relevant life domain, distinct gift, and challenge, then explain it right away in plain, everyday spoken English with real-life detail. Avoid all other technical, academic, literary, or clinical jargon.
 - DO KEEP readable calendar years (e.g., 1961–1978) and readable age ranges (e.g., ages 3–20) in Chapter 5 and Chapter 6 when birth time is known—chronological dates and ages are plain human language, NOT astrology jargon!
 - Write directly to "you" in flowing paragraphs with ZERO bullet lists, ZERO textbook definitions, and ZERO banned clichés. End Section 6 on one sharp sentence belonging strictly to this chart.`;
 
@@ -1791,9 +1796,9 @@ const DEFAULT_SECTIONS: Array<{
   {
     id: "foundational-karma",
     level: "carrying",
-    levelLabel: "Level 1 · What You Came Carrying",
+    levelLabel: "Part 1 · What You Came Into This Life Carrying",
     pillar: "foundational-karma",
-    pillarLabel: "Foundational Karmic Blueprint, Gifts & Trials",
+    pillarLabel: "What You Were Born Carrying: Gifts & Hard Lessons",
     defaultLayers: [
       "planetary-placements",
       "house-lordships",
@@ -1808,9 +1813,9 @@ const DEFAULT_SECTIONS: Array<{
   {
     id: "dharma-and-destiny",
     level: "developing",
-    levelLabel: "Level 2 · What Your Life Develops Toward",
+    levelLabel: "Part 2 · What Your Life Is Growing Toward",
     pillar: "dharma-and-destiny",
-    pillarLabel: "Dharma, Purpose & Destiny Direction",
+    pillarLabel: "Your Purpose, Calling & Direction",
     defaultLayers: [
       "dharma-houses",
       "rahu-ketu",
@@ -1823,9 +1828,9 @@ const DEFAULT_SECTIONS: Array<{
   {
     id: "artha-karma-mastery",
     level: "developing",
-    levelLabel: "Level 2 · What Your Life Develops Toward",
+    levelLabel: "Part 2 · What Your Life Is Growing Toward",
     pillar: "artha-karma-mastery",
-    pillarLabel: "Material Craft, Accomplishment & Worldly Karma",
+    pillarLabel: "Work, Money, Skills & What You Build",
     defaultLayers: [
       "artha-houses",
       "house-lordships",
@@ -1838,9 +1843,9 @@ const DEFAULT_SECTIONS: Array<{
   {
     id: "kama-moksha-legacy",
     level: "developing",
-    levelLabel: "Level 2 · What Your Life Develops Toward",
+    levelLabel: "Part 2 · What Your Life Is Growing Toward",
     pillar: "kama-moksha-legacy",
-    pillarLabel: "Relationships, Fulfillment, Liberation & Legacy",
+    pillarLabel: "Love, People, Letting Go & What You Leave Behind",
     defaultLayers: [
       "kama-houses",
       "moksha-houses",
@@ -1852,9 +1857,9 @@ const DEFAULT_SECTIONS: Array<{
   {
     id: "lifetime-dasha-arc",
     level: "activation",
-    levelLabel: "Level 3 · Chronological Activation & Present Standpoint",
+    levelLabel: "Part 3 · Your Life Chapters & Where You Stand Now",
     pillar: "lifetime-dasha-arc",
-    pillarLabel: "Lifetime Activation Arc Across Life Chapters",
+    pillarLabel: "How Your Life Unfolds Across the Years",
     defaultLayers: [
       "vimshottari-dasha",
       "antardasha",
@@ -1866,9 +1871,9 @@ const DEFAULT_SECTIONS: Array<{
   {
     id: "current-activation",
     level: "activation",
-    levelLabel: "Level 3 · Chronological Activation & Present Standpoint",
+    levelLabel: "Part 3 · Your Life Chapters & Where You Stand Now",
     pillar: "current-activation",
-    pillarLabel: "Standpoint Inside the Journey",
+    pillarLabel: "Where You Stand Right Now",
     defaultLayers: ["vimshottari-dasha", "antardasha", "ashtakavarga"],
   },
 ];
@@ -1900,7 +1905,7 @@ const TEXTBOOK_RESTATEMENT_PATTERNS: Array<{ label: string; regex: RegExp }> = [
   },
   {
     label: "leaked technical jargon",
-    regex: /\b(?:Mahadasha|Antardasha|Pratyantardasha|Nakshatra|Ashtakavarga|Shadbala|Bhava\s+Bala|Atmakaraka|Amatyakaraka|Darakaraka|Parivartana|Saraswati\s+Yoga|Raja\s+Yoga|Dhana\s+Yoga|Navamsha|Dashamsha|Rasi\s+Drishti|Graha\s+Drishti)\b/i,
+    regex: /\b(?:Mahadasha|Antardasha|Pratyantardasha|Nakshatra|Ashtakavarga|Shadbala|Bhava\s+Bala|Atmakaraka|Amatyakaraka|Darakaraka|Parivartana|Saraswati\s+Yoga|Raja\s+Yoga|Dhana\s+Yoga|Navamsha|Dashamsha|Rasi\s+Drishti|Graha\s+Drishti|Purushartha|Dharma\s+Trikona|Artha\s+Trikona|Kama\s+Trikona|Moksha\s+Trikona|Dispositor|Significator)\b/i,
   },
 ];
 
@@ -2273,7 +2278,7 @@ export async function generateSoulJourneyReading(
     }`,
     activeStarInstruction,
     `7. In "findingIds", copy ONLY verbatim IDs from this complete lossless allowed list: ${allowedFindingIds.join(", ")}.`,
-    `8. Return ONE valid JSON object matching the exact schema. Keep unnecessary jargon and ALL banned clichés out of reader-facing text, but name active fixed-star relationships naturally, while preserving readable calendar years and age ranges in Chapter 5.`,
+    `8. Return ONE valid JSON object matching the exact schema. FINAL VOICE CHECK: Write ALL reader-facing text in warm, honest, straight-talking everyday English — like sitting across a kitchen table telling a real person the truth about their life. Zero stiff corporate phrases ("strategic friction", "professional arena"), zero big academic words, zero Sanskrit terms, zero clinical jargon, and zero banned clichés. Give MORE concrete real-life detail in simple words anyone immediately understands. Name active fixed-star relationships naturally and immediately explain what they mean in plain everyday life, while preserving readable calendar years and age ranges in Chapter 5.`,
   ].join("\n");
 
   const mandatoryGaps = [
@@ -2285,6 +2290,7 @@ export async function generateSoulJourneyReading(
 
   const MAX_ATTEMPTS = 2; // 1 initial + max 1 bounded corrective retry (exits immediately on pass)
   let attempts = 0;
+  const generation: ReadingGenerationAudit = { selectedAttempt: 0, completedAttempts: [] };
   let lastResponse: Awaited<ReturnType<typeof runInterpretation>> | undefined;
   let lastStructured: ReturnType<typeof parseSoulJourneyResponse> | undefined;
   let lastValidation: Omit<SoulJourneyValidationResult, "attempts"> = {
@@ -2360,6 +2366,7 @@ export async function generateSoulJourneyReading(
       throw retryErr;
     }
 
+    if (response.provenance) generation.completedAttempts.push({ attempt: attempts, provenance: response.provenance });
     if (response.usage) {
       hasTokenTelemetry = true;
       totalInputTokens += response.usage.prompt_tokens ?? 0;
@@ -2399,6 +2406,7 @@ export async function generateSoulJourneyReading(
     if (attemptScore >= bestScore || !lastStructured) {
       bestScore = attemptScore;
       lastResponse = response;
+      generation.selectedAttempt = attempts;
       lastStructured = structured;
       lastValidation = validation;
     }
@@ -2492,7 +2500,8 @@ export async function generateSoulJourneyReading(
           totalTokens: totalInputTokens + totalOutputTokens,
         }
       : {}),
-    promptChars: SOUL_JOURNEY_SYSTEM_INSTRUCTIONS.length + baseUserPrompt.length,
+    promptChars: lastResponse.provenance?.promptChars ?? (SOUL_JOURNEY_SYSTEM_INSTRUCTIONS.length + baseUserPrompt.length),
+    generation,
     durationMs: Date.now() - startMs,
     attempts,
     singleAuthoritativePacket: true,

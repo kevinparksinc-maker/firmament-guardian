@@ -80,6 +80,31 @@ describe("Provider fallback and full-reading response integrity", () => {
     expect(String(fetchMock.mock.calls[0][0])).toContain("api.groq.com");
   });
 
+  it("records a truncated provider attempt when the next provider finishes", async () => {
+    Object.assign(ENV, {
+      geminiApiKey: "test-gemini",
+      groqApiKey: "test-groq",
+      openrouterApiKey: "",
+    });
+    generateContent.mockResolvedValueOnce({
+      text: "Partial reading",
+      candidates: [{ finishReason: "MAX_TOKENS" }],
+    });
+    globalThis.fetch = vi.fn().mockResolvedValue(Response.json({
+      id: "groq-test",
+      created: 1,
+      model: "test",
+      choices: [{ index: 0, message: { role: "assistant", content: "Complete reading." }, finish_reason: "stop" }],
+    }));
+
+    const result = await invokeLLM(request);
+    expect(result.provider).toBe("groq");
+    expect(result.fallbackUsed).toBe(true);
+    expect(result.providerFailures).toEqual([
+      { provider: "gemini", code: "GEMINI_INCOMPLETE:", status: "request failed", finishReason: "max_tokens" },
+    ]);
+  });
+
   it("does not pass a blank Gemini reading to the user when another provider is available", async () => {
     Object.assign(ENV, {
       geminiApiKey: "test-gemini",

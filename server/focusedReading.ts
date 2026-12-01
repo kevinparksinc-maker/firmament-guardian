@@ -28,7 +28,7 @@ async function narrateFocusedContactMini(reading: FocusedReading, synthesis: Syn
         role: "system",
         content:
           MINI_SYNTHESIS_STYLE +
-          "\nReturn only one 90–130-word flowing second-person paragraph translating this exact focus through the full calculated chart silently. Show what you actually do in ordinary life, what you are trying to protect or get, and how it lands on others, balancing natural strength with friction. Keep ALL astrology terminology out of the paragraph (never name planets, signs, houses, degrees, aspects, mansions, bounds, faces, or Lots). No headings, bullet lists, invented history, or recap endings.",
+          "\nReturn only one 110–160-word flowing second-person paragraph translating this exact focus through the full calculated chart silently. Write in clear, grounded, everyday spoken English that any regular person understands on the first read (zero big academic words, zero therapy jargon, zero Sanskrit terms). Give concrete real-life detail: show what you actually do in ordinary day-to-day moments, what you are trying to protect or get, and how it lands on other people, giving natural strengths equal weight with real friction. Keep ALL astrology terminology out of the paragraph (never name planets, signs, houses, degrees, aspects, mansions, bounds, faces, or Lots). No headings, bullet lists, invented history, or recap endings.",
       },
       { role: "user", content: stringifyEvidence({
         snapshotId: synthesis.snapshotId,

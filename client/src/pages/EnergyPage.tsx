@@ -1,5 +1,6 @@
 import { readingCacheIdentity } from "@shared/readingIdentity";
 import { trpc } from "@/lib/trpc";
+import { formatReadingError } from "@/lib/utils";
 import React, { useState, useMemo, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { MessageSquare, Orbit, RefreshCw } from "lucide-react";
@@ -428,25 +429,15 @@ export default function EnergyPage({
             </div>
           ) : (
             <div className="space-y-2">
-              <p className="font-semibold text-rose-300">Energy synthesis could not be completed</p>
-              <p className="text-xs text-slate-300">
-                {synthesisError.startsWith("{")
-                  ? (() => {
-                      try {
-                        const parsed = JSON.parse(synthesisError);
-                        return parsed.error?.message || parsed.message || synthesisError;
-                      } catch {
-                        return synthesisError;
-                      }
-                    })()
-                  : synthesisError}
+              <p className="text-sm text-rose-200">
+                {formatReadingError(synthesisError)}
               </p>
               <button
                 type="button"
                 onClick={() => setRetry(value => value + 1)}
                 className="mt-1 inline-block rounded-xl border border-rose-500/40 bg-rose-500/20 px-4 py-1.5 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/30 cursor-pointer"
               >
-                Retry synthesis
+                Retry
               </button>
             </div>
           )}

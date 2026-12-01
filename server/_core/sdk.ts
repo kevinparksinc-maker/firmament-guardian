@@ -203,8 +203,8 @@ class SDKServer {
       return null;
     }
 
-    const secretKey = this.getSessionSecret();
     try {
+      const secretKey = this.getSessionSecret();
       const { payload } = await jwtVerify(cookieValue, secretKey, {
         algorithms: ["HS256"],
       });

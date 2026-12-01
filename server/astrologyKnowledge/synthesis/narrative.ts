@@ -1,4 +1,4 @@
-import { runInterpretation, interpretationText } from "./interpretationPipeline";
+import { runInterpretation, interpretationText, type ReadingGenerationAudit } from "./interpretationPipeline";
 import { FULL_SYNTHESIS_STYLE, SYNTHESIS_LAYERS_AND_EXAMPLES } from "../../master-interpreter";
 import type { SynthesisResult } from "./types";
 import { buildPlanetPersonaMatrix, type PlanetPersonaTrait } from "../../../shared/planetPersonaMatrix";
@@ -49,7 +49,7 @@ SILENT SYNTHESIS GUARDRAILS (70% VEDIC KARMIC SOUL EVOLUTION / 30% WESTERN BEHAV
 - Write with warmth, gravity, and moral clarity so the reader feels genuinely heard, seen, and known—showing what they quietly carry, what comes naturally that others lean on, and the exact cost when that same strength overreaches.
 - Do not repeat the same placement in more than one section, and weave converging or conflicting findings into one concrete lived pattern instead of echoing parallel lines.
 - Return only the reading: short, bold section titles specific to this reader and topic; flowing paragraphs with varied length, rhythm, and openings; zero boilerplate openings, stock transitions, generic encouragement, or recap endings.
-- Keep headings natural. In prose, name exact active fixed-star relationships where they support the interpretation; explain them in everyday language and avoid unnecessary technical jargon. Keep citations and technical metadata in the Evidence tab. Use no bullet-point lists of traits. End with one sharp sentence that belongs strictly to this reader and this chart.`;
+- Keep headings natural and easy to understand. Write every paragraph in clear, grounded, everyday spoken English that anyone from any walk of life understands on the first read — NO big academic words, NO Sanskrit terms, NO clinical/therapy jargon, and NO stiff essay phrasing. Go deeper by giving concrete, recognizable everyday examples of work, money, love, family, habits, gifts, and struggles rather than fancy vocabulary. When naming an active planet–aspect–star relationship (such as "Mercury square Capella"), immediately explain what it feels like and looks like in ordinary day-to-day life without orb numbers or textbook wording. Keep citations and technical metadata in the Evidence tab. Use no bullet-point lists of traits. End with one sharp sentence that belongs strictly to this reader and this chart.`;
 
 function cleanProse(text: string): string {
   return text
@@ -95,24 +95,29 @@ export function scrubLeaks(text: string): string {
     .replace(/Use this awareness practically: lean on your direct honesty[\s\S]*?effort pays off\.?/gi, "")
     .replace(/\bChart weighting marks[^.\n]*\.?/gi, "")
     .replace(/\bYour vitality rises when[^.\n]*\.?/gi, "")
-    .replace(/\bAt its best,\s*this gives you\b/gi, "Constructively, this produces")
-    .replace(/\bUnder stress,\s*watch the trap(?:\s+of)?\b/gi, "Under strain, the defensive cost is")
-    .replace(/\bWatch out for the trap of\b/gi, "The defensive cost here is")
+    .replace(/\bAt its best,\s*this gives you\b/gi, "When you use this well, it gives you")
+    .replace(/\bUnder stress,\s*watch the trap(?:\s+of)?\b/gi, "When pressure hits, the hard part is")
+    .replace(/\bWatch out for the trap of\b/gi, "The hard part here is")
     .replace(/\bThis could suggest\b/gi, "This points directly to")
     .replace(/\bYou might possibly\b/gi, "You")
     .replace(/\bPerhaps you tend to\b/gi, "You often")
-    .replace(/\bVenus-toned\b/gi, "measured")
-    .replace(/\bdiagnostic intellect\b/gi, "sharp practical judgment")
-    .replace(/\bemotional regulation(?:\s+patterns?)?\b/gi, "self-control under stress")
-    .replace(/\bprotective strategies(?:\s+behind reactions)?\b/gi, "self-protective habits")
+    .replace(/\bVenus-toned\b/gi, "steady and warm")
+    .replace(/\bdiagnostic intellect\b/gi, "sharp common sense")
+    .replace(/\bemotional regulation(?:\s+patterns?)?\b/gi, "keeping your cool under stress")
+    .replace(/\bprotective strategies(?:\s+behind reactions)?\b/gi, "ways you guard yourself")
     .replace(/\battachment wounds?\b/gi, "old trust hurts")
     .replace(/\bcoping mechanisms?\b/gi, "day-to-day habits")
     .replace(/\bdefense mechanisms?\b/gi, "defensive habits")
     .replace(/\bpsychological crucible\b/gi, "hard test of power and control")
     .replace(/\bpsychological rebirth\b/gi, "deep personal renewal")
     .replace(/\bpsychological safety\b/gi, "real trust")
-    .replace(/\bsomatic gut-instincts\b/gi, "gut instincts")
+    .replace(/\bsomatic gut-instincts\b/gi, "gut feelings")
     .replace(/\bsomatic\b/gi, "physical")
+    .replace(/\bkarmic architecture\b/gi, "life path")
+    .replace(/\bvocational karma\b/gi, "work and calling")
+    .replace(/\brelational dynamics\b/gi, "how you act in relationships")
+    .replace(/\bcompensatory mechanisms?\b/gi, "ways you make up for it")
+    .replace(/\bdevelopmental arc\b/gi, "way you grow over time")
     // Neutralize raw God-to-Agent mechanical routing strings if echoed verbatim
     .replace(/(?:in\s+)?God House\s+\d+(?:\s*\([^)]*\))?\s+is routed through Agent House\s+(\d+)/gi, "operating through House $1")
     .replace(/\bis routed through Agent House\s+(\d+)\b/gi, "operating through House $1")
@@ -373,7 +378,7 @@ async function generate(
     `${personaMatrixMarkdown}${supplementalEvidence ? supplementalEvidence + "\n\n" : ""}REQUESTED TOPIC / INQUIRY: "${question}"\n\n` +
     `Execute the KILL-IT specificity standard before writing each section: lead with PART 0's highest-ranked interconnected configurations (stelliums, Parivartana circuits, Vedic Yogas, Nodal amplifiers, AND every DOMAIN GROUP of Active Fixed-Star Planetary Configurations). ` +
     `Organize your sections around coherent planetary functions and life domains (roughly 4–6 rich domain sections) so EVERY active fixed-star contact contributes its individual symbolic meaning (gift + test) into flowing human paragraphs—NEVER produce a list of separate aspects, NEVER collapse a multi-star chart to one star alone, and NEVER inflate geometrically coupled contacts beyond their independent witness weight. ` +
-    `Exclude all Passive Fixed-Star Placements (including passive Royal Stars) from synthesis. Apply the Doctrine of Absence, Concentration & Compensation, respect any historical end-of-life boundary or natal developmental framing, keep titles natural and explain each named planet–aspect–star contact in its relevant life domain using everyday language, and land on one sharp final sentence that belongs strictly to this chart.`;
+    `Exclude all Passive Fixed-Star Placements (including passive Royal Stars) from synthesis. Apply the Doctrine of Absence, Concentration & Compensation, respect any historical end-of-life boundary or natal developmental framing, keep titles natural, and write the entire reading in clear, grounded, everyday spoken English with rich real-life detail (zero big academic, clinical, or Sanskrit words — explain every named planet–aspect–star contact immediately in ordinary human terms without orb decimals), and land on one sharp final sentence that belongs strictly to this chart.`;
 
   const MAX_MASTER_ATTEMPTS = 3;
   let attempt = 0;
@@ -382,6 +387,7 @@ async function generate(
   let fixedStarCoverageAudit: FixedStarNarrativeCoverageAudit | undefined;
   let bestScore = -1;
   let bestText = "";
+  const generation: ReadingGenerationAudit = { selectedAttempt: 0, completedAttempts: [] };
   let bestSections: Array<{ id: string; title: string; text: string; findingIds: string[] }> = [];
   let bestAudit: FixedStarNarrativeCoverageAudit | undefined;
   let repairInstruction = "";
@@ -431,6 +437,7 @@ async function generate(
       throw retryErr;
     }
 
+    if (response.provenance) generation.completedAttempts.push({ attempt, provenance: response.provenance });
     const parsed = parseMasterSections(interpretationText(response));
     finalText = parsed.text;
     generatedSections = parsed.sections;
@@ -446,6 +453,7 @@ async function generate(
         fixedStarCoverageAudit.interpretedGroupCount * 10;
       if (score >= bestScore) {
         bestScore = score;
+        generation.selectedAttempt = attempt;
         bestText = finalText;
         bestSections = generatedSections;
         bestAudit = fixedStarCoverageAudit;
@@ -459,6 +467,7 @@ async function generate(
           .join("\n");
       }
     } else {
+      generation.selectedAttempt = attempt;
       bestText = finalText;
       bestSections = generatedSections;
       break;
@@ -523,6 +532,7 @@ async function generate(
       ? { compensationIntelligence: configIntelligence.compensationIntelligence }
       : {}),
     narrativeAudit: {
+      generation,
       passed: fixedStarCoverageAudit ? fixedStarCoverageAudit.passed : true,
       attempts: attempt,
       interpretedMethodIds: narrative.methodContributions.map(c => c.methodId),

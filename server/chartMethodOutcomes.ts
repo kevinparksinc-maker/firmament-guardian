@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { synthesisMethodLedger } from "./astrologyKnowledge/synthesis/methodOutcomes";
 import type { ChartResult } from "./astronomy";
 import { runInterpretation } from "./astrologyKnowledge/synthesis/interpretationPipeline";
 import { MINI_SYNTHESIS_STYLE } from "./master-interpreter";
@@ -13,12 +14,7 @@ async function executeBuildChartMethodOutcomes(
   synthesis: VerifiedSynthesis["synthesis"],
   mode: "natal" | "transit" | "combined"
 ) {
-  const layers = [
-    ...snapshot.methodExecutionLedger,
-    ...(snapshot.transit?.framework?.methodExecutionLedger ?? []).map(
-      layer => ({ ...layer, id: `transit:${layer.id}` })
-    ),
-  ];
+  const layers = synthesisMethodLedger(snapshot);
   const byId = new Map(layers.map(layer => [layer.id, layer]));
   const interpreted = synthesis.methodOutcomes.filter(
     m => m.calculatedFindings.length || m.findingJudgments.length
@@ -33,7 +29,7 @@ async function executeBuildChartMethodOutcomes(
           role: "system",
           content:
             MINI_SYNTHESIS_STYLE +
-            "\nWrite a unique, candid second-person mini reading for EACH requested method ID. Read the dossier silently and show what the pattern looks like in ordinary daily life—what you do, what comes naturally that people rely on you for, and what tension or cost shows up alongside it. Keep ALL astrology terminology out of the reading strings (never name planets, zodiac signs, houses, degrees, aspects, lunar mansions, bounds, faces, or Lots). No bullet lists, boilerplate, or generic encouragement. Respond ONLY as a JSON object mapping exact method IDs to finished prose. Do not invent calculations.",
+            "\nWrite a unique, candid second-person mini reading for EACH requested method ID. Go deep with rich, grounded real-life detail using plain everyday spoken English that any regular person understands on the first read (zero big academic words, zero therapy buzzwords, zero Sanskrit terms). Read each natal method as one real part of the person's life story: show the concrete gift, the real-life need, the honest struggle, and how it shows up day to day at work, at home, with money, or with people. Explain temporary event conditions separately. State unavailable evidence honestly. Keep ALL astrology terminology out of the reading strings (never name planets, zodiac signs, houses, degrees, aspects, lunar mansions, bounds, faces, or Lots). No bullet lists, boilerplate, or generic encouragement. Respond ONLY as a JSON object mapping exact method IDs to finished prose. Do not invent calculations.",
         },
         {
           role: "user",

@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Menu, Stars, X } from "lucide-react";
+import { Download, Menu, Stars, X } from "lucide-react";
 import { PROFILE_TABS } from "@/config/profileNavigation";
 import { searchDirectory } from "@/config/appDirectory";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { AccountControl } from "./AccountControl";
 import "./GuardianNavigation.css";
 
 export function GuardianNavigation() {
   const [path] = useLocation();
+  const { user } = useAuth();
+  const isOwner = user?.role === "admin";
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   useEffect(() => {
@@ -30,10 +33,10 @@ export function GuardianNavigation() {
         className="guardian-global-nav-inner"
         aria-label="The Absolute main navigation"
       >
-        <Link href="/" className="guardian-global-brand">
+        <Link href="/" className="guardian-global-brand min-w-0">
           <Stars size={22} aria-hidden="true" />
-          <span>
-            <strong>THE ABSOLUTE</strong>
+          <span className="min-w-0">
+            <strong className="truncate">THE ABSOLUTE</strong>
             <small>Your personal observatory</small>
           </span>
         </Link>
@@ -48,44 +51,77 @@ export function GuardianNavigation() {
                   ? "page"
                   : undefined
               }
-              className={path === tab.href ? "active" : ""}
+              className={
+                path === tab.href ||
+                (tab.href !== "/" && path.startsWith(`${tab.href}/`))
+                  ? "active"
+                  : ""
+              }
             >
               {tab.label}
             </Link>
           ))}
+          <Link
+            href="/explore"
+            aria-current={path === "/explore" ? "page" : undefined}
+            className={path === "/explore" ? "active" : ""}
+          >
+            Explore
+          </Link>
         </div>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <AccountControl />
           <button
             type="button"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-3 text-sm text-slate-200"
+            className="inline-flex min-h-10 sm:min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-white/15 px-2.5 sm:px-3 text-xs sm:text-sm text-slate-200 hover:border-white/30"
             aria-controls="app-page-index"
             aria-expanded={open}
+            aria-label={open ? "Close menu" : "Open menu"}
             onClick={() => setOpen(!open)}
           >
             {open ? <X size={18} /> : <Menu size={18} />}
-            <span className="hidden sm:inline">Index</span>
+            <span className="hidden sm:inline">Menu</span>
           </button>
         </div>
       </nav>
       {open && (
         <nav
           id="app-page-index"
-          aria-label="All pages"
+          aria-label="Explore menu"
           className="max-h-[75dvh] space-y-5 overflow-y-auto border-t border-white/10 bg-[#080f1f] p-5 sm:p-7"
         >
-          <div className="mx-auto max-w-5xl">
-            <label className="block text-sm text-slate-300">
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
+            <label className="block flex-1 min-w-[220px] text-sm text-slate-300">
               Find a page
               <input
                 autoFocus
                 type="search"
                 value={query}
                 onChange={e => setQuery(e.target.value)}
-                placeholder="Search readings, transits, profiles…"
+                placeholder="Search profiles, timing, tools…"
                 className="mt-2 w-full rounded-xl border border-white/15 bg-white/5 p-3 text-white"
               />
             </label>
+          </div>
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-2 border-b border-white/10 pb-4">
+            <Link
+              href="/explore"
+              onClick={() => setOpen(false)}
+              className="inline-flex min-h-10 items-center rounded-xl border border-amber-200/35 bg-amber-200/10 px-3.5 text-xs font-semibold text-amber-100"
+            >
+              Explore all tools →
+            </Link>
+            {isOwner && (
+              <a
+                href="/api/download-zip?force=1"
+                download="the-absolute-astrology.zip"
+                onClick={() => setOpen(false)}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 text-xs font-semibold text-slate-200 hover:border-white/30 min-[480px]:hidden"
+              >
+                <Download size={14} aria-hidden="true" />
+                <span>Download workspace</span>
+              </a>
+            )}
           </div>
           <div className="mx-auto grid max-w-5xl gap-7 sm:grid-cols-2 lg:grid-cols-3">
             {groups.map(group => (

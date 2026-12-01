@@ -566,7 +566,7 @@ export function ChartWheel({ chart }: { chart: ChartResult }) {
                 : "text-slate-300 hover:text-white"
             }`}
           >
-            Observatory Default
+            Standard (Default)
           </button>
           <button
             type="button"
@@ -657,6 +657,9 @@ export function ChartWheel({ chart }: { chart: ChartResult }) {
           );
         })}
       </div>
+      <p className="mb-5 -mt-3 text-xs text-slate-400">
+        Turn chart rings on or off. Standard (Default) shows your planets, houses, lunar nodes, and major aspects without visual clutter.
+      </p>
 
       {/* Main Wheel + Focus Panel */}
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">

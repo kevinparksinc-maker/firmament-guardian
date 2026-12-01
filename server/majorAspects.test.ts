@@ -4,6 +4,7 @@ import { aspectBetween, minorAspectBetween } from "./astronomy";
 describe("canonical major aspect scoring contract", () => {
   it.each([
     [0, "conjunction"],
+    [60, "sextile"],
     [90, "square"],
     [120, "trine"],
     [180, "opposition"],
@@ -21,8 +22,9 @@ describe("canonical major aspect scoring contract", () => {
     expect(aspectBetween(0, angle)).toBeNull();
   });
 
-  it("retains sextile only in the separate half-weight minor-contact channel", () => {
-    expect(minorAspectBetween(0, 60)).toMatchObject({ aspect: "sextile", weightMultiplier: 0.5 });
-    expect(aspectBetween(0, 60)).toBeNull();
+  it("scores sextile as major once and keeps minor contacts half-weight", () => {
+    expect(aspectBetween(0, 60)).toEqual({ aspect: "sextile", orb: 0 });
+    expect(minorAspectBetween(0, 60)).toBeNull();
+    expect(minorAspectBetween(0, 30)).toMatchObject({ aspect: "semisextile", weightMultiplier: 0.5 });
   });
 });

@@ -88,6 +88,7 @@ export default function Home({ section = "home" }: { section?: ProfileSection })
   const [readingView, setReadingView] = useState<"guided" | "evidence">("guided");
 
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [showCreateProfileForm, setShowCreateProfileForm] = useState(false);
 
   const handleAskMasterInterpreter = (question: string) => {
     if (section !== "reading") {
@@ -365,19 +366,51 @@ export default function Home({ section = "home" }: { section?: ProfileSection })
           />
         )}
 
-        {/* Core Natal Profile Building Gate - First Page Requirement */}
+        {/* Home entry with primary CTA when no birth profile exists yet */}
         {!activeProfile && (
-          <>
-            {deviceProfilesCount > 0 && <section className="mx-auto mb-8 max-w-2xl space-y-3 rounded-2xl border border-cyan-300/25 p-5 text-slate-200"><h2 className="font-serif text-xl">Your existing device profiles are safe</h2><p className="text-sm">Bring the profiles previously saved on this device into this account.</p><button type="button" onClick={importDeviceProfiles} className="rounded-xl border border-cyan-300/40 px-4 py-3 text-cyan-100">Import existing device profiles</button></section>}
-            <NatalProfileBuilder
-              mode="inline-gate"
-              currentProfile={activeProfile}
-              onSaveProfile={handleSaveProfile}
-              onLoadSample={handleLoadSampleChart}
-              isCalculating={calculate.isPending}
-            />
-
-          </>
+          <div className="space-y-6">
+            {!showCreateProfileForm ? (
+              <>
+                {deviceProfilesCount > 0 && (
+                  <section className="mx-auto max-w-3xl space-y-3 rounded-2xl border border-cyan-300/25 bg-slate-950/65 p-5 text-slate-200">
+                    <h2 className="font-serif text-xl">Your existing device profiles are safe</h2>
+                    <p className="text-sm">Bring the profiles previously saved on this device into this account.</p>
+                    <button
+                      type="button"
+                      onClick={importDeviceProfiles}
+                      className="rounded-xl border border-cyan-300/40 px-4 py-2.5 text-sm text-cyan-100"
+                    >
+                      Import existing device profiles
+                    </button>
+                  </section>
+                )}
+                <ProfileHomeScreen
+                  profile={null}
+                  chart={null}
+                  calculating={calculate.isPending}
+                  onEditProfile={() => setShowCreateProfileForm(true)}
+                  onCreateProfile={() => setShowCreateProfileForm(true)}
+                />
+              </>
+            ) : (
+              <div className="mx-auto max-w-3xl space-y-4">
+                <button
+                  type="button"
+                  onClick={() => setShowCreateProfileForm(false)}
+                  className="text-xs font-semibold text-slate-300 hover:text-white"
+                >
+                  ← Back to Home
+                </button>
+                <NatalProfileBuilder
+                  mode="inline-gate"
+                  currentProfile={activeProfile}
+                  onSaveProfile={handleSaveProfile}
+                  onLoadSample={handleLoadSampleChart}
+                  isCalculating={calculate.isPending}
+                />
+              </div>
+            )}
+          </div>
         )}
 
         {/* Dedicated Profile Screen / Route (/profile) */}
@@ -467,6 +500,8 @@ export default function Home({ section = "home" }: { section?: ProfileSection })
             {section === "reading" && (
               <ProfileReadingScreen
                 chart={result}
+                birthName={activeProfile?.name}
+                endOfLifeDate={activeProfile?.endOfLifeDate}
                 readingView={readingView}
                 onReadingViewChange={setReadingView}
                 readingMode={readingMode}
@@ -476,6 +511,26 @@ export default function Home({ section = "home" }: { section?: ProfileSection })
                 onLoadSampleChart={handleLoadSampleChart}
                 onOpenProfileBuilder={() => setIsProfileModalOpen(true)}
                 onReadingModeChange={setReadingMode}
+                renderGuide={() => (
+                  <ProfileGuideScreen
+                    result={mainTab === "weather" ? energyChart ?? result : result}
+                    mainTab={mainTab}
+                    setMainTab={setMainTab}
+                    worldview={worldview}
+                    setWorldview={setWorldview}
+                    readingMode={readingMode}
+                    setReadingMode={setReadingMode}
+                    calculateChart={calculateChart}
+                    refreshLiveTransit={refreshLiveTransit}
+                    saveCurrentChart={saveCurrentChart}
+                    savingChart={saveChart.isPending}
+                    calculating={calculate.isPending}
+                    readingView={readingView}
+                    hasAccount={Boolean(me.data)}
+                    setShowShareModal={setShowShareModal}
+                    handleAskMasterInterpreter={handleAskMasterInterpreter}
+                  />
+                )}
               />
             )}
             {section === "guide" && (

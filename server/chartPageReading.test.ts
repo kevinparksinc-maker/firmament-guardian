@@ -148,7 +148,7 @@ describe("Compact Chart page placement summaries", () => {
     expect(call.messages[0].content).toContain(
       "psychological astrologer and narrative writer for The Absolute"
     );
-    expect(call.messages[0].content).toContain("70–110 words");
+    expect(call.messages[0].content).toContain("95–145 words");
     const delivered = JSON.parse(String(call.messages[1].content)) as {
       chartScope?: string;
       placements: Array<{

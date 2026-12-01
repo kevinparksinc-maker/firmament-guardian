@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Streamdown } from "streamdown";
 import { trpc } from "@/lib/trpc";
+import { formatReadingError } from "@/lib/utils";
 import { GuardianVoiceButton, speakGuardian } from "@/components/GuardianVoiceButton";
 import type { ChartResult } from "../../../server/astronomy";
 
@@ -309,7 +310,7 @@ To unlock deeply personalized interpretations grounded in your exact birth sky, 
 
           {host.error && (
             <p className="mt-2 text-xs text-rose-300 bg-rose-950/30 border border-rose-500/20 rounded-lg p-2">
-              The Master Interpreter encountered a temporary issue. You can still use the chart calculation controls below. ({host.error.message})
+              {formatReadingError(host.error)}
             </p>
           )}
 

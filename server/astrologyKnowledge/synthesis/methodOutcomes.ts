@@ -118,7 +118,7 @@ function outcome(
     };
     const localId = layer.id.replace(/^transit:/, "");
     const scopeIds = new Set(
-      snapshot.methodExecutionLedger
+      synthesisMethodLedger(snapshot)
         .filter(
           m => m.id.startsWith("transit:") === layer.id.startsWith("transit:")
         )
@@ -216,11 +216,24 @@ function outcome(
     };
   }
 }
+/** A read-only combined ledger. Prefix event IDs to preserve scope and avoid collisions. */
+export function synthesisMethodLedger(snapshot: UnifiedMasterChartSnapshot): LayerRecord[] {
+  const event = snapshot.transit?.framework;
+  return [
+    ...snapshot.methodExecutionLedger,
+    ...(event?.methodExecutionLedger ?? []).map(layer => ({
+      ...layer,
+      id: `transit:${layer.id}`,
+      evidenceIds: layer.evidenceIds.map(id => `transit:${id}`),
+    })),
+  ];
+}
+
 export function buildMethodOutcomes(
   snapshot: UnifiedMasterChartSnapshot,
   canonApplications: CanonRuleApplication[]
 ): MethodOutcome[] {
-  return snapshot.methodExecutionLedger.map(layer =>
+  return synthesisMethodLedger(snapshot).map(layer =>
     outcome(layer, snapshot, canonApplications)
   );
 }

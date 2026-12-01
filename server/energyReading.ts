@@ -8,6 +8,7 @@ import { synthesizeChartForReading } from "./astrologyKnowledge/synthesis/readin
 import { buildAstrologyInterpreterSystem, MINI_SYNTHESIS_STYLE } from "./master-interpreter";
 import { scrubNonHoraryAstrologyJargon } from "./astrologyKnowledge/synthesis/narrative";
 import { invokeLLM } from "./_core/llm";
+import { UNIVERSAL_COMMUNICATION_POLICY } from "./astrologyKnowledge/synthesis/communicationPolicy";
 import {
   interpretationText,
   parseLlmJsonObject,
@@ -23,11 +24,11 @@ const DEPTH_METHOD_BASES = new Set([
 
 export const ENERGY_READING_SYSTEM_INSTRUCTION = buildAstrologyInterpreterSystem(
   MINI_SYNTHESIS_STYLE,
-  `Write the final compact Energy overview: a sharp, chart-specific "headline" plus 3 flowing paragraphs (about 210–300 words total) in candid, warm, soul-reaching second-person prose ("you / your") so the reader feels heard, seen, and known. This is a CHART-ONLY surface with NO user message — OMIT the "Speak the Unspoken" conversational layer completely and NEVER echo prompt phrases ("naming the unspoken", "the unspoken", "surface-level").
+  `Write the final Energy overview: a clear, chart-specific "headline" plus 3 rich, flowing paragraphs (about 260–360 words total) in candid, warm, down-to-earth second-person English ("you / your") that ANY everyday person understands immediately — NO big academic words, NO therapy jargon, NO Sanskrit terms, and NO stiff essay talk. This is a CHART-ONLY surface with NO user message — OMIT the "Speak the Unspoken" conversational layer completely and NEVER echo prompt phrases ("naming the unspoken", "the unspoken", "surface-level").
 Return JSON {"stackedWitnesses":["..."],"killedGenericDrafts":["..."],"headline":"...","paragraphs":[{"text":"...","contactIds":["..."],"methodIds":["..."],"evidenceIds":["..."]}],"methodsReviewed":["..."]}.
 PRE-PROSE DISCIPLINE (MANDATORY):
 - Emit "stackedWitnesses" FIRST (3–5 materially distinct active transits/dignities/timing witnesses and how they reinforce or collide today) and "killedGenericDrafts" SECOND (2 generic transit clichés you explicitly discard because they could fit anyone).
-- THEN write "headline" and "paragraphs" strictly from the intersection of those witnesses: show what you actually do when the pattern hits, what you quietly carry, what genuine opening exists inside the same tension, and where overreacting or clinging costs you—ending on one sharp chart-specific cut.
+- THEN write "headline" and "paragraphs" strictly from the intersection of those witnesses in plain, grounded everyday English with concrete real-life detail: show what actually happens in your day, your work, your money, or your conversations when this energy hits, what you quietly carry, what real door is open right now, and what it costs you if you overreact or hold on too tight—ending on one sharp, honest sentence.
 - Keep ALL astrology terminology out of "headline" and every paragraph's "text": never name planets, zodiac signs, houses, degrees, orbs, aspects, lunar mansions, decans, fixed stars, or Lots in reader-facing text—keep every calculated method, contact, and citation strictly in "stackedWitnesses" and the JSON metadata IDs.
 STRICT CITATION RULES:
 - "contactIds": Every paragraph MUST include >= 1 exact ID from "validPersonalContactIds" when "validPersonalContactIds" is non-empty (and [] when empty). NEVER put evidenceIds (like transit-..., aspect-..., dignity-..., star-..., manzil-..., nakshatra-..., decan-..., bhava-bala-...) or independentSky pairs into "contactIds". Across the 3 paragraphs combined, cover at least one ID from "harmoniousContactIds" AND at least one ID from "challengingContactIds".
@@ -237,6 +238,8 @@ export async function generateEnergyReading(chart: ChartResult) {
   const outputContractMessage = stringifyEvidence({
     OUTPUT_CITATION_CONTRACT:
       "Use ONLY exact IDs from these lists in the JSON metadata arrays. Keep all astrological terms out of headline and paragraph.text.",
+    VOICE_REMINDER:
+      "Write headline and paragraphs in warm, straight-talking everyday English like talking across a kitchen table — NO stiff corporate phrases ('strategic friction', 'external demands', 'professional arena', 'clarified path'), NO academic or therapy words, NO astrology jargon. Go deep with real, recognizable everyday detail (work, money, family, love, habits, feelings, choices) so anyone immediately feels seen and understands every single word.",
     validPersonalContactIds,
     harmoniousContactIds,
     challengingContactIds,
@@ -362,7 +365,7 @@ export async function generateEnergyReading(chart: ChartResult) {
       timeoutMs: 60_000,
       response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: systemPrompt },
+        { role: "system", content: `${systemPrompt}\n\n${UNIVERSAL_COMMUNICATION_POLICY}` },
         { role: "user", content: outputContractMessage },
         { role: "assistant", content: text },
         {

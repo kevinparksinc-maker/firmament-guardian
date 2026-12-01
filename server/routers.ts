@@ -1,3 +1,4 @@
+import type { GenerationProvenance } from "./astrologyKnowledge/synthesis/interpretationPipeline";
 import { computeSynastry } from "../shared/synastryEngine";
 import { calculateIndependentEnergyRead } from "../shared/energyScoring";
 import { buildChartMethodOutcomes } from "./chartMethodOutcomes";
@@ -587,26 +588,32 @@ export const appRouter = router({
           chapterId: z.enum(
             READING_CHAPTERS.map(chapter => chapter.id) as [string, ...string[]]
           ),
+          includeProvenance: z.boolean().optional(),
           completedChapters: z.array(z.string()).default([]),
           analysis: z.string().default(""),
           question: z.string().trim().max(2000).default(""),
         })
       )
       .mutation(async ({ input }) => {
-        return generateChapter(
+        let provenance: GenerationProvenance | undefined;
+        const text = await generateChapter(
           input.chart as ChartResult,
           input.mode,
           input.intelligence,
           input.chapterId as any,
           input.completedChapters,
           input.analysis,
-          input.question
+          input.question,
+          undefined,
+          value => { provenance = value; }
         );
+        return input.includeProvenance ? { text, provenance } : text;
       }),
     followUp: aiProcedure
       .input(
         z.object({
           chart: chartPayload,
+          includeProvenance: z.boolean().optional(),
           interpretation: z.object({
             intelligence: z.string(),
             reading: z.string(),
@@ -622,13 +629,16 @@ export const appRouter = router({
         })
       )
       .mutation(async ({ input }) => {
-        return followUp(
+        let provenance: GenerationProvenance | undefined;
+        const text = await followUp(
           input.chart as ChartResult,
           input.interpretation,
           input.history,
           input.question,
-          input.mode
+          input.mode,
+          value => { provenance = value; }
         );
+        return input.includeProvenance ? { text, provenance } : text;
       }),
   }),
   horary: router({

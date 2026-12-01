@@ -1,4 +1,5 @@
 import { stringifyEvidence } from "./evidenceTransport";
+import { synthesisMethodLedger } from "./methodOutcomes";
 import type { SynthesisResult } from "./types";
 
 /** Lossless text/source interning keeps ALL judged findings within the interpreter packet. */
@@ -32,7 +33,7 @@ export function packSynthesis(synthesis: SynthesisResult) {
   return {
     snapshotId: synthesis.snapshotId,
     sourceSnapshot: synthesis.sourceSnapshot,
-    calculatedMethodOutcomes: synthesis.sourceSnapshot?.methodExecutionLedger,
+    calculatedMethodOutcomes: synthesis.sourceSnapshot ? synthesisMethodLedger(synthesis.sourceSnapshot) : undefined,
     fullMethodOutcomes: synthesis.methodOutcomes,
     fullCanonApplications: synthesis.canonApplications,
     qualityAudit: synthesis.qualityAudit,

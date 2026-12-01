@@ -42,11 +42,20 @@ describe("My Chart method outcomes",()=>{
     const chart=await calculateMasterChart({...input,readingScope:"combined"});
     const result=await buildChartMethodOutcomes(chart,"combined");
     expect(result.methods).toHaveLength(MASTER_METHOD_IDS.length * 2);
+    const master = await buildMasterPipeline(chart, "combined", "Read both chart scopes");
+    expect(master.synthesis.methodLedgerSummary.totalEvaluated).toBe(MASTER_METHOD_IDS.length * 2);
+    const packet = packSynthesis(master.synthesis);
+    expect(packet.calculatedMethodOutcomes?.map(layer => layer.id)).toEqual(result.methods.map(method => method.methodId));
+    expect(master.snapshot.methodExecutionLedger).toHaveLength(MASTER_METHOD_IDS.length);
+    expect(master.snapshot.transit?.framework?.methodExecutionLedger).toHaveLength(MASTER_METHOD_IDS.length);
+    expect(new Set(result.methods.map(method => method.methodId)).size).toBe(MASTER_METHOD_IDS.length * 2);
     for(const id of MASTER_METHOD_IDS){
       const base=result.methods.find(m=>m.methodId===id)!;
       const event=result.methods.find(m=>m.methodId===`transit:${id}`)!;
       expect(base).toBeDefined();expect(event).toBeDefined();
       expect(event.chartScope).toBe("event");
+      expect(event.evidenceIds.every(id=>id.startsWith("transit:"))).toBe(true);
+      expect(event.calculatedFindings.every(f=>f.evidenceId.startsWith("transit:"))).toBe(true);
       expect(event.findingJudgments.flatMap(f=>f.evidenceIds).every(id=>id.startsWith("transit:"))).toBe(true);
     }
   });

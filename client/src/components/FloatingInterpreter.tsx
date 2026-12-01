@@ -3,6 +3,7 @@ import { Sparkles } from "lucide-react";
 import { useLocation } from "wouter";
 import { useProfileSession } from "@/contexts/ProfileSessionContext";
 import { trpc } from "@/lib/trpc";
+import { formatReadingError } from "@/lib/utils";
 import {
   Dialog,
   DialogContent,
@@ -92,14 +93,6 @@ export function FloatingInterpreter() {
       }
     );
   };
-  const cleanErrorMessage = (raw?: string) => {
-    if (!raw) return "The AI service could not answer right now.";
-    const stripped = raw.replace(/^(AI_RATE_LIMIT|AI_REQUEST_FAILED):\s*/, "");
-    if (stripped.startsWith("{") || stripped.includes("RESOURCE_EXHAUSTED")) {
-      return "Temporary rate/token limit reached on the AI service. Wait ~20 seconds and click Retry.";
-    }
-    return stripped;
-  };
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -107,10 +100,14 @@ export function FloatingInterpreter() {
           type="button"
           aria-label="Open AI guide"
           title="Ask the AI guide"
-          className={`${profile ? "fixed right-4" : "ml-auto mr-4 mb-6"} z-40 flex h-14 w-14 items-center justify-center rounded-full border border-amber-200/60 bg-[#14213b] text-amber-100 shadow-lg shadow-black/50 hover:bg-[#203251] focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-200`}
-          style={profile ? { bottom: "calc(5.5rem + env(safe-area-inset-bottom, 0px))" } : undefined}
+          className="fixed right-3 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-amber-200/55 bg-[#14213b] text-amber-100 shadow-lg shadow-black/50 hover:bg-[#203251] focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-200 md:bottom-5 md:right-5 md:h-12 md:w-12"
+          style={{
+            bottom: profile
+              ? "calc(4.9rem + env(safe-area-inset-bottom, 0px))"
+              : "calc(1.25rem + env(safe-area-inset-bottom, 0px))",
+          }}
         >
-          <Sparkles size={25} />
+          <Sparkles size={20} />
         </button>
       </DialogTrigger>
       <DialogContent className="max-h-[85dvh] w-[calc(100vw-2rem)] overflow-y-auto border-white/15 bg-[#080f1f] p-4 text-slate-100 sm:max-w-xl">
@@ -139,7 +136,7 @@ export function FloatingInterpreter() {
         </Suspense>
         {host.error && (
           <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-400/30 bg-rose-950/30 px-3 py-2 text-sm text-rose-200">
-            <span>{cleanErrorMessage(host.error.message)} Your conversation is still here.</span>
+            <span>{formatReadingError(host.error)}</span>
             <button
               type="button"
               disabled={host.isPending}

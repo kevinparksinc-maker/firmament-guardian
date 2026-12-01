@@ -5,44 +5,29 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+export const PLAIN_READING_ERROR =
+  "Your reading couldn't be generated right now. Try again in a minute.";
+
 export function formatReadingError(
   error: unknown,
-  fallback = "This reading could not be completed right now. Your calculated chart is still intact—please try again."
+  fallback = PLAIN_READING_ERROR
 ): string {
   const raw =
     error instanceof Error
       ? error.message
       : typeof error === "string"
         ? error
-        : "";
+        : typeof error === "object" &&
+            error !== null &&
+            "message" in error &&
+            typeof (error as { message?: unknown }).message === "string"
+          ? (error as { message: string }).message
+          : "";
   const message = raw.trim();
-  if (!message) return fallback;
 
-  if (
-    /usage exhausted|quota|credit|AI_RATE_LIMIT|RESOURCE_EXHAUSTED|\b429\b/i.test(
-      message
-    )
-  ) {
-    return "The interpretation service is briefly busy. Please wait ~20 seconds and retry; your chart calculations are preserved.";
+  if (import.meta.env.DEV && message) {
+    console.error("[ReadingError]", message);
   }
 
-  if (/AI_REQUEST_TIMEOUT|timed out|timeout|ABORT_ERR/i.test(message)) {
-    return "The interpretation took longer than expected to finish. Please retry; your calculated chart is ready.";
-  }
-
-  if (
-    /UNREADABLE|INVALID_JSON|_INVALID\b|_INCOMPLETE\b|_EMPTY\b|EMPTY_RESPONSE/i.test(
-      message
-    )
-  ) {
-    return "The interpretation response was incomplete or interrupted. Please retry to generate a fresh reading.";
-  }
-
-  const stripped = message
-    .replace(/^[A-Z0-9_]{4,}:\s*/, "")
-    .replace(/\{[\s\S]*\}$/, "")
-    .trim();
-
-  return stripped || fallback;
+  return fallback;
 }
-

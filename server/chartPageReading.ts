@@ -31,9 +31,10 @@ EXECUTION ORDER (MANDATORY — FOLLOW THIS EXACT SEQUENCE IN EVERY OBJECT):
 2. "killedGenericDrafts": Write 2 generic horoscope claims someone might lazily write for this sign/house (e.g., "A sharp, probing mind that is never satisfied with surface-level information") and mark each KILLED because it could describe thousands of people. NEVER reuse their wording or frame in "paragraph".
 3. "controllingThesis": Write ONE razor-sharp, soul-reaching human conclusion born strictly from the INTERSECTION or COLLISION of your "stackedWitnesses" (zero astrology jargon).
 4. "evidenceIds" and "layerIds": Copy EVERY verbatim ID from this placement's "requiredEvidenceIds" into "evidenceIds" and EVERY verbatim ID from "requiredLayerIds" into "layerIds", plus any additional verbatim "evidenceIds" / "methodId" from THIS placement's own "methods" array that you stacked. NEVER copy IDs from the attached background full-chart dossier or invent any ID.
-5. "paragraph": Write one flowing paragraph of 70–110 words (max 140 words) built directly from "controllingThesis" and the lived tension/consequence of "stackedWitnesses".
-   - Lead immediately with the controlling pattern—what you actually do in a recognizable moment, what you quietly carry, what gift people rely on you for inside that exact mechanism, and the exact friction or cost when it overreaches.
-   - End on one sharp, chart-specific final cut—no wrap-up, no generic praise, no coaching.
+5. "paragraph": Write one rich, flowing paragraph of 95–145 words (max 175 words) built directly from "controllingThesis" and the lived tension/consequence of "stackedWitnesses".
+   - Write in clear, grounded, everyday spoken English that anyone from any walk of life understands on the first read — NO big academic words, NO therapy jargon, NO Sanskrit terms, and NO stiff essay talk.
+   - Lead immediately with the real-life pattern—paint a recognizable everyday moment (at work, with money, with family, in love, or under stress), show what you quietly carry, what real gift people lean on you for, and what it costs you when you push it too far.
+   - End on one sharp, honest final sentence—no wrap-up, no generic praise, no coaching.
    - Keep all astrology terminology out of "paragraph" and "controllingThesis": never name planets, zodiac signs, houses, degrees, aspects, lunar mansions or stations, bounds, faces, or Lots in reader-facing text. Put all technical names strictly inside "stackedWitnesses", "evidenceIds", and "layerIds".
    - Treat any catalog lines strictly as raw signals—never copy stock phrases. Never use bullet points, headings, boilerplate openings, stock transitions, generic encouragement, recap endings, or invented events/diagnoses/motives.`
 );
@@ -161,7 +162,7 @@ export function packPlacementMiniPrompt(
       packets.flatMap(p => p.judgments).map(j => [j.findingId, j])
     ).values()
   );
-  const split = (text: string) => text.split(/(?<=[.!?])(?=\s)/);
+  const split = (text: string) => text.split(/(?<=[.!?;:])(?=\s)/);
   const counts = new Map<string, number>();
   for (const j of unique)
     for (const part of split(j.judgment))
@@ -170,10 +171,27 @@ export function packPlacementMiniPrompt(
   const textTable = Array.from(counts)
     .filter(([part, count]) => {
       const literalLength = JSON.stringify(part).length;
-      return (count - 1) * literalLength > count * maxReferenceLength + 1;
+      return (count - 1) * literalLength > count * (maxReferenceLength + 1) + 4;
     })
     .map(([part]) => part);
   const textIndex = new Map(textTable.map((part, i) => [part, i]));
+  const encodeJudgment = (text: string): Array<string | number> => {
+    const encoded: Array<string | number> = [];
+    for (const part of split(text)) {
+      const ref = textIndex.get(part);
+      if (ref !== undefined) {
+        encoded.push(ref);
+      } else if (
+        encoded.length > 0 &&
+        typeof encoded[encoded.length - 1] === "string"
+      ) {
+        encoded[encoded.length - 1] = `${encoded[encoded.length - 1]}${part}`;
+      } else {
+        encoded.push(part);
+      }
+    }
+    return encoded;
+  };
   const sources = Array.from(new Set(unique.flatMap(j => j.sources)));
   const findingIndex = new Map(unique.map((j, i) => [j.findingId, i]));
   return {
@@ -188,7 +206,7 @@ export function packPlacementMiniPrompt(
       "limitation",
     ],
     findings: unique.map(j => [
-      split(j.judgment).map(part => textIndex.get(part) ?? part),
+      encodeJudgment(j.judgment),
       j.methodId,
       j.evidenceIds,
       j.frame,
@@ -565,7 +583,7 @@ async function generatePlacementParagraphs(
         { role: "assistant" as const, content: rawText },
         {
           role: "user" as const,
-          content: `Your JSON failed strict grounding/length validation: ${errMsg}\n\nKeep the sharp chart-specific prose (under 110 words, zero astrology jargon) and return the corrected JSON using ONLY verbatim IDs from this exact whitelist (always include placementEvidenceId, western-planets-and-signs, vedic-nakshatras-and-padas, arabic-lunar-manazil, and elemental-decans whenever listed):\n${JSON.stringify(allowedCatalog)}`,
+          content: `Your JSON failed strict grounding/length validation: ${errMsg}\n\nKeep the sharp chart-specific prose (95–145 words, zero astrology jargon) and return the corrected JSON using ONLY verbatim IDs from this exact whitelist (always include placementEvidenceId, western-planets-and-signs, vedic-nakshatras-and-padas, arabic-lunar-manazil, and elemental-decans whenever listed):\n${JSON.stringify(allowedCatalog)}`,
         },
       ],
     });

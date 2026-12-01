@@ -2,7 +2,7 @@ import { buildGenesisInquiryPrompt } from "./genesisLifeStoryInquiry";
 import type { ChartResult } from "./astronomy";
 import { normalizeLongitude, formatLongitude, ZODIAC_SIGNS } from "../shared/hybrid";
 import { calculateArabicLots, type Sect } from "./utils/arabicLots";
-import { runInterpretation, interpretationText, parseLlmJsonObject } from "./astrologyKnowledge/synthesis/interpretationPipeline";
+import { runInterpretation, interpretationText, parseLlmJsonObject, type GenerationProvenance } from "./astrologyKnowledge/synthesis/interpretationPipeline";
 import { synthesizeChartForReading } from "./astrologyKnowledge/synthesis/readingBridge";
 import { scrubNonHoraryAstrologyJargon } from "./astrologyKnowledge/synthesis/narrative";
 import {
@@ -1263,9 +1263,10 @@ Return ONE valid JSON object (no Markdown outside the JSON object) with this exa
 }
 READER-FACING PROSE RULES (strictly enforced on every "prose", "controllingThesis", and "soulEvolutionArc" field):
 - Put ALL technical astrology terms, evidence IDs, and method names STRICTLY in stackedWitnesses, leadingVedicEvidence, configuration, corroborationOrLimitations, findingIds, and counterEvidenceIds.
-- Keep ALL astrology terminology out of the reader-facing text, including any short bold beat headings inside prose. Never name planets, zodiac signs, houses, degrees, aspects, Nakshatras, Padas, Dashas, Yogas, Drishti, Ashtakavarga, Atmakaraka, Rahu, Ketu, lunar mansions, bounds, faces, Lots, or Profections in reader-facing prose. Never use banned clichés ("crucible", "surface-level", "emotional regulation", "protective strategies", "quiet strength", "complex inner world").
-- PROSE BALANCE INSIDE EVERY BEAT: Spend roughly 70% of each beat's prose on the concrete karmic life-path development, real-world arena opening or shifting (home, craft, work, alliances, material structure, recognition, reversals), and soul-evolution movement (what old attachment is being released vs. what destiny frontier is opening), and spend roughly 30% on the specific human choice or behavioral response inside that turning point and its practical consequence.
-- Order beats chronologically across the FULL calendar span of the stage (covering early, middle, and late overlapping Mahadasha/Antardasha windows where supported; aim for 4 distinct non-repeating developments of ~150–220 words each, ~600–950 words total where warranted; fewer for infancy or sparse evidence). Write flowing paragraphs with varied rhythm, Use no bullet-point lists of traits, and end the final beat on one sharp sentence belonging strictly to this reader and this chart.`;
+- Keep ALL astrology terminology out of the reader-facing text, including any short bold beat headings inside prose. Also keep ALL stiff academic, clinical, literary, and Sanskrit words out of reader-facing prose. Never name planets, zodiac signs, houses, degrees, aspects, Nakshatras, Padas, Dashas, Yogas, Drishti, Ashtakavarga, Atmakaraka, Rahu, Ketu, Dharma, Artha, Kama, Moksha, lunar mansions, bounds, faces, Lots, or Profections in reader-facing prose. Never use banned clichés ("crucible", "surface-level", "emotional regulation", "protective strategies", "quiet strength", "complex inner world", "architecture", "trajectory", "machinery", "manifestation", "calibration", "archetypal", "polarity").
+- WRITE FOR EVERYDAY PEOPLE WITH MORE REAL-LIFE DETAIL: Tell this chapter as if you are sitting across the kitchen table telling someone the honest story of their life. Anyone from any background must understand every sentence on the first read. Give MORE concrete everyday detail — real scenes of family, school, work, money, love, setbacks, pride, quiet hopes, and turning points — using plain, natural spoken English.
+- PROSE BALANCE INSIDE EVERY BEAT: Spend roughly 70% of each beat's prose on the concrete real-life path unfolding (home, craft, work, relationships, money, recognition, reversals, and what old habit is being left behind vs. what new chapter is opening), and spend roughly 30% on the specific human choice or reaction inside that turning point and what it leads to in everyday life.
+- Order beats chronologically across the FULL calendar span of the stage (covering early, middle, and late overlapping Mahadasha/Antardasha windows where supported; aim for 4 distinct non-repeating developments of ~180–260 words each, ~750–1050 words total where warranted; fewer for infancy or sparse evidence). Write flowing paragraphs with varied rhythm, Use no bullet-point lists of traits, and end the final beat on one sharp sentence belonging strictly to this reader and this chart.`;
 
 const STAGE_GENESIS_SECTIONS: Record<LifeStageKey, readonly string[]> = {
   birth_origins: [
@@ -1309,6 +1310,7 @@ const STAGE_GENESIS_SECTIONS: Record<LifeStageKey, readonly string[]> = {
 };
 
 export interface LifeStoryChapterAudit {
+  generation?: GenerationProvenance;
   controllingThesis?: string;
   stackedWitnesses?: string[];
   soulEvolutionArc?: {
@@ -1763,7 +1765,8 @@ export async function generateLifeStoryChapter(
     `1. Lead with roughly 70% Vedic-led karmic life journey & soul-evolution unfolding: anchor major developments in the overlapping Vimshottari Mahadasha/Antardasha period lords (connecting houses ruled, occupied, and aspected by Graha Drishti), Vedic Yogas, Nakshatra/Pada shakti, Chara Karakas (Atmakaraka), Rahu/Ketu release-versus-evolution axis, D9/D10 maturity, Shadbala, and Ashtakavarga—using Western/Hellenistic/Arabic-Persian witnesses and counterevidence to judge domain and scale (private talent vs. organized work vs. public exposure).`,
     `2. Integrate roughly 30% behavioral choice INSIDE each turning point—showing how a specific choice or reaction affects work, relationships, responsibility, or the karmic outcome. For infancy, emphasize surrounding household/family circumstances and distinguish later potential from events in that stage.`,
     `3. Return ONE valid JSON object matching the exact schema in the system instructions: { "controllingThesis", "stackedWitnesses", "killedGenericDrafts", "soulEvolutionArc": { "releasing", "evolvingToward" }, "beats": [{ "period", "lifeDomain", "leadingVedicEvidence", "timingWindow", "corroborationOrLimitations", "behavioralResponse", "soulEvolutionShift", "configuration", "manifestation", "consequence", "timingBasis", "findingIds", "counterEvidenceIds", "prose" }], "gaps" }.`,
-    `4. In every beat's "findingIds", cite ONLY verbatim IDs from ${dashaWindows.available ? "the overlapping Vimshottari IDs above (e.g. vedic-dasha:md:..., vedic-dasha:ad:...)" : "the unknown-birth-time timing witness ([vedic-dasha-time-uncertain])"} and/or the delivered calculation/finding dossier. Order beats chronologically (3–5 distinct developments where supported, fewer for infancy or sparse evidence; ~600–1000 words total across beat prose where warranted). Discard any generic claim that could describe almost anybody—even if doing so moves the chapter away from 70/30. Keep ZERO astrology terminology in prose, controllingThesis, and soulEvolutionArc.`,
+    `4. In every beat's "findingIds", cite ONLY verbatim IDs from ${dashaWindows.available ? "the overlapping Vimshottari IDs above (e.g. vedic-dasha:md:..., vedic-dasha:ad:...)" : "the unknown-birth-time timing witness ([vedic-dasha-time-uncertain])"} and/or the delivered calculation/finding dossier. Order beats chronologically (3–5 distinct developments where supported, fewer for infancy or sparse evidence; ~750–1050 words total across beat prose where warranted). Discard any generic claim that could describe almost anybody—even if doing so moves the chapter away from 70/30. Keep ZERO astrology terminology in prose, controllingThesis, and soulEvolutionArc.`,
+    `5. FINAL VOICE CHECK: Write every reader-facing word in warm, honest, straight-talking everyday English — like sitting across a kitchen table telling someone the real truth about their life. Zero stiff corporate phrases, zero academic or literary words, zero therapy or Sanskrit jargon. Give MORE concrete everyday detail (family, school, money, work, love, pressure, mistakes, and breakthroughs) in plain words anyone understands immediately.`,
   ].join("\n");
 
   const response = await runInterpretation("LIFE_STORY", synthesis, {
@@ -1799,6 +1802,7 @@ export async function generateLifeStoryChapter(
     content,
     chapterMeta: targetChapter,
     audit: {
+      generation: response.provenance,
       ...(plan.controllingThesis ? { controllingThesis: plan.controllingThesis } : {}),
       ...(plan.stackedWitnesses?.length
         ? { stackedWitnesses: plan.stackedWitnesses }

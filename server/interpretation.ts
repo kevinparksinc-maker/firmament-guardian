@@ -7,6 +7,7 @@ import {
   runInterpretation,
   interpretationText,
   parseLlmJsonObject,
+  type GenerationProvenance,
 } from "./astrologyKnowledge/synthesis/interpretationPipeline";
 import type { SynthesisResult } from "./astrologyKnowledge/synthesis/types";
 import { withCurrentQuestion } from "./_core/conversation";
@@ -106,7 +107,7 @@ async function ask(
         ? { thinking: { type: "enabled", budget_tokens: thinkingBudget } }
         : {}),
     });
-    return interpretationText(response);
+    return { text: interpretationText(response), provenance: response.provenance };
   } catch (error) {
     console.error("[Interpretation] LLM request failed:", error);
     const message = error instanceof Error ? error.message : String(error);
@@ -754,10 +755,13 @@ async function analyzeChart(
   ];
   let firstError = "";
   let firstResponse = "";
+  const planningAttempts: NonNullable<Awaited<ReturnType<typeof ask>>["provenance"]>[] = [];
   try {
-    firstResponse = await ask(synthesis, "READING_PLAN", messages, 6500, 0, 60_000, { type: "json_object" });
+    const initial = await ask(synthesis, "READING_PLAN", messages, 6500, 0, 120_000, { type: "json_object" });
+    firstResponse = initial.text;
+    if (initial.provenance) planningAttempts.push(initial.provenance);
     const plan = validatePlan(firstResponse, known, semantic);
-    if (plan) return JSON.stringify(plan);
+    if (plan) return { analysis: JSON.stringify(plan), planningAttempts };
     firstError = diagnosePlanFailure(firstResponse, known, semantic);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
@@ -778,10 +782,11 @@ async function analyzeChart(
         content: `Repair the reading plan using ONLY evidence labels copied verbatim from VALID EVIDENCE LABELS above (or exact point names like "Sun", "Moon", "Ascendant"). Return valid JSON only with at least 2 evidence-backed threads and at least 4 chapters using these IDs: ${READING_CHAPTERS.map(c => c.id).join(", ")}. Each chapter needs non-empty "angle" and non-empty "evidence". Validation failure: ${firstError.slice(0, 450)}`,
       },
     ];
-    const repaired = await ask(synthesis, "READING_PLAN_REPAIR", repairMessages, 6500, 0, 60_000, { type: "json_object" });
-    const plan = validatePlan(repaired, known, semantic);
-    if (plan) return JSON.stringify(plan);
-    throw new Error(diagnosePlanFailure(repaired, known, semantic));
+    const repaired = await ask(synthesis, "READING_PLAN_REPAIR", repairMessages, 6500, 0, 120_000, { type: "json_object" });
+    if (repaired.provenance) planningAttempts.push(repaired.provenance);
+    const plan = validatePlan(repaired.text, known, semantic);
+    if (plan) return { analysis: JSON.stringify(plan), planningAttempts };
+    throw new Error(diagnosePlanFailure(repaired.text, known, semantic));
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     console.error("[READING_PLAN_FAILED]", {
@@ -809,8 +814,9 @@ function chapterSystem(
 - ${MODE_GUIDANCE[mode]}`,
       `METHOD & PROSE FORMATTING
 - Follow the reading plan: weave the threads and evidence assigned to this chapter into one lived portrait. Never repeat what earlier chapters already said.
-- Start with the strongest pattern that answers this chapter's focus. Show what the reader does when that pattern is active, what they are trying to protect or get, and how their behavior lands with other people, with concrete everyday specificity.
-- Give natural gifts (what comes easily, what they enjoy for its own sake, what others rely on them for) the same weight as difficult patterns (what they struggle to ask for, where loyalty feels uncertain, what they carry alone because they expect others to drop it).
+- Start with the strongest pattern that answers this chapter's focus. Go deep with concrete everyday detail — show real scenes of what you actually do when that pattern shows up at work, with money, with family, in love, or when you are alone, what you are trying to protect or get, and how it lands on other people.
+- Write in clear, grounded, everyday spoken English that anyone from any walk of life understands on the first read — NO big academic words, NO therapy jargon, NO Sanskrit terms, and NO stiff essay talk. Give MORE real-life detail using simple, honest words.
+- Give natural gifts (what comes easily, what you enjoy for its own sake, what others rely on you for) the same weight as difficult patterns (what you struggle to ask for, where loyalty feels uncertain, what you carry alone because you expect others to drop it).
 - Use short, bold section titles specific to this reader and topic—skip boilerplate headers, stock titles, stock transitions, generic encouragement, and recap endings.
 - Write in flowing paragraphs with varied length, rhythm, and openings. Use no bullet-point lists of traits. Keep ALL astrology terminology out of the reader-facing text, including the titles (never name planets, zodiac signs, houses, degrees, aspects, lunar mansions or stations, bounds, faces, or Lots). End with a sentence that belongs strictly to this reader and this chart.`,
     ].join("\n\n")
@@ -827,7 +833,7 @@ export async function generateInterpretation(
   const masterContext = formatCompactMasterGateContext(master);
   const evidencePacket = buildAstrologyEvidencePacket(chart, question, mode);
   const intelligence = `${masterContext}\n\n${buildChartMap(chart, mode)}\n\n${formatCompactEvidencePacket(evidencePacket)}\n\n${synthesisContext}`;
-  const analysis = await analyzeChart(chart, master.synthesis, mode, evidencePacket, synthesisContext);
+  const { analysis, planningAttempts } = await analyzeChart(chart, master.synthesis, mode, evidencePacket, synthesisContext);
   const narrated = await narrateMasterSynthesis(master.synthesis, question, formatCompactEvidencePacket(evidencePacket));
   const reading = narrated.narrative.answer;
   return {
@@ -837,6 +843,7 @@ export async function generateInterpretation(
     evidencePacket,
     behavioralReport: evidencePacket.behavioralReport,
     analysis,
+    planningAttempts,
     reading,
     generatedAt: new Date().toISOString(),
     chapters: READING_CHAPTERS.map(chapter => ({
@@ -853,7 +860,8 @@ export async function generateChapter(
   completedChapters: string[] = [],
   analysis = "",
   question = "",
-  synthesisContext = ""
+  synthesisContext = "",
+  onGeneration?: (provenance: GenerationProvenance) => void
 ) {
   const legacyAliases: Record<string, ReadingChapterId> = {
     "mind-heart": "family-roots",
@@ -881,14 +889,14 @@ export async function generateChapter(
     : "This is the opening chapter; establish the real human portrait cleanly.";
 
   try {
-    const text = await ask(
+    const { text, provenance } = await ask(
       master.synthesis,
       "READING_CHAPTER",
       [
         { role: "system", content: chapterSystem(mode, chapter) },
         {
           role: "user",
-          content: `${facts}\n\n${chapterPlan(analysis, resolvedId)}\n\n${context}\n\nWrite the complete ${chapter.title} chapter now.`,
+          content: `${facts}\n\n${chapterPlan(analysis, resolvedId)}\n\n${context}\n\nWrite the complete ${chapter.title} chapter now in deep, honest, straight-talking everyday English (as if talking across a kitchen table — zero academic, corporate, clinical, Sanskrit, or astrology jargon; give rich, concrete everyday detail so anyone understands every word on the first read).`,
         },
       ],
       3800,
@@ -897,6 +905,7 @@ export async function generateChapter(
     );
     const cleaned = scrubNonHoraryAstrologyJargon(text);
     if (cleaned && cleaned.trim().length > 200) {
+      if (provenance) onGeneration?.(provenance);
       return cleaned;
     }
   } catch (err) {
@@ -911,7 +920,8 @@ export async function followUp(
   interpretation: { intelligence: string; reading: string },
   history: Array<{ role: "user" | "assistant"; content: string }>,
   question: string,
-  mode: ReadingMode = "combined"
+  mode: ReadingMode = "combined",
+  onGeneration?: (provenance: GenerationProvenance) => void
 ) {
   const master = await buildMasterPipeline(chart, mode, question);
   const evidencePacket = buildAstrologyEvidencePacket(chart, question, mode);
@@ -927,7 +937,7 @@ export async function followUp(
     {
       role: "system",
       content: buildAstrologyInterpreterSystem(
-        `${COSMOLOGY}\n${WORLDVIEW_GUIDANCE}\n${MODE_GUIDANCE[mode]}\n${CLARITY_FRAMEWORK}\nAnswer follow-up questions in the same intimate, candid, plainspoken second-person voice: read the full calculated chart silently, show what the reader actually does, what they are protecting or trying to get, and how it lands with other people, and keep ALL astrology terminology out of the reader-facing text and titles (never name planets, zodiac signs, houses, degrees, aspects, lunar mansions or stations, bounds, faces, or Lots). Give natural gifts the same weight as difficult patterns, use flowing paragraphs with no bullet-point lists of traits, and never invent biographical events, diagnoses, secrets, or another person's motives. If a needed calculation was not supplied, say: "That factor was not supplied by the calculation engine, so I cannot use it reliably."`
+        `${COSMOLOGY}\n${WORLDVIEW_GUIDANCE}\n${MODE_GUIDANCE[mode]}\n${CLARITY_FRAMEWORK}\nAnswer follow-up questions in the same warm, honest, kitchen-table plainspoken second-person voice: read the full calculated chart silently, give rich real-life detail using simple everyday English that anyone can understand immediately (zero academic words, zero therapy jargon, zero Sanskrit terms), show what the reader actually does, what they are protecting or trying to get, and how it lands with other people, and keep ALL astrology terminology out of the reader-facing text and titles (never name planets, zodiac signs, houses, degrees, aspects, lunar mansions or stations, bounds, faces, or Lots). Give natural gifts the same weight as difficult patterns, use flowing paragraphs with no bullet-point lists of traits, and never invent biographical events, diagnoses, secrets, or another person's motives. If a needed calculation was not supplied, say: "That factor was not supplied by the calculation engine, so I cannot use it reliably."`
       ),
     },
     {
@@ -936,10 +946,11 @@ export async function followUp(
     },
     ...withCurrentQuestion(history, question, 12),
   ];
-  const raw = await ask(master.synthesis, "READING_FOLLOW_UP", messages, 5000, 1800, 60_000);
+  const { text: raw, provenance } = await ask(master.synthesis, "READING_FOLLOW_UP", messages, 5000, 1800, 60_000);
   const cleaned = scrubNonHoraryAstrologyJargon(raw);
   if (!cleaned) {
     throw new Error("The interpretation service returned no readable answer. Please retry.");
   }
+  if (provenance) onGeneration?.(provenance);
   return cleaned;
 }
