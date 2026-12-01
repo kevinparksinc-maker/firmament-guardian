@@ -4,12 +4,13 @@ import type {
 } from "./types";
 import { extractPropositionsFromMethodOutcomes } from "./normalizer";
 import { clusterPropositionsIntoThemes } from "./clustering";
-import { buildMethodOutcomes } from "./methodOutcomes";
+import { buildMethodOutcomes, synthesisMethodLedger } from "./methodOutcomes";
 
 export async function synthesizeMasterReading(
   input: SynthesisInput
 ): Promise<SynthesisResult> {
   const { snapshot, readingMode } = input;
+  const ledger = synthesisMethodLedger(snapshot);
 
   // 1. Extract normalized propositions across all available traditions and methods
   const suppliedCanon = input.canonApplications ?? [];
@@ -40,7 +41,7 @@ export async function synthesizeMasterReading(
   const orderedThemes = [...themes].sort((a, b) =>
     (prioritized.includes(b.domain) ? 1 : 0) - (prioritized.includes(a.domain) ? 1 : 0) || signal(b)-signal(a)
   );
-  const methodFindings = snapshot.methodExecutionLedger.map(layer => {
+  const methodFindings = ledger.map(layer => {
     const raw = layer.results;
     const entries = Array.isArray(raw)
       ? raw.map((value, index) => [String(index + 1), value] as const)
@@ -64,7 +65,7 @@ export async function synthesizeMasterReading(
       ...(layer.notes ? { notes: layer.notes } : {}),
     };
   });
-  const methodCounts = snapshot.methodExecutionLedger
+  const methodCounts = ledger
     .map(layer => `${layer.name}: ${layer.status}${Array.isArray(layer.results) ? ` (${layer.results.length} results)` : ""}`);
   const isInternal = !question || /^(Compact|the chart's|Placement summaries|Synastry:)/i.test(question);
   const dominantConclusion = orderedThemes.length
@@ -99,7 +100,6 @@ export async function synthesizeMasterReading(
   evidenceTraceMap["dominant-conclusion"] = orderedThemes[0]?.evidenceIds ?? [];
 
   // 6. Summarize Method Ledger
-  const ledger = snapshot.methodExecutionLedger;
   const methodLedgerSummary = {
     totalEvaluated: ledger.length,
     computedWithResult: ledger.filter(l => l.status === "computed-with-result").length,
