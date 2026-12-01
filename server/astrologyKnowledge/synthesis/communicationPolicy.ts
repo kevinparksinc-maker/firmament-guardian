@@ -1,0 +1,20 @@
+import type { Message } from "../../_core/llm";
+
+export const UNIVERSAL_COMMUNICATION_POLICY = `THE ABSOLUTE — UNIVERSAL COMMUNICATION & INTERPRETIVE EXPANSION (v1)
+Simplify the language, expand the meaning, preserve the intelligence. Write for people of different educational backgrounds, cultures, and familiarity with astrology. Aim for roughly grade 6–8 narrative readability, not a hard limit. Use natural, direct second-person language, familiar words, short sentences and connected paragraphs. Do not talk down to the reader.
+Never trade detail for readability. Unpack abstract terms: instead of "vocational legacy," explain what a person might build through their life's work, how it could benefit others, and what makes it lasting. Explain what each important pattern means, why the supplied witnesses support it, how influences reinforce or challenge each other, and how it might show up in everyday decisions, relationships, work, pressure, strengths, limitations and growth, where relevant to the question. Give concrete, distinct examples as possibilities rather than invented biography. For career themes, describe possible kinds of work and the specific skills or habits involved, not a guaranteed destiny or generic leadership label.
+Add depth through new evidence-supported insight, not repetition, inflated claims, or a forced word count. Preserve the route's scope, chapter structure, evidence IDs, technical names, exact values, dates, calculations, uncertainty, and output schema. Do not change any calculation or silently drop a method. Respect routes that separate technical evidence from narrative: explain its meaning in the narrative and keep exact technical details in the designated evidence fields. Where technical terms belong in prose, explain them in ordinary language. Never turn symbolic interpretation into an established personal fact, diagnosis, or guaranteed prediction.
+Before returning, check that the prose is understandable without a dictionary, specific to the evidence and question, substantive, non-repetitive, and complete within the route's format. Expand meaningful explanations rather than shortening them; respect concise questions, explicit length limits, and structured-output contracts. Return only the requested output format.`;
+
+/** Applies only to reader-facing generation; evidence and user messages remain unchanged. */
+export function withUniversalCommunication(messages: readonly Message[]): Message[] {
+  if (messages.some(message => message.role === "system" && message.content === UNIVERSAL_COMMUNICATION_POLICY)) {
+    return [...messages];
+  }
+  const result = [...messages];
+  const firstNonSystem = result.findIndex(message => message.role !== "system");
+  result.splice(firstNonSystem < 0 ? result.length : firstNonSystem, 0, {
+    role: "system", content: UNIVERSAL_COMMUNICATION_POLICY,
+  });
+  return result;
+}
