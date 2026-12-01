@@ -13,7 +13,7 @@ describe("Groq interpreter", () => {
   it("routes legacy model hints to Groq and preserves full evidence and history", async () => {
     fetchMock.mockResolvedValue(new Response(JSON.stringify(answer)));
     const messages = [{ role: "system" as const, content: "Canon evidence" }, { role: "user" as const, name: "Kevin", content: "XYZ chart" }];
-    await expect(invokeLLM({ model: "claude-sonnet-4-6", messages, maxTokens: 2000 })).resolves.toEqual(answer);
+    await expect(invokeLLM({ model: "claude-sonnet-4-6", messages, maxTokens: 2000 })).resolves.toMatchObject({ ...answer, provider: "groq", primaryModelAttempted: env.groqModel, fallbackUsed: false, durationMs: expect.any(Number) });
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("https://api.groq.com/openai/v1/chat/completions");
     expect(init.headers.authorization).toBe("Bearer private-test-key");
@@ -29,7 +29,7 @@ describe("Groq interpreter", () => {
   });
   it("retries a provider JSON-generation failure once while keeping the same provider and evidence", async()=>{
     fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({error:{code:"json_validate_failed",message:"private chart"}}),{status:400})).mockResolvedValueOnce(new Response(JSON.stringify(answer)));
-    await expect(invokeLLM({messages:[{role:"user",content:"Return JSON for exact evidence"}],response_format:{type:"json_object"}})).resolves.toEqual(answer);
+    await expect(invokeLLM({messages:[{role:"user",content:"Return JSON for exact evidence"}],response_format:{type:"json_object"}})).resolves.toMatchObject({ ...answer, provider: "groq", primaryModelAttempted: env.groqModel, fallbackUsed: false, durationMs: expect.any(Number) });
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(JSON.parse(fetchMock.mock.calls[1][1].body).response_format).toBeUndefined();
     expect(JSON.parse(fetchMock.mock.calls[1][1].body).messages).toEqual(JSON.parse(fetchMock.mock.calls[0][1].body).messages);
