@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { synthesisMethodLedger } from "./astrologyKnowledge/synthesis/methodOutcomes";
 import type { ChartResult } from "./astronomy";
 import { runInterpretation } from "./astrologyKnowledge/synthesis/interpretationPipeline";
 import { MINI_SYNTHESIS_STYLE } from "./master-interpreter";
@@ -13,12 +14,7 @@ async function executeBuildChartMethodOutcomes(
   synthesis: VerifiedSynthesis["synthesis"],
   mode: "natal" | "transit" | "combined"
 ) {
-  const layers = [
-    ...snapshot.methodExecutionLedger,
-    ...(snapshot.transit?.framework?.methodExecutionLedger ?? []).map(
-      layer => ({ ...layer, id: `transit:${layer.id}` })
-    ),
-  ];
+  const layers = synthesisMethodLedger(snapshot);
   const byId = new Map(layers.map(layer => [layer.id, layer]));
   const interpreted = synthesis.methodOutcomes.filter(
     m => m.calculatedFindings.length || m.findingJudgments.length
