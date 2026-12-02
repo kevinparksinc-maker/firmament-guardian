@@ -19,9 +19,10 @@ import {
 import { retrievePlacementDossier } from "./astrologyKnowledge/canon/retriever";
 import type { SynthesisResult } from "./astrologyKnowledge/synthesis/types";
 import { buildPlanetPersonaMatrix } from "../shared/planetPersonaMatrix";
+import { chineseMansionAtLongitude } from "../shared/lunar-mansion-framework";
 import { scrubNonHoraryAstrologyJargon } from "./astrologyKnowledge/synthesis/narrative";
 
-export const PLACEMENT_PROMPT_VERSION = "v3-soul-reaching";
+export const PLACEMENT_PROMPT_VERSION = "v4-synthesis-integrated";
 
 export const CHART_PAGE_PLACEMENT_SYSTEM_INSTRUCTION = buildAstrologyInterpreterSystem(
   `Write only the requested placement readings in candid, sharp, warm, soul-reaching second-person prose ("you / your") so the reader feels heard, seen, and known. This is a CHART-ONLY surface with NO user message — OMIT the "Speak the Unspoken" conversational layer completely and NEVER echo prompt phrases like "naming the unspoken", "the unspoken", or "surface-level".
@@ -162,7 +163,7 @@ export function packPlacementMiniPrompt(
       packets.flatMap(p => p.judgments).map(j => [j.findingId, j])
     ).values()
   );
-  const split = (text: string) => text.split(/(?<=[.!?;:])(?=\s)/);
+  const split = (text: string) => text.split(/(?<=[.!?;:]|\s→|\s·)(?=\s)/);
   const counts = new Map<string, number>();
   for (const j of unique)
     for (const part of split(j.judgment))
@@ -193,25 +194,36 @@ export function packPlacementMiniPrompt(
     return encoded;
   };
   const sources = Array.from(new Set(unique.flatMap(j => j.sources)));
+  const methods = Array.from(new Set(unique.map(j => j.methodId)));
+  const frames = Array.from(new Set(unique.map(j => j.frame)));
+  const limitations = Array.from(
+    new Set(unique.map(j => j.limitation).filter((l): l is string => Boolean(l)))
+  );
+  const methodIndex = new Map(methods.map((m, i) => [m, i]));
+  const frameIndex = new Map(frames.map((f, i) => [f, i]));
+  const limitationIndex = new Map(limitations.map((l, i) => [l, i]));
   const findingIndex = new Map(unique.map((j, i) => [j.findingId, i]));
   return {
     textTable,
     sources,
+    methods,
+    frames,
+    limitations,
     findingColumns: [
       "judgmentParts",
-      "methodId",
+      "methodRef",
       "evidenceIds",
-      "frame",
+      "frameRef",
       "sourceRefs",
-      "limitation",
+      "limitationRef",
     ],
     findings: unique.map(j => [
       encodeJudgment(j.judgment),
-      j.methodId,
+      methodIndex.get(j.methodId)!,
       j.evidenceIds,
-      j.frame,
+      frameIndex.get(j.frame)!,
       j.sources.map(s => sources.indexOf(s)),
-      j.limitation ?? null,
+      j.limitation ? limitationIndex.get(j.limitation)! : null,
     ]),
     placements: packets.map(p => ({
       name: p.name,
@@ -247,6 +259,16 @@ export function boundedPlacementPacket(
           }
         : null,
       manzil: p.canon.manzil ? { name: p.canon.manzil.name } : null,
+      chineseXiu: (() => {
+        const pos = p.facts[0]?.value as { longitude?: number } | undefined;
+        if (!pos || !Number.isFinite(pos.longitude)) return null;
+        const projected = chineseMansionAtLongitude(pos.longitude!);
+        return {
+          mansion: projected.mansion,
+          determinativeStar: projected.determinativeStar,
+          note: "Custom proportional projection (Jiǎo/Spica 180°, counterclockwise; non-historical symbolic reflection)",
+        };
+      })(),
     };
     const requiredLayerIds = [
       "western-planets-and-signs",
@@ -329,7 +351,7 @@ export function validatePlacementSummaries(
       );
     }
     if (
-      placement.paragraph.trim().split(/\s+/).length > 140 ||
+      placement.paragraph.trim().split(/\s+/).length > 175 ||
       /\n\s*\n/.test(placement.paragraph)
     ) {
       throw new Error(
@@ -514,8 +536,8 @@ async function generatePlacementParagraphs(
   // Retain all method IDs/evidence while tightening individual excerpts when
   // new Canon layers increase the packet. Split only if even minimum excerpts
   // cannot fit; never silently remove a method or invent substitute judgments.
-  let request = requestFor(260);
-  for (const excerptLimit of [180, 140, 110, 85, 60]) {
+  let request = requestFor(600);
+  for (const excerptLimit of [400, 260, 180, 140, 110, 85, 60]) {
     if (JSON.stringify(request.messages).length <= MINI_REQUEST_CHAR_LIMIT) break;
     request = requestFor(excerptLimit);
   }
@@ -539,7 +561,10 @@ async function generatePlacementParagraphs(
     throw new Error(
       "PLACEMENT_MINI_BUDGET: This placement exceeds the compact request budget."
     );
-  const normalizeRawPlacements = (rawObj: { placements?: Array<Record<string, unknown>> }) => {
+  const normalizeRawPlacements = (rawInput: unknown) => {
+    const rawObj: { placements?: Array<Record<string, unknown>> } = Array.isArray(rawInput)
+      ? { placements: rawInput as Array<Record<string, unknown>> }
+      : ((rawInput ?? {}) as { placements?: Array<Record<string, unknown>> });
     if (rawObj && Array.isArray(rawObj.placements)) {
       rawObj.placements = rawObj.placements.map((p: any) => ({
         ...p,

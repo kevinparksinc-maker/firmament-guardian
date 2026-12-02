@@ -12,7 +12,7 @@ type MiniBatch = Awaited<
     typeof import("../../../server/chartPageReading").buildChartPageReading
   >
 >;
-const storagePrefix = "absolute:placement-minis:v3:";
+const storagePrefix = "absolute:placement-minis:v4:";
 
 export function usePlacementMiniReadings(
   chart: ChartResult,

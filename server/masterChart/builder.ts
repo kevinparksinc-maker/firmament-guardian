@@ -1,3 +1,4 @@
+import { chineseMansionAtLongitude } from "../../shared/lunar-mansion-framework";
 import { PLANET_CANON_RECORDS } from "../astrologyKnowledge/canon/planetsAndSigns";
 import { SUMERIAN_CELESTIAL_ASSOCIATIONS, SUMERIAN_CELESTIAL_SOURCE_ID, ENLIL_HISTORICAL_NOTE } from "../astrologyKnowledge/canon/sumerianCelestial";
 import { detectAllYogas } from "../genesisBackup/vedicYogaDetector";
@@ -106,7 +107,7 @@ export async function getMasterNatalChart(
     transitSunriseAnchor: undefined,
     transitXYZPositions: undefined,
   };
-  const key = computeSnapshotId(natalInput, "firmament-master-2026.3");
+  const key = computeSnapshotId(natalInput, "firmament-master-2026.4");
   const cached = natalSnapshotCache.get(key);
   if (cached) {
     natalSnapshotCache.delete(key);
@@ -132,7 +133,7 @@ export async function buildUnifiedMasterChart(
   input: MasterChartInput
 ): Promise<UnifiedMasterChartSnapshot> {
   const mode = input.mode ?? "natal";
-  const engineVersion = "firmament-master-2026.3";
+  const engineVersion = "firmament-master-2026.4";
   const createdAtUtc = new Date().toISOString();
 
   // 1. Calculate authoritative base celestial state using established astronomy engine
@@ -633,24 +634,26 @@ export async function buildUnifiedMasterChart(
     results: drishtiAspects,
   };
 
-  // Layer 12: Chinese Lunar Mansions (28 Xiu)
+  // Layer 12: Chinese Lunar Mansions — custom ecliptic projection, not historical boundaries.
+  const xiuResults = frameworkPlacements.map(p => {
+    const projected = chineseMansionAtLongitude(p.longitude);
+    const canon = CHINESE_MANSIONS[projected.mansionIndex];
+    return { body: p.name, longitude: p.longitude, ...projected,
+      hanzi: canon.hanzi, quadrant: canon.quadrant, english: canon.english };
+  });
   layers["chinese-lunar-mansions-xiu"] = {
     id: "chinese-lunar-mansions-xiu",
     tradition: "chinese",
     technique: "28-xiu-four-symbols",
     name: "Chinese 28 Xiu & 4 Directional Animal Symbols",
-    status: "reference-only",
+    status: xiuResults.length ? "computed-with-result" : "computed-no-result",
     frame: "shared",
-    prerequisites: [],
+    prerequisites: ["western-planets-and-signs"],
     calculationVersion: engineVersion,
-    evidenceIds: CHINESE_MANSIONS.map(m => `xiu-${m.index}-${m.pinyin.toLowerCase()}`),
+    evidenceIds: xiuResults.map(m => `xiu-${m.body.toLowerCase().replace(/\s+/g, "-")}-${m.mansionIndex + 1}`),
     sourceIds: [CHINESE_MANSION_HISTORICAL_SOURCE.title],
-    notes: "Historical determinative equatorial star catalog preserved as reference. Individual personal chart placements are not asserted without pre-calculated unequal ancient sector boundaries.",
-    results: {
-      source: CHINESE_MANSION_HISTORICAL_SOURCE,
-      mansionsCount: CHINESE_MANSIONS.length,
-      sampleMansions: CHINESE_MANSIONS.slice(0, 7),
-    },
+    notes: "Custom proportional Han-width projection with Jiao/Spica at 180°; historical equatorial boundaries and traditional natal meanings are not asserted.",
+    results: xiuResults,
   };
 
   // Layer 13: Elemental-family decans (separate from Chaldean faces)
@@ -775,6 +778,7 @@ export async function buildUnifiedMasterChart(
     "arabic-lunar-manazil": frameworkPlacements.length,
     "vedic-nakshatras-and-padas": frameworkPlacements.length,
     "elemental-decans": frameworkPlacements.length,
+    "chinese-lunar-mansions-xiu": frameworkPlacements.length,
   };
   for (const [layerId, expectedCount] of Object.entries(requiredArrayCounts)) {
     const layer = layers[layerId];

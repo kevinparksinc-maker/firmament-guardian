@@ -412,14 +412,14 @@ export const ASTROLOGY_TECHNIQUE_REGISTRY: AstrologyTechniqueEntry[] = [
     tradition: "chinese",
     description: "28 equatorial asterisms grouped into Four Celestial Guardians: Azure Dragon, Black Tortoise, White Tiger, and Vermilion Bird.",
     requiredInputs: ["moonLongitude", "planetaryLongitudes"],
-    calculationProvider: "client/src/components/SystematicDeconstructionRegistry.ts & server/astrologyKnowledge/canon/chineseMansions28.ts",
+    calculationProvider: "shared/lunar-mansion-framework.ts & server/masterChart/builder.ts",
     knowledgeSource: "server/astrologyKnowledge/canon/chineseMansions28.ts",
-    interpretationProvider: "SystematicDeconstruction Drawer 7 & server/interpretation.ts",
+    interpretationProvider: "server/astrologyKnowledge/synthesis/methodRules.ts & server/soulJourneyEngine.ts",
     supportedModes: ["natal"],
     uiDestinations: ["SystematicDeconstruction Drawer 7"],
     dependencies: ["CHINESE_XIU_METADATA"],
     verificationStatus: "PARTIALLY_IMPLEMENTED",
-    auditNotes: "28 Xiu mapped to ecliptic quadrants with determinative stars and seasonal virtues; historical unequal asterism widths approximated by equal spans.",
+    auditNotes: "Unequal proportional Han-width custom projection, Jiao/Spica at 180°. Historical equatorial boundaries and verified natal predictions are not claimed. Live integration validation pending.",
   },
 
   // =========================================================================

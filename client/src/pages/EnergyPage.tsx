@@ -17,7 +17,7 @@ import { D3DailyEnergyChart } from "@/components/D3DailyEnergyChart";
 import type { ChartResult } from "../../../server/astronomy";
 import { calculateEnergyRead } from "@/lib/energyScoring";
 
-const ENERGY_READING_CACHE_KEY = "fg:energy-reading-cache:v4";
+const ENERGY_READING_CACHE_KEY = "fg:energy-reading-cache:v5";
 const ENERGY_BUCKET_TTL_MS = 30 * 60 * 1000;
 
 function energyBucketKey(chart: ChartResult): string {

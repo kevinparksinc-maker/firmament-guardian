@@ -129,7 +129,16 @@ export function MasterChartObservatory({ chart, onSelectBody }: MasterChartObser
               {snap.validation.computedWithResultCount} Executed Layers
             </span>
             <span className="text-slate-500">•</span>
-            <span>1 Reference-Only (Chinese 28 Xiu)</span>
+            <span>
+              {(() => {
+                const refCount = snap.methodExecutionLedger.filter(
+                  l => l.status === "reference-only"
+                ).length;
+                return refCount > 0
+                  ? `${refCount} Reference-Only`
+                  : `All ${snap.methodExecutionLedger.length} Canonical Layers Active`;
+              })()}
+            </span>
             <span className="text-slate-500">•</span>
             <span>Zero Omitted Methods</span>
           </div>
@@ -137,7 +146,9 @@ export function MasterChartObservatory({ chart, onSelectBody }: MasterChartObser
             onClick={() => setShowLedger(!showLedger)}
             className="text-cyan-400 hover:text-cyan-300 font-mono text-[11px] underline flex items-center gap-1"
           >
-            {showLedger ? "Hide Method Execution Ledger" : "Inspect Method Execution Ledger (16 Layers)"}
+            {showLedger
+              ? "Hide Method Execution Ledger"
+              : `Inspect Method Execution Ledger (${snap.methodExecutionLedger.length} Layers)`}
           </button>
         </div>
       </div>
@@ -372,6 +383,41 @@ export function MasterChartObservatory({ chart, onSelectBody }: MasterChartObser
                     </span>
                   </div>
                 ))}
+              </div>
+            </div>
+          )}
+
+          {/* Chinese 28 Xiu (Custom Proportional Projection) */}
+          {(activeTradition === "all" || activeTradition === "chinese") && (
+            <div className="p-4 rounded-xl border border-emerald-950 bg-slate-900/60 space-y-3">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                <Compass className="w-3.5 h-3.5" />
+                Chinese 28 Xiu (Custom Proportional Projection)
+              </h4>
+              <p className="text-[11px] text-slate-400">
+                Anchored at Jiǎo/Spica (180°), counterclockwise, with proportional Han widths normalized to 360° — modern symbolic reflection, not verified historical equatorial natal doctrine.
+              </p>
+              <div className="space-y-2 text-xs">
+                {((snap.layers["chinese-lunar-mansions-xiu"]?.results as { placements?: any[] } | any[])
+                  ? Array.isArray(snap.layers["chinese-lunar-mansions-xiu"]?.results)
+                    ? (snap.layers["chinese-lunar-mansions-xiu"]?.results as any[])
+                    : ((snap.layers["chinese-lunar-mansions-xiu"]?.results as { placements?: any[] })?.placements ?? [])
+                  : []
+                )
+                  .slice(0, activeTradition === "chinese" ? 14 : 4)
+                  .map((x: any) => (
+                    <div key={x.body} className="p-2 rounded bg-slate-950/70 border border-slate-800 flex justify-between gap-2">
+                      <div>
+                        <span className="font-semibold text-white">{x.body}</span> in{" "}
+                        <span className="text-emerald-300 font-medium">
+                          {x.mansion} {x.hanzi ? `(${x.hanzi})` : ""}
+                        </span>
+                      </div>
+                      <span className="text-slate-400 font-mono text-[10px]">
+                        {x.quadrant} · ★ {x.determinativeStar}
+                      </span>
+                    </div>
+                  ))}
               </div>
             </div>
           )}

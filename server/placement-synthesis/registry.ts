@@ -8,6 +8,7 @@ import { godAgent } from "./god-agent";
 import { kabbalah } from "./kabbalah";
 import { lifeEvents } from "./life-events";
 import { lots } from "./lots";
+import { chineseXiu } from "./chinese-xiu";
 import { manzil } from "./manzil";
 import { nakshatra } from "./nakshatra";
 import { sectDignity } from "./sect-dignity";
@@ -23,6 +24,7 @@ export const PLACEMENT_METHODS: Array<{ method: string; label: string; adapter: 
   { method: "arabic", label: "Arabic / Hermetic", adapter: arabicHermetic },
   { method: "nakshatra", label: "Nakshatra / Pada", adapter: nakshatra },
   { method: "manzil", label: "Arabic Manzil", adapter: manzil },
+  { method: "chineseXiu", label: "Chinese 28 Xiu (Custom Projection)", adapter: chineseXiu },
   { method: "decan", label: "Decan / elemental family", adapter: decan },
   { method: "lots", label: "Lots", adapter: lots },
   { method: "sect", label: "Sect / dignity / condition", adapter: sectDignity },

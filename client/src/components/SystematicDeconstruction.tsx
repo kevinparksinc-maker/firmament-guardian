@@ -264,6 +264,12 @@ export function SystematicDeconstruction({
                     <span className="rounded-md border border-amber-400/20 bg-amber-950/30 px-2 py-0.5 text-[10px] font-medium text-amber-200 shadow-sm">
                       Manzil: {ov.manzil}
                     </span>
+                    <span
+                      className="rounded-md border border-emerald-400/20 bg-emerald-950/30 px-2 py-0.5 text-[10px] font-medium text-emerald-200 shadow-sm"
+                      title={`Custom proportional projection anchored at Jiǎo/Spica (180°), counterclockwise — determinative star ${ov.chineseDeterminativeStar} (modern symbolic reflection, not verified historical equatorial natal doctrine)`}
+                    >
+                      Xiu: {ov.chineseMansion}
+                    </span>
                     <span className="rounded-md border border-cyan-400/20 bg-cyan-950/30 px-2 py-0.5 text-[10px] font-medium text-cyan-200 shadow-sm">
                       Decan: {ov.decan}
                     </span>
