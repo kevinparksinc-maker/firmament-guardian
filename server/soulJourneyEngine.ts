@@ -11,6 +11,7 @@ import { buildDivisionalCharts } from "./astrologyKnowledge/vedic/divisionalChar
 import { calculateVedicStrength, type VedicStrength } from "./astrologyKnowledge/vedic/strength";
 import { buildAstrologyEvidencePacket } from "./astrologyKnowledge/evidencePacket";
 import { CHINESE_MANSIONS } from "./astrologyKnowledge/canon/chineseMansions28";
+import { chineseMansionAtLongitude } from "../shared/lunar-mansion-framework";
 import { retrieveChartCanonDossier } from "./astrologyKnowledge/canon/retriever";
 import {
   buildNamedChartConfigurations,
@@ -724,6 +725,14 @@ export function buildSoulJourneyDossier(
   });
   const dasha = resolveCurrentDashaSnapshot(chart, effectiveAsOf, endOfLifeDate);
   const personaMatrix = buildPlanetPersonaMatrix(chart);
+  const xiuPlacements = [...chart.movingBodies, chart.northNode, chart.southNode, chart.ascendant, chart.descendant, chart.midheaven]
+    .filter((row): row is NonNullable<typeof row> => row != null && Number.isFinite(row.longitude))
+    .map(row => {
+      const projected = chineseMansionAtLongitude(row.longitude);
+      return { body: row.name, longitude: row.longitude, ...projected,
+        canon: CHINESE_MANSIONS[projected.mansionIndex],
+        evidenceId: `xiu-${row.name.toLowerCase().replace(/\s+/g, "-")}-${projected.mansionIndex + 1}` };
+    });
   const dossier = retrieveChartCanonDossier(chart);
   const ruledMap = getHousesRuledByPlanet(chart);
   const preDetectedConfigs = buildNamedChartConfigurations(personaMatrix, ruledMap);
@@ -1434,13 +1443,13 @@ export function buildSoulJourneyDossier(
     {
       layerKey: "chinese-xiu-mansions",
       label: "Chinese Xiu Mansions (28 Lunar Lodges)",
-      karmicPurpose: "Reference-only lunar-lodge provenance (uncalibrated unequal boundaries)",
+      karmicPurpose: "Custom lunar-lodge imagery reconciled with the natal planets and other methods",
       tradition: "chinese",
-      status: "reference-only",
-      examined: false,
-      evidenceCount: 0,
-      evidenceIds: ["matrix:chinese-xiu-mansions"],
-      note: `${CHINESE_MANSIONS.length} Chinese Xiu mansions documented strictly as reference-only because classical unequal equatorial boundaries are intentionally uncalibrated in this engine; excluded from calculated conclusions.`,
+      status: xiuPlacements.length ? "calculated" : "unavailable",
+      examined: xiuPlacements.length > 0,
+      evidenceCount: xiuPlacements.length,
+      evidenceIds: ["matrix:chinese-xiu-mansions", ...xiuPlacements.map(p => p.evidenceId)],
+      note: "Custom proportional Han-width projection, Jiao/Spica at 180°. Historical equatorial boundaries and historical personal predictions are not asserted.",
     },
     {
       layerKey: "hellenistic-lots",
@@ -1665,7 +1674,8 @@ export function buildSoulJourneyDossier(
           `- Fixed Stars [matrix:fixed-stars]: Evaluated all 30 canonical fixed stars across all 5 major aspects against natal planets; 0 Active Fixed-Star Configurations formed (${passiveFixedStars.length} passive placements excluded from synthesis).`,
         ]),
     `- **Arabic Manazil** [matrix:arabic-manazil]: Calculated per planet above.`,
-    `- **Chinese Xiu Mansions** [matrix:chinese-xiu-mansions]: REFERENCE-ONLY (uncalibrated unequal equatorial boundaries; do NOT claim calculated Chinese mansion placements).`,
+    `- **Chinese Xiu Mansions** [matrix:chinese-xiu-mansions]: Custom proportional Han-width projection, Jiao/Spica at 180°; use named imagery symbolically and reconcile with other methods, not as verified historical natal doctrine.`,
+    ...xiuPlacements.map(p => `  - [${p.evidenceId}] ${p.body}: ${p.longitude.toFixed(2)}° · ${p.mansion} ${p.canon.hanzi} · ${p.canon.quadrant.replace(/_/g, " ")} · ${p.determinativeStar}`),
     ``,
     `## A7. CHRONOLOGICAL VIMSHOTTARI DASHA → NATAL CONFIGURATION ACTIVATION MAP`,
     ...(dasha.available && configIntelligence.dashaConfigurationMap.length > 0
@@ -2269,7 +2279,7 @@ export async function generateSoulJourneyReading(
   const baseUserPrompt = [
     `# AUTHORITATIVE SINGLE-PACKET SOUL JOURNEY EVIDENCE BRIEF`,
     `Inquiry: "${question}"`,
-    `Evidence Coverage: ${evidenceLedger.calculatedCount} calculated, ${evidenceLedger.calculatedNoResultCount} calculated (no qualifying result), ${evidenceLedger.referenceOnlyCount} reference-only (Chinese Xiu), ${evidenceLedger.unavailableCount} unavailable, ${evidenceLedger.failedCount} failed (out of ${evidenceLedger.totalMatrixLayers} layers).`,
+    `Evidence Coverage: ${evidenceLedger.calculatedCount} calculated, ${evidenceLedger.calculatedNoResultCount} calculated (no qualifying result), ${evidenceLedger.referenceOnlyCount} reference-only, ${evidenceLedger.unavailableCount} unavailable, ${evidenceLedger.failedCount} failed (out of ${evidenceLedger.totalMatrixLayers} layers).`,
     ``,
     markdown,
     ``,
