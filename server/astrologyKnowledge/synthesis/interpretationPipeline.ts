@@ -4,7 +4,6 @@ import { synthesisMethodLedger } from "./methodOutcomes";
 import { invokeLLM, type InvokeResult } from "../../_core/llm";
 import { READING_BEHAVIOR_DIRECTIVE } from "../../master-interpreter";
 import { COMBINATION_INTELLIGENCE_CANON } from "../canon/combinationIntelligence";
-import { packCompactSynthesisForLLM } from "./context";
 import { stringifyEvidence } from "./evidenceTransport";
 import type { SynthesisResult } from "./types";
 
@@ -33,114 +32,16 @@ export interface ReadingGenerationAudit {
   completedAttempts: Array<{ attempt: number; provenance: GenerationProvenance }>;
 }
 
-function truncateEvidenceText(text: unknown, maxChars: number): string {
-  const raw = typeof text === "string" ? text : text == null ? "" : String(text);
-  const clean = raw.replace(/\s+/g, " ").trim();
-  if (clean.length <= maxChars) return clean;
-  const slice = clean.slice(0, maxChars - 1);
-  const stop = Math.max(slice.lastIndexOf(". "), slice.lastIndexOf("; "), slice.lastIndexOf(" "));
-  return (stop > maxChars * 0.55 ? slice.slice(0, stop) : slice).trim() + "…";
-}
-
-function compactCalculationResults(value: unknown, depth = 0): unknown {
-  if (value === null || typeof value === "number" || typeof value === "boolean") return value;
-  if (typeof value === "string") return truncateEvidenceText(value, 65);
-  if (Array.isArray(value)) {
-    if (depth >= 1) return `[${value.length} items]`;
-    const limit = 4;
-    const head = value.slice(0, limit).map(item => compactCalculationResults(item, depth + 1));
-    return value.length > limit ? [...head, `…(+${value.length - limit})`] : head;
-  }
-  if (typeof value === "object") {
-    if (depth >= 1) return "[summary]";
-    const entries = Object.entries(value as Record<string, unknown>);
-    const limit = 5;
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of entries.slice(0, limit)) {
-      out[k] = compactCalculationResults(v, depth + 1);
-    }
-    if (entries.length > limit) {
-      out._more = entries.length - limit;
-    }
-    return out;
-  }
-  return value;
-}
-
-function findingPriorityScore(finding: { subject?: string; strength?: string | number }): number {
-  const subj = finding.subject ?? "";
-  const primaryMatch = /\b(Sun|Moon|Ascendant|Descendant|Midheaven|North Node|Mercury|Venus|Mars|Jupiter|Saturn|D9|D10|Lagna)\b/i.test(subj) ? 10 : 0;
-  const s = finding.strength;
-  const strScore =
-    typeof s === "number"
-      ? s
-      : s === "dominant"
-        ? 4
-        : s === "strong"
-          ? 3
-          : s === "moderate"
-            ? 2
-            : 1;
-  return primaryMatch + strScore;
-}
-
 export function interpretationEvidence(synthesis: SynthesisResult) {
-  const selectedFindingsByMethod = new Map<
-    string,
-    SynthesisResult["methodOutcomes"][number]["findingJudgments"]
-  >();
-
-  for (const method of synthesis.methodOutcomes) {
-    const findings = method.findingJudgments ?? [];
-    const baseId = method.methodId.replace(/^transit:/, "");
-    const maxForMethod =
-      baseId === "transit-activation-layer"
-        ? 4
-        : baseId === "vedic-vargas-divisional"
-          ? 2
-          : 3;
-    const picked =
-      findings.length <= maxForMethod
-        ? findings
-        : [...findings]
-            .sort((a, b) => findingPriorityScore(b) - findingPriorityScore(a))
-            .slice(0, maxForMethod);
-    selectedFindingsByMethod.set(`${method.methodId}:${method.frame}`, picked);
-  }
-
-  const canonMap = new Map<
-    string,
-    SynthesisResult["canonApplications"][number]
-  >();
-  for (const findings of Array.from(selectedFindingsByMethod.values())) {
-    for (const finding of findings) {
-      for (const rule of (finding.rules ?? []).slice(0, 1)) {
-        if (!canonMap.has(rule.canonEvidenceId)) {
-          canonMap.set(rule.canonEvidenceId, rule);
-        }
-      }
-    }
-  }
-  if (canonMap.size === 0) {
-    for (const rule of synthesis.canonApplications.slice(0, 8)) {
-      canonMap.set(rule.canonEvidenceId, rule);
-    }
-  }
-  const canon = Array.from(canonMap.values());
-  const canonIndex = new Map(
-    canon.map((rule, index) => [rule.canonEvidenceId, index])
-  );
-
-  const findingsTotal = synthesis.methodOutcomes.reduce(
-    (n, method) => n + method.findingJudgments.length,
-    0
-  );
-  const findingsIncluded = synthesis.methodOutcomes.reduce((n, method) => {
-    const picked =
-      selectedFindingsByMethod.get(`${method.methodId}:${method.frame}`) ??
-      method.findingJudgments;
-    return n + picked.length;
-  }, 0);
+  // Preserve every judgment and rule; shared-reference encoding removes repetition.
+  const canon = Array.from(new Map(
+    [...synthesis.canonApplications, ...synthesis.methodOutcomes.flatMap(method =>
+      method.findingJudgments.flatMap(finding => finding.rules ?? []))]
+      .map(rule => [rule.canonEvidenceId, rule] as const)
+  ).values());
+  const canonIndex = new Map(canon.map((rule, index) => [rule.canonEvidenceId, index]));
+  const findingsTotal = synthesis.methodOutcomes.reduce((n, method) => n + method.findingJudgments.length, 0);
+  const findingsIncluded = findingsTotal;
 
   return {
     snapshotId: synthesis.snapshotId,
@@ -151,7 +52,8 @@ export function interpretationEvidence(synthesis: SynthesisResult) {
       findingsTotal,
       findingsIncluded,
       omittedFindings: Math.max(0, findingsTotal - findingsIncluded),
-      truncated: findingsIncluded < findingsTotal,
+      truncated: false,
+      byMethod: synthesis.methodOutcomes.map(method => ({ methodId: method.methodId, tradition: method.tradition, frame: method.frame, status: method.status, findingsTotal: method.findingJudgments.length, findingsIncluded: method.findingJudgments.length })),
     },
     methodColumns: [
       "id",
@@ -178,20 +80,10 @@ export function interpretationEvidence(synthesis: SynthesisResult) {
       "limitation",
     ],
     methods: synthesis.methodOutcomes.map(method => {
-      const picked =
-        selectedFindingsByMethod.get(`${method.methodId}:${method.frame}`) ??
-        method.findingJudgments;
-      const limitations =
-        method.status === "failed" || method.status === "reference-only"
-          ? Array.isArray(method.strengthAndLimitations)
-            ? method.strengthAndLimitations
-                .slice(0, 1)
-                .map(entry => truncateEvidenceText(entry, 65))
-                .filter(Boolean)
-            : method.strengthAndLimitations
-              ? [truncateEvidenceText(method.strengthAndLimitations, 65)]
-              : []
-          : [];
+      const picked = method.findingJudgments;
+      const limitations = Array.isArray(method.strengthAndLimitations)
+        ? method.strengthAndLimitations
+        : method.strengthAndLimitations ? [method.strengthAndLimitations] : [];
       return [
         method.methodId,
         method.methodName,
@@ -201,23 +93,22 @@ export function interpretationEvidence(synthesis: SynthesisResult) {
         method.status,
         limitations,
         method.status === "failed"
-          ? truncateEvidenceText(method.interpretation ?? "", 90)
+          ? method.interpretation ?? ""
           : null,
         picked.map(finding => [
           finding.id,
           finding.subject,
           finding.domain,
-          truncateEvidenceText(finding.judgment ?? "", 120),
-          truncateEvidenceText(finding.mechanism ?? "", 95),
+          finding.judgment ?? "",
+          finding.mechanism ?? "",
           finding.valence,
           finding.strength,
-          (finding.evidenceIds ?? []).slice(0, 1),
+          (finding.evidenceIds ?? []),
           (finding.rules ?? [])
-            .slice(0, 1)
             .map(rule => canonIndex.get(rule.canonEvidenceId))
             .filter((idx): idx is number => typeof idx === "number"),
           finding.frame ?? method.frame,
-          finding.limitation ? truncateEvidenceText(finding.limitation, 60) : null,
+          finding.limitation ? finding.limitation : null,
         ]),
       ];
     }),
@@ -235,13 +126,13 @@ export function interpretationEvidence(synthesis: SynthesisResult) {
     calculations: synthesisMethodLedger(synthesis.sourceSnapshot).map(method => [
       method.id,
       method.status,
-      compactCalculationResults(method.results),
-      (method.evidenceIds ?? []).slice(0, 1),
+      method.results,
+      (method.evidenceIds ?? []),
       method.prerequisites,
       method.sourceIds,
       method.technique,
       method.errorCode ?? null,
-      method.notes ? truncateEvidenceText(method.notes, 65) : null,
+      method.notes ? method.notes : null,
     ]),
     canonColumns: [
       "id",
@@ -259,22 +150,22 @@ export function interpretationEvidence(synthesis: SynthesisResult) {
       rule.canonEvidenceId,
       rule.ruleId,
       rule.sourceId,
-      truncateEvidenceText(rule.sourceTitle ?? "", 28),
+      rule.sourceTitle ?? "",
       rule.technique,
       rule.subject,
-      truncateEvidenceText(rule.statement ?? "", 115),
-      (rule.calculationEvidenceIds ?? []).slice(0, 1),
+      rule.statement ?? "",
+      (rule.calculationEvidenceIds ?? []),
       rule.confidence,
       rule.implementationStatus ?? null,
     ]),
-    convergences: synthesis.themes.slice(0, 5).map(theme => ({
+    convergences: synthesis.themes.map(theme => ({
       id: theme.id,
-      theme: truncateEvidenceText(theme.humanTheme ?? "", 100),
-      conclusion: truncateEvidenceText(theme.primaryConclusion ?? "", 115),
+      theme: theme.humanTheme ?? "",
+      conclusion: theme.primaryConclusion ?? "",
       convergence: theme.convergenceAssessment,
-      evidenceIds: (theme.evidenceIds ?? []).slice(0, 3),
+      evidenceIds: (theme.evidenceIds ?? []),
     })),
-    tensions: synthesis.contradictionsAndTensions.slice(0, 3),
+    tensions: synthesis.contradictionsAndTensions,
     timing: synthesis.timingOverview,
   };
 }
@@ -362,14 +253,7 @@ export async function runInterpretation(
         placement.content +
         "\n\nFULL CALCULATED CHART AND METHOD OUTCOMES:\n" +
         stringifyEvidence(
-          packCompactSynthesisForLLM(ledgers[0], {
-            maxJudgmentChars: 75,
-            maxVargaRows: 1,
-            maxTransitRows: 3,
-            maxHouseRows: 2,
-            maxOtherRows: 2,
-            preserveFullMethodRegistry: false,
-          })
+          interpretationEvidence(ledgers[0])
         ),
     };
   } else {

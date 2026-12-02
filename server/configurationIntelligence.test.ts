@@ -3,6 +3,7 @@ import { calculateChart, type ChartResult } from "./astronomy";
 import {
   buildConfigurationIntelligence,
   extractVerifiedFixedStars,
+  isHardAspect,
 } from "./astrologyKnowledge/synthesis/configurationIntelligence";
 import { buildSoulJourneyDossier } from "./soulJourneyEngine";
 import { buildAstrologyEvidencePacket } from "./astrologyKnowledge/evidencePacket";
@@ -12,6 +13,10 @@ let CHART_1986: ChartResult;
 let CHART_1912: ChartResult;
 
 describe("Configuration Intelligence Engine & Phase 1-2 Multi-Chart Verification", () => {
+  it("classifies conjunction as harmonious amplification, not friction", () => {
+    for (const aspect of ["conjunction", "trine", "sextile"]) expect(isHardAspect(`${aspect} Pluto (0.5° orb)`)).toBe(false);
+    for (const aspect of ["square", "opposition"]) expect(isHardAspect(`${aspect} Pluto (0.5° orb)`)).toBe(true);
+  });
   beforeAll(async () => {
     CHART_1958 = await calculateChart({
       date: "1958-08-29",

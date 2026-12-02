@@ -28,7 +28,11 @@ describe("fixed-frame lunar mansion utilities", () => {
     expect(CHINESE_HAN_TOTAL_EXTENT).toBe(367);
     expect(new Set(CHINESE_HAN_ANGULAR_EXTENTS).size).toBeGreaterThan(1);
     expect(FIRMAMENT_CHINESE_BOUNDARIES).toHaveLength(28);
-    expect(buildFirmamentChineseBoundaries().find(boundary => boundary.mansionIndex === 18)?.start).toBeCloseTo(45, 10);
+    expect(buildFirmamentChineseBoundaries().find(boundary => boundary.mansionIndex === 0)?.start).toBeCloseTo(180, 10);
+    expect(chineseMansionAtLongitude(180).mansionIndex).toBe(0);
+    expect(chineseMansionAtLongitude(179.999).mansionIndex).toBe(27);
+    expect(chineseMansionAtLongitude(192).mansionIndex).toBe(1);
+    expect(chineseMansionAtLongitude(540).mansionIndex).toBe(0);
   });
   it("normalizes angles without applying another ayanamsha", () => {
     expect(normalizeMansionLongitude(360)).toBe(0);

@@ -405,12 +405,14 @@ describe("Soul Journey Complete 23-Layer Matrix, Configuration Intelligence & Ac
     expect(layerKeys).toContain("chinese-xiu-mansions");
     expect(layerKeys).not.toContain("arabic-chinese-mansions");
 
-    // Arabic Manazil calculated; Chinese Xiu honestly marked reference-only
+    // Both mansion layers calculated; Chinese uses a labeled custom projection
     const arabicLayer = combinedDossier.evidenceLedger.matrixLayers.find(l => l.layerKey === "arabic-manazil");
     const chineseLayer = combinedDossier.evidenceLedger.matrixLayers.find(l => l.layerKey === "chinese-xiu-mansions");
     expect(arabicLayer?.status).toBe("calculated");
-    expect(chineseLayer?.status).toBe("reference-only");
-    expect(combinedDossier.evidenceLedger.referenceOnlyCount).toBeGreaterThanOrEqual(1);
+    expect(chineseLayer?.status).toBe("calculated");
+    expect(chineseLayer?.evidenceCount).toBeGreaterThan(0);
+    expect(combinedDossier.markdown).toContain("Jiao/Spica at 180°");
+    expect(chineseLayer?.evidenceIds.some(id => id.startsWith("xiu-"))).toBe(true);
 
     // 2. Natal mode strictly excludes live transits; combined mode includes them
     const natalTransitsLayer = natalDossier.evidenceLedger.matrixLayers.find(l => l.layerKey === "current-transits");

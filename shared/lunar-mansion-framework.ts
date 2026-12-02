@@ -100,13 +100,13 @@ export function validateChineseBoundaries(
  * Derive a transparent custom ecliptic adaptation from the historical Han
  * widths. The source widths are preserved proportionally, then normalized
  * from 367 traditional du to one 360-degree Firmament revolution. Mansion
- * Bi (Net), whose determinative star is ε Tauri near Aldebaran, is anchored
- * at the app's canonical Aldebaran longitude of 45°. This is not claimed as
+ * Jiao (Horn), associated with Spica, begins at the creator's fixed 180° anchor.
+ * Increasing canonical longitude follows the counterclockwise wheel. This is not claimed as
  * the original historical Chinese ecliptic convention.
  */
 export function buildFirmamentChineseBoundaries(
-  anchorLongitude = 45,
-  anchorMansionIndex = 18,
+  anchorLongitude = 180,
+  anchorMansionIndex = 0,
 ): ChineseBoundary[] {
   const scale = 360 / CHINESE_HAN_TOTAL_EXTENT;
   const cumulativeBefore = CHINESE_HAN_ANGULAR_EXTENTS.slice(0, anchorMansionIndex)
