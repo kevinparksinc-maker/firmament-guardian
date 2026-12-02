@@ -83,7 +83,7 @@ describe("Master Synthesizer Pipeline", () => {
     // Verify method ledger summary reports real counts
     expect(result.methodLedgerSummary.totalEvaluated).toBe(MASTER_METHOD_IDS.length);
     expect(result.methodLedgerSummary.computedWithResult).toBeGreaterThanOrEqual(10);
-    expect(result.methodLedgerSummary.referenceOnly).toBe(1); // Chinese 28 Xiu
+    expect(result.methodLedgerSummary.referenceOnly).toBe(0);
 
     // Quality audit verification
     expect(result.qualityAudit.passed).toBe(true);
