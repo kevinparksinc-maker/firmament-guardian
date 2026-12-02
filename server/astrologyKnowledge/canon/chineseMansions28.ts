@@ -40,3 +40,36 @@ export const CHINESE_MANSION_HISTORICAL_SOURCE = {
  url:"https://english.scio.gov.cn/m/featured/chinakeywords/2024-08/30/content_117397320.htm",
  note:"Traditional 28 names and four directional animal groups. Historical celestial boundaries and chart placements not asserted.",
 } as const;
+
+/** Creator's custom symbolic prompts derived from the lodge names. These are
+ * modern reflective imagery, not documented historical Chinese natal rules. */
+export const CUSTOM_XIU_REFLECTIONS: readonly string[] = Object.freeze([
+  "initiating action and announcing a direction",
+  "holding a position with flexibility and discernment",
+  "building foundations and returning to what sustains growth",
+  "creating shelter, belonging and shared space",
+  "recognizing what matters most and acting from the heart",
+  "completing a movement and handling its consequences",
+  "sorting useful material from what can be released",
+  "measuring, gathering and distributing resources",
+  "sustained effort, patience and carrying responsibilities",
+  "nurturing developing potential and attending to relationships",
+  "making room for reflection and new possibilities",
+  "recognizing vulnerability while maintaining perspective",
+  "organizing a safe base before the next undertaking",
+  "creating boundaries that protect without isolating",
+  "finding footing and moving toward a chosen direction",
+  "recognizing bonds, commitments and interdependence",
+  "processing experience and identifying what nourishes",
+  "noticing fine detail and patterns within a larger whole",
+  "gathering connections while avoiding entanglement",
+  "protecting the vulnerable and responding deliberately",
+  "coordinating separate efforts toward a common purpose",
+  "replenishing inner and shared resources",
+  "examining the unseen or unresolved without assuming danger",
+  "adapting to pressure while remaining rooted",
+  "finding orientation and making one's contribution visible",
+  "expanding connections while managing their complexity",
+  "developing freedom of movement and perspective",
+  "directing momentum and carrying a task to completion",
+]);
