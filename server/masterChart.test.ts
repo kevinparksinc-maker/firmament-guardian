@@ -23,7 +23,7 @@ describe("Unified Master Chart Architecture", () => {
     expect(snapshot).toBeDefined();
     expect(snapshot.snapshotId).toMatch(/^umc-[a-f0-9]{16}$/);
     expect(snapshot.schemaVersion).toBe("1.0.0");
-    expect(snapshot.validation.complete).toBe(false); // Chinese Xiu remains reference-only, not computed.\n    expect(snapshot.validation.warnings.some(w => w.includes("Chinese"))).toBe(true);
+    expect(snapshot.validation.complete).toBe(true);
     expect(snapshot.validation.errors).toHaveLength(0);
     expect(snapshot.validation.totalMethods).toBe(MASTER_METHOD_IDS.length);
     expect(snapshot.validation.computedWithResultCount).toBeGreaterThanOrEqual(10);
@@ -93,10 +93,11 @@ describe("Unified Master Chart Architecture", () => {
       expect(layer!.status).toBeDefined();
     }
 
-    // Chinese 28 Xiu must have explicit reference-only status
+    // Chinese 28 Xiu must have explicitly labeled custom calculations
     const chineseLayer = getLayer(snapshot, "chinese-lunar-mansions-xiu");
-    expect(chineseLayer?.status).toBe("reference-only");
-    expect(chineseLayer?.notes).toContain("Historical determinative equatorial star catalog preserved as reference");
+    expect(chineseLayer?.status).toBe("computed-with-result");
+    expect((chineseLayer?.results as any[]).length).toBeGreaterThan(0);
+    expect(chineseLayer?.notes).toContain("Jiao/Spica at 180°");
 
     // Arabic Hermetic Lots must have computed results
     const lotsLayer = getLayer(snapshot, "arabic-hermetic-lots");
