@@ -107,7 +107,7 @@ export async function getMasterNatalChart(
     transitSunriseAnchor: undefined,
     transitXYZPositions: undefined,
   };
-  const key = computeSnapshotId(natalInput, "firmament-master-2026.3");
+  const key = computeSnapshotId(natalInput, "firmament-master-2026.4");
   const cached = natalSnapshotCache.get(key);
   if (cached) {
     natalSnapshotCache.delete(key);
@@ -133,7 +133,7 @@ export async function buildUnifiedMasterChart(
   input: MasterChartInput
 ): Promise<UnifiedMasterChartSnapshot> {
   const mode = input.mode ?? "natal";
-  const engineVersion = "firmament-master-2026.3";
+  const engineVersion = "firmament-master-2026.4";
   const createdAtUtc = new Date().toISOString();
 
   // 1. Calculate authoritative base celestial state using established astronomy engine
