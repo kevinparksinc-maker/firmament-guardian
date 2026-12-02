@@ -34,7 +34,7 @@ describe("structured method-specific outcomes", () => {
         expect(outcome.evidenceIds.length).toBeGreaterThan(0);
       }
     }
-    expect(outcomes.find(outcome => outcome.methodId === "chinese-lunar-mansions-xiu")?.status).toBe("reference-only");
+    expect(outcomes.find(outcome => outcome.methodId === "chinese-lunar-mansions-xiu")?.status).toBe("interpreted");
   });
 
   it("rejects an invalid decan finding instead of promoting its raw text", async () => {
