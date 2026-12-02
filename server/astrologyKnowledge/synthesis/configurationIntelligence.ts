@@ -233,8 +233,8 @@ function parseAspectOrb(aspectLine: string): number {
   return m ? Number(m[1]) : 99;
 }
 
-function isHardAspect(aspectLine: string): boolean {
-  return /\b(square|opposition|conjunction)\b/i.test(aspectLine);
+export function isHardAspect(aspectLine: string): boolean {
+  return /\b(square|opposition)\b/i.test(aspectLine);
 }
 
 const PLANET_CORE_FUNCTION: Record<string, string> = {
@@ -1030,7 +1030,7 @@ export function buildConfigurationIntelligence(
         .join(" | "),
       divisionalCorroboration: [],
       limitationsAndMitigations: topExact
-        .filter(a => a.aspect === "square" || a.aspect === "opposition" || (a.aspect === "conjunction" && (a.p1 === "Pluto" || a.p2 === "Pluto" || a.p1 === "Saturn" || a.p2 === "Saturn")))
+        .filter(a => a.aspect === "square" || a.aspect === "opposition")
         .map(a => `${a.p1} (H${a.h1}) ${a.aspect} ${a.p2} (H${a.h2}, ${a.orb.toFixed(2)}°) creates unmistakable everyday tension that cannot be bypassed passively.`),
       strengthVsOutcomeNote:
         "Sub-2° planetary aspects act like hardwired nervous circuits across the whole life; they reveal intense potential and recurring friction depending on the rest of the chart.",
@@ -1251,21 +1251,15 @@ export function buildConfigurationIntelligence(
     });
   }
 
-  // Tightest hard aspects (<= 4.0° square/opposition, or <= 2.5° luminary conjunction with Pluto/Saturn/Mars/Uranus/Neptune)
+  // Tightest friction aspects (<= 4.0° square/opposition); conjunctions amplify, not friction.
   const exactHardAspects: Array<{ line: string; orb: number }> = [];
   const seenHardKeys = new Set<string>();
-  const intenseOuterOrMalefic = new Set(["Pluto", "Saturn", "Mars", "Uranus", "Neptune"]);
   for (const trait of personaMatrix.filter(t => classical7Set.has(t.planet))) {
     for (const asp of trait.activeAspects) {
       const isSqOpp = /\b(square|opposition)\b/i.test(asp);
-      const isLuminaryIntenseConj =
-        (trait.planet === "Sun" || trait.planet === "Moon") &&
-        /\bconjunction\b/i.test(asp) &&
-        Array.from(intenseOuterOrMalefic).some(p => new RegExp(`\\b${p}\\b`, "i").test(asp));
-      if (!isSqOpp && !isLuminaryIntenseConj) continue;
+      if (!isSqOpp) continue;
       const orb = parseAspectOrb(asp);
-      if (isSqOpp && orb > 4.0) continue;
-      if (isLuminaryIntenseConj && orb > 2.5) continue;
+      if (orb > 4.0) continue;
       const otherMatch = asp.match(/(?:square|opposition|conjunction)\s+([A-Za-z ]+?)\s*\(/i);
       const other = otherMatch?.[1]?.trim() ?? asp;
       if (/Ascendant|Descendant|Midheaven|Node/i.test(other)) continue;
@@ -1284,7 +1278,7 @@ export function buildConfigurationIntelligence(
       limitingPole: exactHardAspects.slice(0, 4).map(x => x.line).join(" | "),
       evidenceIds: ["matrix:entwinement", "matrix:planetary-placements"],
       interpretiveGuardrail:
-        "Tight squares, oppositions, and intense luminary conjunctions show where perfectionism, emotional solitude, appetite, money, or early discipline clash directly with the chart's strongest drive.",
+        "Tight squares and oppositions show where perfectionism, emotional solitude, appetite, money, or early discipline clash directly with the chart's strongest drive.",
     });
   }
 
