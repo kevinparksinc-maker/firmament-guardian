@@ -508,7 +508,7 @@ export function buildPromptAuditReport(): PromptAuditReport {
       id: "soul-journey-engine",
       name: "Soul Journey Engine (23-Layer Matrix · Configuration Intelligence · 70/30 Vedic)",
       description:
-        "Dedicated Vedic-led Soul Journey decoupled from Standard Behavioral ('WHO ARE YOU') mode. Synthesizes a single authoritative lossless packet ranked by the deterministic Configuration Intelligence Engine across all 23 honest astrological layers (separating Arabic Manazil calculated from Chinese Xiu reference-only, and strictly isolating natal blueprints from live transits), enforced by a deterministic post-generation KILL-IT & chronological acceptance gate.",
+        "Dedicated Vedic-led Soul Journey decoupled from Standard Behavioral ('WHO ARE YOU') mode. Synthesizes a single authoritative lossless packet ranked by the deterministic Configuration Intelligence Engine across all 23 honest astrological layers (separating calculated Arabic Manazil from custom projected Chinese Xiu, and strictly isolating natal blueprints from live transits), enforced by a deterministic post-generation KILL-IT & chronological acceptance gate.",
       sourceLabel: "Soul Journey Engine · SOUL_JOURNEY_SYSTEM_INSTRUCTIONS",
       speakTheUnspokenMode: "omitted-chart-only",
       preProseGate: "Configuration Intelligence Engine + Structured 3-Level / 6-Chapter JSON + Deterministic Acceptance Validator",
