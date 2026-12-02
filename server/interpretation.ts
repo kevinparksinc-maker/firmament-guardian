@@ -10,6 +10,7 @@ import {
   type GenerationProvenance,
 } from "./astrologyKnowledge/synthesis/interpretationPipeline";
 import type { SynthesisResult } from "./astrologyKnowledge/synthesis/types";
+import { buildConfigurationIntelligence } from "./astrologyKnowledge/synthesis/configurationIntelligence";
 import { withCurrentQuestion } from "./_core/conversation";
 import type { ChartResult, ChartRow } from "./astronomy";
 import { formatInZone } from "../shared/time";
@@ -712,6 +713,49 @@ export function getInterpretationPromptAuditSpecs() {
   };
 }
 
+function buildCorePortraitSummary(chart: ChartResult, _synthesis?: SynthesisResult): string {
+  const asc = chart.ascendant ? chart.ascendant.display : "not calculated";
+  const bodyLines = chart.movingBodies
+    .filter(row => !/node/i.test(row.name))
+    .map(row => `- ${row.name}: ${row.display}, House ${row.house}${row.retrograde ? " [R]" : ""}`);
+  let ci: ReturnType<typeof buildConfigurationIntelligence> | undefined;
+  try {
+    ci = buildConfigurationIntelligence(chart);
+  } catch {
+    ci = undefined;
+  }
+  const ranked = (ci?.rankedConfigurations ?? []).slice(0, 5);
+  const topLines = ranked.map(
+    (c, idx) =>
+      `${idx + 1}. [score ${c.score}] ${c.title}: ${c.summary}${c.limitationsAndMitigations?.length ? ` | Balance: ${c.limitationsAndMitigations.slice(0, 1).join("; ")}` : ""}`
+  );
+  const tensions = (ci?.contradictionsAndMitigations ?? []).slice(0, 3);
+  const tensionLines = tensions.map(
+    t => `- ${t.title}: ${t.strongPole} vs. ${t.limitingPole}`
+  );
+  return [
+    "CORE HUMAN PORTRAIT SNAPSHOT (READ FIRST — THIS IS THE ACTUAL PERSON IN THIS CHART)",
+    `- Ascendant: ${asc}`,
+    `- North Node: ${chart.northNode.display}, House ${chart.northNode.house}`,
+    `- South Node: ${chart.southNode.display}, House ${chart.southNode.house}`,
+    ...bodyLines,
+    ...(topLines.length
+      ? [
+          "",
+          "TOP-RANKED SIGNATURES IN THIS SPECIFIC CHART (let #1–#4 lead the portrait; never replace them with a generic 'quiet observer' or 'quiet architect' template):",
+          ...topLines,
+        ]
+      : []),
+    ...(tensionLines.length
+      ? [
+          "",
+          "PRIMARY INNER TENSIONS:",
+          ...tensionLines,
+        ]
+      : []),
+  ].join("\n");
+}
+
 async function analyzeChart(
   chart: ChartResult,
   synthesis: SynthesisResult,
@@ -743,6 +787,7 @@ async function analyzeChart(
   const validLabels = Array.from(
     new Set(conciseAnchors.map(label => label.trim()).filter(label => label && label.length <= 120))
   );
+  const corePortrait = buildCorePortraitSummary(chart, synthesis);
   const messages: Message[] = [
     {
       role: "system",
@@ -750,7 +795,7 @@ async function analyzeChart(
     },
     {
       role: "user",
-      content: `${MODE_GUIDANCE[mode]}\n\nChapters:\n${READING_CHAPTERS.map(chapter => `${chapter.id}: ${chapter.title}. ${chapter.focus}`).join("\n")}\n\n${buildEvidenceSheet(chart, mode)}\n\n${formatCompactEvidencePacket(evidencePacket)}\n\n${synthesisContext}\n\nVALID EVIDENCE LABELS (copy exact IDs; do not invent or shorten them):\n${JSON.stringify(validLabels)}\n\nWrite the reading plan JSON now.`,
+      content: `${MODE_GUIDANCE[mode]}\n\n${corePortrait}\n\nChapters:\n${READING_CHAPTERS.map(chapter => `${chapter.id}: ${chapter.title}. ${chapter.focus}`).join("\n")}\n\n${buildEvidenceSheet(chart, mode)}\n\n${formatCompactEvidencePacket(evidencePacket)}\n\n${synthesisContext}\n\nVALID EVIDENCE LABELS (copy exact IDs; do not invent or shorten them):\n${JSON.stringify(validLabels)}\n\nWrite the reading plan JSON now.`,
     },
   ];
   let firstError = "";
@@ -814,10 +859,10 @@ function chapterSystem(
 - ${MODE_GUIDANCE[mode]}`,
       `METHOD & PROSE FORMATTING
 - Follow the reading plan: weave the threads and evidence assigned to this chapter into one lived portrait. Never repeat what earlier chapters already said.
-- Start with the strongest pattern that answers this chapter's focus. Go deep with concrete everyday detail — show real scenes of what you actually do when that pattern shows up at work, with money, with family, in love, or when you are alone, what you are trying to protect or get, and how it lands on other people.
-- Write in clear, grounded, everyday spoken English that anyone from any walk of life understands on the first read — NO big academic words, NO therapy jargon, NO Sanskrit terms, and NO stiff essay talk. Give MORE real-life detail using simple, honest words.
+- Start with the #1 strongest lived pattern in this specific chart that answers this chapter's focus — never open with a generic "quiet observer", "quiet architect", or stoic-planner template unless the actual top-ranked configurations genuinely point there. Go deep with concrete everyday detail — show real scenes of what you actually do when that pattern shows up at work, with money, with family, in love, on stage or in public, or when you are alone, what you are trying to protect or get, and how it lands on other people.
+- Write in clear, grounded, everyday spoken English that anyone from any walk of life understands on the first read — NO big academic words, NO therapy jargon, NO corporate/diplomatic buzzwords ("architect", "blueprint", "sovereignty", "stewardship", "machinery"), NO Sanskrit terms, and NO stiff essay talk. Give MORE real-life detail using simple, honest words.
 - Give natural gifts (what comes easily, what you enjoy for its own sake, what others rely on you for) the same weight as difficult patterns (what you struggle to ask for, where loyalty feels uncertain, what you carry alone because you expect others to drop it).
-- Use short, bold section titles specific to this reader and topic—skip boilerplate headers, stock titles, stock transitions, generic encouragement, and recap endings.
+- Use short, bold, vivid section titles specific to this reader and topic—NEVER use stock AI titles like "The Quiet Architect", "The Unseen Architect", "The Blueprint of...", or "The Silent Guardian". Skip boilerplate headers, stock transitions, generic encouragement, and recap endings.
 - Write in flowing paragraphs with varied length, rhythm, and openings. Use no bullet-point lists of traits. Keep ALL astrology terminology out of the reader-facing text, including the titles (never name planets, zodiac signs, houses, degrees, aspects, lunar mansions or stations, bounds, faces, or Lots). End with a sentence that belongs strictly to this reader and this chart.`,
     ].join("\n\n")
   );
@@ -888,6 +933,7 @@ export async function generateChapter(
     ? `Already written chapters, below. Do not repeat any point, placement meaning, scene, or advice already made in them. Stay consistent with every fact they state, and put new weight on evidence they left untouched.${isSynthesisChapter ? " This is the final synthesis chapter: connect the whole chart into your greatest blessings, hardest recurring lessons, and where to go from here. Do not re-list raw evidence." : ""}\n\n${condensedChapters.join("\n\n---\n\n")}`
     : "This is the opening chapter; establish the real human portrait cleanly.";
 
+  const corePortrait = buildCorePortraitSummary(chart, master.synthesis);
   try {
     const { text, provenance } = await ask(
       master.synthesis,
@@ -896,12 +942,12 @@ export async function generateChapter(
         { role: "system", content: chapterSystem(mode, chapter) },
         {
           role: "user",
-          content: `${facts}\n\n${chapterPlan(analysis, resolvedId)}\n\n${context}\n\nWrite the complete ${chapter.title} chapter now in deep, honest, straight-talking everyday English (as if talking across a kitchen table — zero academic, corporate, clinical, Sanskrit, or astrology jargon; give rich, concrete everyday detail so anyone understands every word on the first read).`,
+          content: `${facts}\n\n${chapterPlan(analysis, resolvedId)}\n\n${context}\n\n${corePortrait}\n\nWrite the complete ${chapter.title} chapter now, anchored in the CORE HUMAN PORTRAIT SNAPSHOT and TOP-RANKED SIGNATURES above. Write in deep, honest, straight-talking everyday English (as if talking across a kitchen table — zero academic, corporate, clinical, Sanskrit, or astrology jargon; no stock titles like "Quiet Architect"; give rich, concrete everyday detail so anyone understands every word on the first read).`,
         },
       ],
       3800,
-      1500,
-      75_000
+      0,
+      90_000
     );
     const cleaned = scrubNonHoraryAstrologyJargon(text);
     if (cleaned && cleaned.trim().length > 200) {
@@ -946,7 +992,7 @@ export async function followUp(
     },
     ...withCurrentQuestion(history, question, 12),
   ];
-  const { text: raw, provenance } = await ask(master.synthesis, "READING_FOLLOW_UP", messages, 5000, 1800, 60_000);
+  const { text: raw, provenance } = await ask(master.synthesis, "READING_FOLLOW_UP", messages, 5000, 0, 90_000);
   const cleaned = scrubNonHoraryAstrologyJargon(raw);
   if (!cleaned) {
     throw new Error("The interpretation service returned no readable answer. Please retry.");

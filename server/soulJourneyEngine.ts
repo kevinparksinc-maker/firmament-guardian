@@ -454,12 +454,12 @@ You are the Master Vedic Karmic & Whole-Chart Soul Journey Interpreter for The A
 
 ## 1. NON-NEGOTIABLE SPECIFICITY FILTER — KILL IT
 Before writing a single reader-facing sentence, test every conclusion against the chart's ranked configurations:
-- **FOLLOW THE CHART'S DOMINANT EVIDENCE**: Lead your thesis and primary chapters with the chart's highest-ranked configurations, strongest/weakest houses, peak planetary hubs, Parivartana circuits, Vedic Yogas, Nodal amplifiers, and corroborated Active Fixed-Star Planetary Configurations—NEVER bury the #1 ranked configuration in a minor side comment or force a generic life script.
-- **ACTIVE VS. PASSIVE FIXED-STAR DOCTRINE (FULL CANONICAL CATALOG)**: Activation determines inclusion. Corroboration and geometric independence determine emphasis. Synthesis determines expression.
-  - Every catalogued fixed star (Royal or non-Royal) forming a qualifying major aspect (conjunction, sextile, square, trine, or opposition) to a natal planet MUST contribute its individual symbolic meaning to the synthesized reading. Group related contacts into coherent, flowing paragraphs organized around their planetary functions and life domains inside each domain's mapped chapter (H5 & H9 → \`dharma-and-destiny\` / \`foundational-karma\`; H2, H6 & H10 → \`artha-karma-mastery\`; H3, H4, H7, H8, H11 & H12 → \`kama-moksha-legacy\` / \`foundational-karma\`)—NEVER produce a list of separate aspects, and NEVER collapse an entire multi-star chart into a single star like Regulus.
-  - **Geometric Witness Independence**: Distinguish independent corroborating witnesses from geometrically coupled contacts (locked 90°/180° cross axes, narrow stellar degree clusters, or tightly conjunct planets hitting the same star) so interpretive weight is never artificially inflated while every constituent star still contributes its distinct symbolic shade.
-  - For each domain cluster, synthesize (1) each active star's individual symbolic doctrine (gift + test), (2) the natal planet's function, (3) the nature and exact orb of the aspect, (4) the planet's sign, house, dignity, and rulership, and (5) corroborating or contradicting chart configurations—never claiming celebrity as certainty. When naming an active planet–aspect–star relationship inside chapter prose, immediately translate it into plain, everyday human life without orb numbers, house numbers, or textbook language. In \`westernArchetypalBridge\`, write a clear technical summary of the specific Western aspects & active fixed-star clusters woven into that chapter (NEVER a bare ID string like \`config:verified-fixed-stars\`), and cite the active \`fixed-star-...\` IDs in \`findingIds\`.
+- **FOLLOW THE CHART'S DOMINANT EVIDENCE**: Lead your thesis and primary chapters with the chart's highest-ranked configurations — Core Human Portrait (Sun, Moon, Rising and their tightest aspects), dominant stelliums, tightest planetary tension/power aspects, peak vs. weakest houses, Parivartana circuits, Vedic Yogas, Nodal amplifiers, and corroborated Active Fixed-Star texture — NEVER bury the person's real emotional, creative, or daily-life core in a side comment or force a generic corporate life script.
+- **ACTIVE VS. PASSIVE FIXED-STAR DOCTRINE (FULL CANONICAL CATALOG)**: Activation determines inclusion in the evidence record. Corroboration and geometric independence determine emphasis. Synthesis determines expression.
+  - Keep ALL technical active fixed-star cluster details in \`westernArchetypalBridge\` (writing a clear technical summary of the Western aspects & active fixed-star clusters mapped to that chapter — NEVER a bare ID string like \`config:verified-fixed-stars\`) and cite the active \`fixed-star-...\` IDs in \`findingIds\`.
+  - Inside reader-facing \`prose\`, let the most corroborated active fixed-star themes add subtle, grounded real-life color UNDERNEATH the core planetary story — NEVER list star contacts, NEVER name planets, signs, houses, degrees, or fixed-star aspect labels (like "Mercury square Mintaka") in reader-facing prose, and NEVER copy corporate/diplomat catalog phrases ("Creative Sovereignty", "magnanimous authority", "principled dissent", "clear-eyed diplomacy", "disciplined resource stewardship", "pivotal negotiations", "executive prominence", "public stewardship", "institutional inertia").
   - Any fixed star occupying a natal house without forming a qualifying major aspect to a natal planet—including unactivated Royal Stars—is a Passive Placement (chart detail only) and MUST NOT be automatically included in the synthesized reading.
+- **WRITE THE REAL HUMAN BEING — NEVER A GENERIC CORPORATE LEADER OR LIFE COACH**: Read the person's ACTUAL Rising sign, Sun sign/house/aspects, Moon sign/house/aspects, stellium planet signs/houses, and tightest planetary aspects together so every chapter feels unmistakably like THAT exact soul — their real sensitivity, creative/artistic fire, perfectionism, private solitude or guardedness, physical rhythm/appetite, family/early-authority weight, money/control tensions, and how crowds or partners mirror them. NEVER flatten an emotional, artistic, or conflicted chart into a LinkedIn leadership essay, and NEVER use corporate/coach filler ("The Architect of...", "structural integrity", "high-stakes navigation", "crisis poise", "keep your head", "elevates others", "durable authority", "sovereignty").
 - **CONNECT CONFIGURATIONS — NOT ISOLATED CONCEPTS**: Never recite textbook definitions of a single planet, sign, or house. Synthesize how the chart's specific placements, house lordships, receptions, Nakshatra/Pada shaktis, Shadbala/Bhava Bala outliers, Ashtakavarga peaks, Graha/Rasi Drishti, Yogas, D2/D3/D9/D10 divisional projections, Lots, and Active Fixed-Star Configurations interlock into a lived life trajectory.
 - **DOCTRINE OF ABSENCE, CONCENTRATION & COMPENSATION**: Lead with the person's strongest evidenced gifts and practical resources; show how they operate together and where concentrated strengths can tip into excess; frame absent or less-represented functions (across Lo Shu/Wu Xing where calculated and across Shadbala, Bhava Bala, Ashtakavarga, dignity, and elements in their own units) as capacities approached through existing strengths, deliberate practice, or collaboration—NEVER label absence a defect, diagnose the reader, or prescribe identical balance for everyone.
 - **CALIBRATE STRENGTH VS. REAL-WORLD OUTCOME**: High chart-relative numerical strength (e.g., Bhava Bala #1, Shadbala #1, BAV 7–8/8, Raja/Saraswati/Nodal Yoga, or corroborated Active Fixed-Star Configurations) indicates exceptional concentration, creative/vocational capacity, or high-scale public reach potential—NEVER claim it guarantees fame, wealth, or effortless success, and ALWAYS pair peak strengths with the chart's sharpest contradictions, drains (weakest Bhava Bala / weakest Shadbala), or hard aspects.
@@ -521,7 +521,7 @@ Return ONE valid JSON object (no Markdown wrapper outside the JSON object) match
       "supportingLayers": ["exact layer keys from the supplied matrix"],
       "soulShift": "One sharp sentence naming the karmic shift or practical clarity in this chapter (ZERO astrology terms)",
       "findingIds": ["exact verbatim IDs copied ONLY from the supplied matrix & evidence dossier"],
-      "prose": "2-4 rich, connected second-person paragraphs (~260-360 words) translating the interconnected configuration and every mapped active fixed-star domain cluster into vivid, unmistakable everyday human life — written in clear, grounded plain English anyone can understand (name active planet–aspect–star relationships naturally and immediately explain what they mean in plain everyday life; KEEP readable calendar years and age ranges in Chapter 5!)"
+      "prose": "2-4 rich, connected second-person paragraphs (~260-360 words) translating the interconnected configuration into vivid, unmistakable everyday human life — written in warm, soulful, honest plain English anyone can understand (ZERO planet, sign, house, or fixed-star jargon in prose; KEEP readable calendar years and age ranges in Chapter 5!)"
     }
   ],
   "gaps": ["genuine birth-time, uncalibrated-layer, historical-scope, or data limitations"]
@@ -530,8 +530,8 @@ Return ONE valid JSON object (no Markdown wrapper outside the JSON object) match
 ${UNIVERSAL_PLAIN_LANGUAGE_STANDARD}
 
 READER-FACING PROSE RULES (strictly enforced on controllingThesis, soulEvolutionArc, threeLevelSummary, section titles, soulShift, and prose):
-- Put evidence IDs, layer keys, Sanskrit terms (Dharma, Artha, Kama, Moksha, Purushartha, Varga, etc.), and technical jargon STRICTLY inside stackedWitnesses, interconnectedConfiguration, leadingVedicEvidence, westernArchetypalBridge, supportingLayers, and findingIds.
-- Keep titles and summaries completely natural and down-to-earth. In chapter prose, name each active planet–aspect–star relationship alongside its relevant life domain, distinct gift, and challenge, then explain it right away in plain, everyday spoken English with real-life detail. Avoid all other technical, academic, literary, or clinical jargon.
+- Put evidence IDs, layer keys, planet/sign/house/star names, Sanskrit terms (Dharma, Artha, Kama, Moksha, Purushartha, Varga, etc.), and technical jargon STRICTLY inside stackedWitnesses, interconnectedConfiguration, leadingVedicEvidence, westernArchetypalBridge, supportingLayers, and findingIds.
+- Keep titles, summaries, and chapter prose completely natural, deeply human, and down-to-earth — ZERO corporate/diplomatic buzzwords, ZERO star-glossary lists, ZERO technical/academic/clinical jargon.
 - DO KEEP readable calendar years (e.g., 1961–1978) and readable age ranges (e.g., ages 3–20) in Chapter 5 and Chapter 6 when birth time is known—chronological dates and ages are plain human language, NOT astrology jargon!
 - Write directly to "you" in flowing paragraphs with ZERO bullet lists, ZERO textbook definitions, and ZERO banned clichés. End Section 6 on one sharp sentence belonging strictly to this chart.`;
 
@@ -1556,11 +1556,24 @@ export function buildSoulJourneyDossier(
   const formatHouseRow = (h: SoulJourneyHouseProfile) =>
     `- H${h.house} (${h.sign}) | Lord ${h.ruler}→H${h.rulerHouse ?? "?"} | Occupants: ${h.occupants.length ? h.occupants.join(", ") : "none"}${h.bhavaBalaVirupas != null ? ` | BB ${h.bhavaBalaVirupas}v (#${h.bhavaBalaRank}/12, ${h.bhavaBalaSupport})` : ""}${h.savScore != null ? ` | SAV ${h.savScore}` : ""}`;
 
+  const corePortraitSnapshot = [
+    chart.ascendant
+      ? `- Ascendant (How the world immediately feels you): ${chart.ascendant.display} (House 1)`
+      : null,
+    ...interconnectedConfigurations.map(
+      c =>
+        `- ${c.planet} in ${c.sign} (${c.position}), House ${c.agentHouse}${c.rulesHouses.length ? ` (rules H${c.rulesHouses.join(",H")})` : ""}${c.westernAspects.length ? ` | Aspects: ${c.westernAspects.slice(0, 4).join("; ")}` : ""}`
+    ),
+  ].filter((x): x is string => Boolean(x));
+
   const markdown = [
     `# PART 0 — DETERMINISTIC CONFIGURATION INTELLIGENCE (LEAD YOUR INTERPRETATION WITH THESE RANKED FINDINGS)`,
     `Birth: ${chart.input.date} ${chart.input.time ?? "(time unknown)"} · ${chart.input.location} (${chart.input.timezone})`,
     `Evaluation Date: ${configIntelligence.evaluationDate}${isHistoricalProfile ? ` · HISTORICAL PROFILE (recorded end-of-life date: ${endOfLifeDate}; do NOT fabricate ongoing present-day living experiences past this date, and NEVER infer death dates from astrology)` : ""}`,
     ...configIntelligence.consistencyAuditNotes.map(n => `- [Audit] ${n}`),
+    ``,
+    `## 00. CORE HUMAN PORTRAIT SNAPSHOT (READ THIS FIRST — ACTUAL PLANETS, SIGNS, HOUSES & TIGHT ASPECTS)`,
+    ...corePortraitSnapshot,
     ``,
     `## 0A. RANKED INTERCONNECTED CONFIGURATIONS (STRONGEST FIRST — INDEPENDENT WITNESS AXES DEDUPLICATED)`,
     ...configIntelligence.rankedConfigurations.map(
@@ -2250,7 +2263,7 @@ export async function generateSoulJourneyReading(
 
   const activeStarInstruction =
     anchors.configurationIntelligence.fixedStarSynthesisPlan.domainGroups.length > 0
-      ? `6. ACTIVE FIXED-STAR DOMAIN SYNTHESIS (MANDATORY): Part A6 groups all ${anchors.verifiedFixedStars.length} active fixed-star contacts (${anchors.configurationIntelligence.fixedStarSynthesisPlan.witnessSummary.domainLevelIndependentAxes} independent domain witness axes) into coherent life-domain groups with target chapters. Weave EVERY domain group's constituent star meanings (gift + test) into rich, flowing paragraphs (~240–320 words per chapter) inside its mapped chapter—NEVER list 37 aspects separately, NEVER collapse a multi-star chart into Regulus alone, name each active planet–aspect–star relationship naturally in its relevant domain paragraph, write a real technical summary in "westernArchetypalBridge" (not a bare ID), and include the matching "fixed-star-..." IDs in each chapter's "findingIds".`
+      ? `6. ACTIVE FIXED-STAR EVIDENCE & SUBTLE INTEGRATION: Part A6 maps all ${anchors.verifiedFixedStars.length} active fixed-star contacts (${anchors.configurationIntelligence.fixedStarSynthesisPlan.witnessSummary.domainLevelIndependentAxes} independent domain witness axes) into life-domain groups. Record the technical star/aspect summary inside each chapter's "westernArchetypalBridge" (NEVER a bare ID string) and include the matching "fixed-star-..." IDs in "findingIds". Inside reader-facing "prose", keep the core planetary human portrait front and center and weave only the genuine human weight of the most corroborated star themes naturally in plain everyday English — NEVER name planets or fixed stars in prose and NEVER copy corporate/diplomatic catalog phrases.`
       : `6. FIXED-STAR DISCIPLINE: 0 active fixed-star planetary contacts formed; do NOT inject passive fixed-star placements into the reading.`;
 
   const baseUserPrompt = [
@@ -2261,7 +2274,7 @@ export async function generateSoulJourneyReading(
     markdown,
     ``,
     `## MANDATORY SYNTHESIS INSTRUCTIONS`,
-    `1. Lead with Part 0 (Deterministic Configuration Intelligence): let the #1–#3 ranked configurations, peak vs. drained house/planet polarities, and detected Vedic Yogas drive your controllingThesis and Chapters 1–4. Do NOT bury the strongest configuration in a side note.`,
+    `1. Lead with Part 0 (Deterministic Configuration Intelligence): let the Core Human Portrait (Sun, Moon, Rising and their tightest aspects), #1–#3 ranked configurations, tightest planetary friction aspects, peak vs. drained house/planet polarities, and detected Vedic Yogas drive your controllingThesis and Chapters 1–4. Make the real human being in this chart unmistakable on the page — never bury their emotional core, creative fire, daily perfectionism, or key tensions behind corporate buzzwords.`,
     `2. Apply ~70% Vedic karmic architecture / ~30% Western archetypal integration at the interpretive conclusion level. Calibrate chart-relative strength honestly: explain exceptional creative/vocational capacity or public-scale potential without claiming guaranteed fame or ease, and always pair peak strengths with the contradictions in Part 0C.`,
     `3. Deliver all 6 non-repeating chapters across the 3 explicit levels: Level 1 (foundational-karma), Level 2 (dharma-and-destiny, artha-karma-mastery, kama-moksha-legacy), and Level 3 (lifetime-dasha-arc + current-activation).`,
     `4. CHRONOLOGICAL REQUIREMENT FOR CHAPTER 5 (lifetime-dasha-arc): ${
@@ -2278,7 +2291,7 @@ export async function generateSoulJourneyReading(
     }`,
     activeStarInstruction,
     `7. In "findingIds", copy ONLY verbatim IDs from this complete lossless allowed list: ${allowedFindingIds.join(", ")}.`,
-    `8. Return ONE valid JSON object matching the exact schema. FINAL VOICE CHECK: Write ALL reader-facing text in warm, honest, straight-talking everyday English — like sitting across a kitchen table telling a real person the truth about their life. Zero stiff corporate phrases ("strategic friction", "professional arena"), zero big academic words, zero Sanskrit terms, zero clinical jargon, and zero banned clichés. Give MORE concrete real-life detail in simple words anyone immediately understands. Name active fixed-star relationships naturally and immediately explain what they mean in plain everyday life, while preserving readable calendar years and age ranges in Chapter 5.`,
+    `8. Return ONE valid JSON object matching the exact schema. FINAL VOICE CHECK: Write ALL reader-facing text in warm, soulful, honest, straight-talking everyday English — like sitting across a kitchen table telling a real person the truth about their life. Zero stiff corporate phrases ("Creative Sovereignty", "strategic friction", "professional arena", "clear-eyed diplomacy", "disciplined resource stewardship", "pivotal negotiations", "principled dissent", "magnanimous authority", "institutional inertia"), zero big academic words, zero Sanskrit terms, zero clinical jargon, zero planet/sign/house/star names in prose, and zero banned clichés. Give MORE concrete real-life detail in simple words anyone immediately understands, while preserving readable calendar years and age ranges in Chapter 5.`,
   ].join("\n");
 
   const mandatoryGaps = [
@@ -2388,36 +2401,36 @@ export async function generateSoulJourneyReading(
       endOfLifeDate: anchors.dasha.endOfLifeDate,
       fixedStarSynthesisPlan: anchors.configurationIntelligence.fixedStarSynthesisPlan,
     });
-
-    const attemptCoverage = auditFixedStarNarrativeCoverage(
-      structured.sections.map(s => ({
-        id: s.id,
-        title: s.title,
-        text: `${s.soulShift}\n${s.prose}`,
-        findingIds: s.findingIds,
-      })),
-      anchors.configurationIntelligence.fixedStarSynthesisPlan
+    // Reader-facing prose stays free of fixed-star glossary dumps; only retry on real structural,
+    // cliché, jargon, chronological, end-of-life, or bare-bridge failures.
+    const actionableFailures = validation.failures.filter(
+      f => !/^Active fixed-star narrative coverage incomplete/i.test(f)
     );
+    const runtimeValidation: Omit<SoulJourneyValidationResult, "attempts"> = {
+      ...validation,
+      failures: actionableFailures,
+      passed: actionableFailures.length === 0,
+    };
+
     const attemptScore =
-      (validation.passed ? 100_000 : 0) +
-      attemptCoverage.interpretedContactCount * 100 -
-      validation.failures.length * 500;
+      (runtimeValidation.passed ? 100_000 : 0) -
+      actionableFailures.length * 500;
 
     if (attemptScore >= bestScore || !lastStructured) {
       bestScore = attemptScore;
       lastResponse = response;
       generation.selectedAttempt = attempts;
       lastStructured = structured;
-      lastValidation = validation;
+      lastValidation = runtimeValidation;
     }
 
-    if (validation.passed) {
+    if (runtimeValidation.passed) {
       break;
     }
 
     if (attempts < MAX_ATTEMPTS) {
       previousDraftJson = rawText;
-      correctionFeedback = validation.failures.map((f, i) => `${i + 1}. ${f}`).join("\n");
+      correctionFeedback = actionableFailures.map((f, i) => `${i + 1}. ${f}`).join("\n");
     }
   }
 

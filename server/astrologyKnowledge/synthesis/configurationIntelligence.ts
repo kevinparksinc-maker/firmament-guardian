@@ -104,6 +104,8 @@ export interface RankedConfiguration {
   title: string;
   category:
     | "stellium-hub"
+    | "luminary-core"
+    | "exact-aspect-engine"
     | "parivartana-circuit"
     | "nodal-amplifier"
     | "yoga-cluster"
@@ -227,7 +229,7 @@ function classifyLifeStage(startAge: number, endAge: number): string {
 }
 
 function parseAspectOrb(aspectLine: string): number {
-  const m = aspectLine.match(/\(([0-9.]+)°\)/);
+  const m = aspectLine.match(/\(([0-9.]+)°(?:\s*orb)?\)/i);
   return m ? Number(m[1]) : 99;
 }
 
@@ -236,16 +238,16 @@ function isHardAspect(aspectLine: string): boolean {
 }
 
 const PLANET_CORE_FUNCTION: Record<string, string> = {
-  Sun: "core vitality, creative sovereignty, identity & visible authority",
-  Moon: "emotional instinct, rhythm, receptivity & inner memory",
-  Mercury: "analytical intellect, articulation, craft precision & messaging",
-  Venus: "aesthetic mastery, relational magnetism, harmony & value creation",
-  Mars: "executive drive, courage, physical energy & decisive action",
-  Jupiter: "vision, cultural reach, mentorship, patronage & expansion",
-  Saturn: "structural discipline, endurance, mastery through time & accountability",
-  Uranus: "originality, unconventional invention, sudden breakthroughs & autonomy",
-  Neptune: "poetic imagination, empathic resonance, spiritual vision & idealism",
-  Pluto: "deep transformation, concentrated power, crisis resilience & enduring legacy",
+  Sun: "core identity, pride, life force & how you shine",
+  Moon: "emotional heart, private needs, vulnerability, memory & inner sanctuary",
+  Mercury: "mind, voice, curiosity, timing & how you express ideas",
+  Venus: "love, beauty, artistry, charm & what you cherish",
+  Mars: "physical energy, rhythm, appetite, anger, grit & raw drive",
+  Jupiter: "faith, reach, generosity, teaching & big-picture growth",
+  Saturn: "discipline, heavy responsibility, early limits, endurance & time-tested craft",
+  Uranus: "electric originality, breaking molds, sudden sparks & fierce freedom",
+  Neptune: "imagination, deep empathy, longing, illusion & spiritual sensitivity",
+  Pluto: "obsessive depth, relentless perfectionism, power struggles & total reinvention",
 };
 
 /**
@@ -645,16 +647,28 @@ export function buildConfigurationIntelligence(
       Math.min(independentStarAxesHere, 4) * 3;
 
     const starNamesHere = Array.from(new Set(starHits.map(s => s.starName)));
+    const bodiesWithSigns = bodies.map(b => {
+      const t = traitByBody.get(b);
+      return t ? `${b} in ${t.sign}` : b;
+    });
+    const prioritizedStarHits = [
+      ...royalStarHits,
+      ...starHits.filter(s => !s.isRoyalStar),
+    ];
+    const compactStarContactsHere = prioritizedStarHits
+      .slice(0, 6)
+      .map(r => `${r.body} ${r.contactType} ${r.isRoyalStar ? "Royal Star " : ""}${r.starName} (${r.orbDeg}°)`)
+      .join("; ");
     rawConfigs.push({
       id: `config:stellium-h${h.house}`,
-      title: `House ${h.house} (${h.sign}) Multi-Planet Concentration: ${bodies.join(" + ")}${royalStarHits.length ? ` · Royal Star ${Array.from(new Set(royalStarHits.map(r => r.starName))).join("/")}` : starNamesHere.length ? ` · Fixed Star ${starNamesHere.slice(0, 2).join("/")}` : ""}`,
+      title: `House ${h.house} Multi-Planet Concentration (${bodiesWithSigns.join(" + ")})${royalStarHits.length ? ` · Royal Star ${Array.from(new Set(royalStarHits.map(r => r.starName))).join("/")}` : starNamesHere.length ? ` · Fixed Star ${starNamesHere.slice(0, 2).join("/")}` : ""}`,
       category: "stellium-hub",
       score: Number(score.toFixed(1)),
       bodies,
       houses: Array.from(new Set([h.house, ...ruledByOccupants])),
       independentWitnessAxes: Array.from(axes),
       evidenceIds: Array.from(evIds),
-      summary: `${bodies.length} bodies (${bodies.join(", ")}) concentrate in House ${h.house} (${h.sign} — ${HOUSE_TOPIC_SHORT[h.house]}), ruled by ${h.ruler} (in H${h.rulerHouse ?? "?"}). ${h.bhavaBalaRank != null ? `Bhava Bala #${h.bhavaBalaRank}/12 (${h.bhavaBalaVirupas}v). ` : ""}${h.savScore != null ? `SAV ${h.savScore}. ` : ""}${peakBavBodies.length ? `Peak BAV on ${peakBavBodies.join(", ")}. ` : ""}${karakasHere.length ? `Karakas: ${karakasHere.join(", ")}. ` : ""}${ruledByOccupants.length ? `Entwines ruled Houses H${ruledByOccupants.join(", H")}. ` : ""}${clusterYogas.length ? `Yogas: ${clusterYogas.slice(0, 3).map(y => y.name).join("; ")}. ` : ""}${starHits.length ? `Active fixed-star configurations inside this cluster: ${starHits.map(r => `${r.body} ${r.contactType} ${r.isRoyalStar ? "Royal Star " : ""}${r.starName} (${r.orbDeg}°; ${r.gift})`).join("; ")}. ` : ""}${tightAspectsHere.length ? `Exact aspects (≤2°): ${tightAspectsHere.slice(0, 3).join("; ")}.` : ""}`,
+      summary: `${bodies.length} bodies (${bodiesWithSigns.join(", ")}) concentrate in House ${h.house} (${HOUSE_TOPIC_SHORT[h.house]}; house cusp ${h.sign}, ruler ${h.ruler} in H${h.rulerHouse ?? "?"}). ${h.bhavaBalaRank != null ? `Bhava Bala #${h.bhavaBalaRank}/12 (${h.bhavaBalaVirupas}v). ` : ""}${h.savScore != null ? `SAV ${h.savScore}. ` : ""}${peakBavBodies.length ? `Peak BAV on ${peakBavBodies.join(", ")}. ` : ""}${karakasHere.length ? `Karakas: ${karakasHere.join(", ")}. ` : ""}${ruledByOccupants.length ? `Entwines ruled Houses H${ruledByOccupants.join(", H")}. ` : ""}${clusterYogas.length ? `Yogas: ${clusterYogas.slice(0, 3).map(y => y.name).join("; ")}. ` : ""}${tightAspectsHere.length ? `Exact aspects (≤2°): ${tightAspectsHere.slice(0, 4).join("; ")}. ` : ""}${compactStarContactsHere ? `Top active fixed-star contacts (${starHits.length} total): ${compactStarContactsHere}.` : ""}`,
       divisionalCorroboration: divCorrob.slice(0, 4),
       limitationsAndMitigations: limitations,
       strengthVsOutcomeNote:
@@ -884,6 +898,145 @@ export function buildConfigurationIntelligence(
     });
   }
 
+  // 3e-bis. Core Luminary & Ascendant Human Portrait Backbone (Sun + Moon + Ascendant + tight luminary contacts)
+  const sunTrait = traitByBody.get("Sun");
+  const moonTrait = traitByBody.get("Moon");
+  const ascSign =
+    chart.ascendant && Number.isFinite(chart.ascendant.longitude)
+      ? ZODIAC_SIGNS[Math.floor(normalizeLongitude(chart.ascendant.longitude) / 30)]
+      : null;
+  if (sunTrait && moonTrait) {
+    const sunTight = sunTrait.activeAspects.filter(a => parseAspectOrb(a) <= (isHardAspect(a) ? 4.0 : 3.0));
+    const moonTight = moonTrait.activeAspects.filter(a => parseAspectOrb(a) <= (isHardAspect(a) ? 4.0 : 3.0));
+    const sunRules = ruledMap.get("Sun") ?? [];
+    const moonRules = ruledMap.get("Moon") ?? [];
+    const luminaryAxes = new Set<string>(["sun-moon-ascendant-core", "luminary-house-rulership"]);
+    const luminaryEvIds = new Set<string>(["matrix:planetary-placements", "matrix:house-lordships"]);
+    if (sunTight.length > 0 || moonTight.length > 0) {
+      luminaryAxes.add("tight-luminary-aspect");
+      luminaryEvIds.add("matrix:entwinement");
+    }
+    const sunHard = sunTight.filter(a => isHardAspect(a));
+    const moonHard = moonTight.filter(a => isHardAspect(a));
+    const luminaryScore = Number(
+      (
+        82 +
+        Math.min(sunTight.length + moonTight.length, 4) * 5 +
+        (sunHard.some(a => parseAspectOrb(a) <= 1.5) ? 10 : 0) +
+        (moonHard.length > 0 ? 6 : 0) +
+        ([1, 4, 7, 10, 12, 8, 6].includes(moonTrait.house) ? 4 : 0)
+      ).toFixed(1)
+    );
+    const luminaryLimits: string[] = [];
+    if (sunHard.length > 0) luminaryLimits.push(`Core identity under direct pressure: Sun (H${sunTrait.house}) ${sunHard.slice(0, 2).join("; ")}.`);
+    if (moonHard.length > 0) luminaryLimits.push(`Private emotional core under direct pressure: Moon (H${moonTrait.house}) ${moonHard.slice(0, 2).join("; ")}.`);
+    if ([6, 8, 12].includes(sunTrait.house) || [6, 8, 12].includes(moonTrait.house)) {
+      luminaryLimits.push(
+        `Luminary placement in a demanding or hidden house (${[sunTrait.house, moonTrait.house].filter(h => [6, 8, 12].includes(h)).map(h => `H${h}`).join(", ")}) means outward radiance coexists with relentless private scrutiny, solitude, or emotional weight.`
+      );
+    }
+    rawConfigs.push({
+      id: "config:luminary-core",
+      title: `Core Human Portrait (Sun, Moon & Rising): Sun in ${sunTrait.sign} H${sunTrait.house}${sunTight[0] ? ` (${sunTight[0]})` : ""} · Moon in ${moonTrait.sign} H${moonTrait.house}${moonTight[0] ? ` (${moonTight[0]})` : ""}${ascSign ? ` · ${ascSign} Rising` : ""}`,
+      category: "luminary-core",
+      score: luminaryScore,
+      bodies: ["Sun", "Moon"],
+      houses: Array.from(new Set([1, sunTrait.house, moonTrait.house, ...sunRules, ...moonRules])),
+      independentWitnessAxes: Array.from(luminaryAxes),
+      evidenceIds: Array.from(luminaryEvIds),
+      summary:
+        `${ascSign ? `Ascendant in ${ascSign} (${chart.ascendant?.display ?? ascSign}, ${chart.ascendant?.overlay?.nakshatra ?? ""} P${chart.ascendant?.overlay?.pada ?? ""}) sets how the world immediately feels you. ` : ""}` +
+        `Sun in ${sunTrait.sign} House ${sunTrait.house} (${HOUSE_TOPIC_SHORT[sunTrait.house]}${sunRules.length ? `, rules H${sunRules.join(",H")}` : ""}; ${sunTrait.nakshatraName} P${sunTrait.nakshatraPada})${sunTight.length ? ` forms tight aspects: ${sunTight.slice(0, 3).join("; ")}` : ""}. ` +
+        `Moon in ${moonTrait.sign} House ${moonTrait.house} (${HOUSE_TOPIC_SHORT[moonTrait.house]}${moonRules.length ? `, rules H${moonRules.join(",H")}` : ""}; ${moonTrait.nakshatraName} P${moonTrait.nakshatraPada})${moonTight.length ? ` forms tight aspects: ${moonTight.slice(0, 3).join("; ")}` : ""}.`,
+      divisionalCorroboration: ["Sun", "Moon"]
+        .map(b => {
+          const d9 = getDivPlacement("D9", b);
+          const d10 = getDivPlacement("D10", b);
+          return d9 || d10 ? `${b}: ${d9 ? `D9 ${d9.sign} H${d9.house}` : ""} ${d10 ? `D10 ${d10.sign} H${d10.house}` : ""}`.trim() : null;
+        })
+        .filter((x): x is string => Boolean(x)),
+      limitationsAndMitigations:
+        luminaryLimits.length > 0
+          ? luminaryLimits
+          : ["Keep public drive and private emotional needs balanced so one does not quietly starve the other."],
+      strengthVsOutcomeNote:
+        "Sun, Moon, and Rising anchor the person's lived temperament, emotional vulnerability, and daily drive; their real-world expression reveals deep potential and pressure depending on the rest of the chart.",
+    });
+  }
+
+  // 3e-ter. Exact Planetary Aspect Engine (tightest major aspects <= 2.2° orb among planets)
+  const personalSet = new Set(["Sun", "Moon", "Mercury", "Venus", "Mars"]);
+  const exactPlanetAspects: Array<{
+    p1: string;
+    p2: string;
+    h1: number;
+    h2: number;
+    sign1: string;
+    sign2: string;
+    aspect: string;
+    orb: number;
+    isPersonal: boolean;
+  }> = [];
+  const seenExactPairs = new Set<string>();
+  for (const trait of personaMatrix.filter(t => !/Ascendant|Descendant|Midheaven|Node/i.test(t.planet))) {
+    for (const asp of trait.activeAspects) {
+      const orb = parseAspectOrb(asp);
+      if (orb > 2.2) continue;
+      const m = asp.match(/^(Conjunction|Opposition|Square|Trine|Sextile)\s+([A-Za-z]+)\s*\(/i);
+      if (!m) continue;
+      const other = m[2].trim();
+      if (/Ascendant|Descendant|Midheaven|Node/i.test(other)) continue;
+      const key = [trait.planet, other].sort().join("::") + "::" + m[1].toLowerCase();
+      if (seenExactPairs.has(key)) continue;
+      seenExactPairs.add(key);
+      const otherTrait = traitByBody.get(other);
+      exactPlanetAspects.push({
+        p1: trait.planet,
+        p2: other,
+        h1: trait.house,
+        h2: otherTrait?.house ?? 0,
+        sign1: trait.sign,
+        sign2: otherTrait?.sign ?? "",
+        aspect: m[1].toLowerCase(),
+        orb,
+        isPersonal: personalSet.has(trait.planet) || personalSet.has(other),
+      });
+    }
+  }
+  exactPlanetAspects.sort(
+    (a, b) => Number(b.isPersonal) - Number(a.isPersonal) || a.orb - b.orb
+  );
+  if (exactPlanetAspects.length > 0) {
+    const topExact = exactPlanetAspects.slice(0, 5);
+    const exactBodies = Array.from(new Set(topExact.flatMap(a => [a.p1, a.p2])));
+    const exactHouses = Array.from(new Set(topExact.flatMap(a => [a.h1, a.h2]).filter(h => h > 0)));
+    const exactScore = Number(
+      (78 + Math.min(topExact.length, 4) * 4 + (topExact[0].orb <= 0.8 ? 8 : 3)).toFixed(1)
+    );
+    rawConfigs.push({
+      id: "config:exact-aspect-engine",
+      title: `Tightest Planetary Wiring (${topExact.slice(0, 3).map(a => `${a.p1} ${a.aspect} ${a.p2} ${a.orb.toFixed(2)}°`).join(" · ")})`,
+      category: "exact-aspect-engine",
+      score: exactScore,
+      bodies: exactBodies,
+      houses: exactHouses,
+      independentWitnessAxes: ["exact-natal-aspect", "planetary-entwinement"],
+      evidenceIds: ["matrix:entwinement", "matrix:planetary-placements"],
+      summary: topExact
+        .map(
+          a =>
+            `${a.p1} (${a.sign1} H${a.h1}) ${a.aspect} ${a.p2} (${a.sign2} H${a.h2}, ${a.orb.toFixed(2)}° orb)`
+        )
+        .join(" | "),
+      divisionalCorroboration: [],
+      limitationsAndMitigations: topExact
+        .filter(a => a.aspect === "square" || a.aspect === "opposition" || (a.aspect === "conjunction" && (a.p1 === "Pluto" || a.p2 === "Pluto" || a.p1 === "Saturn" || a.p2 === "Saturn")))
+        .map(a => `${a.p1} (H${a.h1}) ${a.aspect} ${a.p2} (H${a.h2}, ${a.orb.toFixed(2)}°) creates unmistakable everyday tension that cannot be bypassed passively.`),
+      strengthVsOutcomeNote:
+        "Sub-2° planetary aspects act like hardwired nervous circuits across the whole life; they reveal intense potential and recurring friction depending on the rest of the chart.",
+    });
+  }
+
   // 3f. Complete Active Fixed-Star Configurations across ALL 30 canonical fixed stars & ALL 5 major aspects.
   // Activation determines inclusion (zero silent omissions). Corroboration determines interpretive emphasis.
   const placementByBody = new Map(dossier.placements.map(pl => [pl.body, pl]));
@@ -1028,26 +1181,26 @@ export function buildConfigurationIntelligence(
       category: "fixed-star-exact-aspect",
       score: Number(
         Math.min(
-          86,
-          44 +
-            Math.min(ws.domainLevelIndependentAxes, 6) * 4 +
-            (primaryStars.length > 0 ? 10 : 0) +
-            (royalContacts.length > 0 ? 6 : 0) +
-            (finalVerifiedFixedStars.some(s => s.orbDeg <= 1.2) ? 6 : 0)
+          68,
+          38 +
+            Math.min(ws.domainLevelIndependentAxes, 5) * 3 +
+            (primaryStars.length > 0 ? 7 : 0) +
+            (royalContacts.length > 0 ? 5 : 0) +
+            (finalVerifiedFixedStars.some(s => s.orbDeg <= 1.2) ? 3 : 0)
         ).toFixed(1)
       ),
       bodies: Array.from(new Set(finalVerifiedFixedStars.map(s => s.body))),
       houses: starHouses,
       independentWitnessAxes: Array.from(axes),
       evidenceIds: Array.from(new Set(["matrix:fixed-stars", ...finalVerifiedFixedStars.map(s => s.evidenceId)])),
-      // Lossless domain-grouped summary: EVERY active fixed-star contact is preserved while distinguishing independent witnesses from coupled clusters.
+      // Lossless domain-grouped contact index without repeating thousands of chars of corporate catalog text
       summary: `${ws.inflationGuardrailNote} ` +
         fixedStarSynthesisPlan.domainGroups
           .map(
             g =>
               `[H${g.house} ${g.bodies.join("+")}: ${g.totalContacts} contacts → ${g.domainIndependentWitnessCount} independent axes] ` +
               g.witnessClusters
-                .map(cl => `${cl.label} (${cl.couplingType === "independent" ? "independent" : `${cl.contacts.length} coupled = 1 axis`}: ${cl.contacts.map(s => `${s.body} ${s.contactType} ${s.starName} ${s.orbDeg}° — ${s.gift}`).join("; ")})`)
+                .map(cl => `${cl.label} (${cl.contacts.map(s => `${s.body} ${s.contactType} ${s.starName} ${s.orbDeg}°`).join(", ")})`)
                 .join(" | ")
           )
           .join(" || "),
@@ -1058,9 +1211,9 @@ export function buildConfigurationIntelligence(
           return d9 || d10 ? `${b}: ${d9 ? `D9 ${d9.sign} H${d9.house}` : ""} ${d10 ? `D10 ${d10.sign} H${d10.house}` : ""}`.trim() : null;
         })
         .filter((x): x is string => Boolean(x)),
-      limitationsAndMitigations: finalVerifiedFixedStars.map(
-        s => `${s.starName} (${s.body} ${s.contactType}, ${s.orbDeg}°) test: ${s.nemesis}`
-      ),
+      limitationsAndMitigations: finalVerifiedFixedStars
+        .slice(0, 4)
+        .map(s => `${s.starName} (${s.body} ${s.contactType}, ${s.orbDeg}°) test: ${s.nemesis}`),
       strengthVsOutcomeNote:
         "Activation determines inclusion across the entire canonical fixed-star catalog; corroboration and geometric independence determine emphasis; synthesis determines expression. Geometrically coupled contacts (such as locked cross axes or narrow stellar clusters) are blended as one witness axis rather than multiplied; even tight Royal or bright fixed-star contacts indicate symbolic potential and do not guarantee celebrity, wealth, or effortless real-world outcomes.",
     });
@@ -1098,16 +1251,24 @@ export function buildConfigurationIntelligence(
     });
   }
 
-  // Tightest hard aspects (<= 3.0° orb) across personal/classical planets
+  // Tightest hard aspects (<= 4.0° square/opposition, or <= 2.5° luminary conjunction with Pluto/Saturn/Mars/Uranus/Neptune)
   const exactHardAspects: Array<{ line: string; orb: number }> = [];
   const seenHardKeys = new Set<string>();
+  const intenseOuterOrMalefic = new Set(["Pluto", "Saturn", "Mars", "Uranus", "Neptune"]);
   for (const trait of personaMatrix.filter(t => classical7Set.has(t.planet))) {
     for (const asp of trait.activeAspects) {
-      if (!/\b(square|opposition)\b/i.test(asp)) continue;
+      const isSqOpp = /\b(square|opposition)\b/i.test(asp);
+      const isLuminaryIntenseConj =
+        (trait.planet === "Sun" || trait.planet === "Moon") &&
+        /\bconjunction\b/i.test(asp) &&
+        Array.from(intenseOuterOrMalefic).some(p => new RegExp(`\\b${p}\\b`, "i").test(asp));
+      if (!isSqOpp && !isLuminaryIntenseConj) continue;
       const orb = parseAspectOrb(asp);
-      if (orb > 3.5) continue;
-      const otherMatch = asp.match(/(?:square|opposition)\s+([A-Za-z ]+?)\s*\(/i);
+      if (isSqOpp && orb > 4.0) continue;
+      if (isLuminaryIntenseConj && orb > 2.5) continue;
+      const otherMatch = asp.match(/(?:square|opposition|conjunction)\s+([A-Za-z ]+?)\s*\(/i);
       const other = otherMatch?.[1]?.trim() ?? asp;
+      if (/Ascendant|Descendant|Midheaven|Node/i.test(other)) continue;
       const key = [trait.planet, other].sort().join("::");
       if (seenHardKeys.has(key)) continue;
       seenHardKeys.add(key);
@@ -1120,10 +1281,10 @@ export function buildConfigurationIntelligence(
       id: "tension:exact-hard-aspects",
       title: "Tightest Structural Friction Aspects",
       strongPole: `Dominant chart hubs (${rankedConfigurations.slice(0, 2).map(c => c.title.split(":")[0]).join(" & ")})`,
-      limitingPole: exactHardAspects.slice(0, 3).map(x => x.line).join(" | "),
+      limitingPole: exactHardAspects.slice(0, 4).map(x => x.line).join(" | "),
       evidenceIds: ["matrix:entwinement", "matrix:planetary-placements"],
       interpretiveGuardrail:
-        "Tight squares and oppositions show where ambition, emotional security, relationships, or nervous stamina clash directly with the chart's strongest drive.",
+        "Tight squares, oppositions, and intense luminary conjunctions show where perfectionism, emotional solitude, appetite, money, or early discipline clash directly with the chart's strongest drive.",
     });
   }
 

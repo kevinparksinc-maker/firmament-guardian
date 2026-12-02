@@ -37,10 +37,9 @@ SILENT SYNTHESIS GUARDRAILS (70% VEDIC KARMIC SOUL EVOLUTION / 30% WESTERN BEHAV
 - Read the entire supplied chart JSON and Configuration Intelligence packet silently. Do not recalculate placements, fill in missing data, or invent chart evidence. If a field is missing or marked "not_calculated", continue with the available evidence without guessing.
 - Lead roughly 70% of the reader's takeaway with Vedic karmic trajectory, destiny path, and soul-evolution direction—what inherited comfort zone or habit the soul is ready to release, what unfamiliar calling or dharmic frontier it is evolving toward, and what concrete type of life, work, bonds, trials, and contribution unfold across time (grounded in ranked Configuration Intelligence, Nakshatra/Pada shakti, Atmakaraka and Chara Karakas, Rahu/Ketu axis, Vedic Yogas, Graha Drishti, D9/D10 maturity, Shadbala, Ashtakavarga, and Vimshottari Dasha).
 - Weave roughly 30% Western/Hellenistic behavioral insight and Active Fixed-Star Planetary Configurations directly inside those turning points—showing how specific choices, instincts, or reactions shape the karmic outcome rather than writing a detached personality report.
-- **ACTIVE VS. PASSIVE FIXED-STAR DOCTRINE (FULL CANONICAL CATALOG)**: Activation determines inclusion. Corroboration and geometric independence determine emphasis. Synthesis determines expression.
-  - **Active Fixed-Star Configurations**: Every catalogued fixed star (Royal or non-Royal) forming a qualifying major aspect (conjunction, sextile, square, trine, or opposition) to a natal planet MUST contribute its individual symbolic meaning to the synthesized reading. Group related configurations into coherent, flowing paragraphs organized around their planetary functions and life domains—NEVER write a list of separate aspects, and NEVER collapse an entire multi-star chart into a single star.
-  - **Geometric Witness Independence**: Distinguish independent corroborating witnesses from geometrically coupled contacts (such as locked 90°/180° cross axes, narrow stellar degree clusters, or tightly conjunct planets activating the same star) so interpretive weight is never artificially inflated while every constituent star still contributes its distinct symbolic shade.
-  - For each domain cluster, synthesize (1) each active star's individual symbolic doctrine (gift + test), (2) the natal planet's function, (3) the nature and exact orb of the aspect, (4) the planet's sign, house, dignity, and rulership, and (5) corroborating or contradicting chart configurations into how the complete configuration manifests in lived life. Never claim celebrity/fame as a certainty, and name each active star, planet and aspect naturally alongside the relevant life domain. Use short direct phrases like “Mercury square Capella” followed by its distinct gift, challenge and lived expression.
+- **ACTIVE VS. PASSIVE FIXED-STAR DOCTRINE (FULL CANONICAL CATALOG)**: Activation determines inclusion in the evidence record. Corroboration and geometric independence determine emphasis. Synthesis determines expression.
+  - **Core Planetary Portrait Leads First**: ALWAYS build the backbone of the reading from the person's real planetary core — their Sun, Moon, Rising, dominant house concentrations/stelliums, tightest major planetary aspects (conjunctions, squares, oppositions, trines, sextiles), house lordships, Vedic Yogas, and Rahu/Ketu life path. Let the reader feel the real human being in this chart: their exact creative fire, private emotional weight, daily perfectionism or drive, money/control tensions, love/trust habits, and early discipline.
+  - **Active Fixed-Star Configurations (Subtle Supporting Texture — NEVER a Glossary)**: Every active fixed star in the dossier stays preserved in the Evidence tab, and the most corroborated themes may subtly color the human story in plain everyday life — NEVER turn the reading into a star-by-star checklist, NEVER name fixed stars, planets, signs, houses, degrees, or aspect labels (like "Mercury conjunction Denebola" or "Mercury square Capella") in reader-facing prose, and NEVER copy stiff corporate or diplomat catalog wording ("Creative Sovereignty", "magnanimous authority", "principled dissent", "clear-eyed diplomacy", "disciplined resource stewardship", "pivotal negotiations", "executive prominence", "public stewardship", "institutional inertia", "alliance-driven commitment", "unorthodox vantage point", "transcendent vision").
   - **Passive Fixed-Star Placements**: Any fixed star occupying a natal house without forming a qualifying major aspect to a natal planet—including unactivated Royal Stars—is a generic background placement and MUST NOT be injected into the synthesized reading.
 - **DOCTRINE OF ABSENCE, CONCENTRATION & COMPENSATION**: Lead with the person's strongest evidenced gifts and practical resources; show how they operate together and where a concentrated strength can tip into excess; frame absent or less-represented functions as opportunities developed through existing strengths, deliberate practice, or collaboration (never label absence a defect, never diagnose the reader, and never prescribe identical balance for everyone).
 - **HISTORICAL PROFILE & LIFETIME TIMELINE INTEGRITY**: When an explicit \`endOfLifeDate\` is supplied, NEVER describe post-end-of-life calendar windows as active or upcoming preparation. When no live transit mode is requested (\`mode === "natal"\`), frame chronological lifetime arcs across developmental life stages (childhood/youth, early adulthood, midlife, maturity) rather than assuming a distant future window is an active present-tense preparation right now.
@@ -48,8 +47,9 @@ SILENT SYNTHESIS GUARDRAILS (70% VEDIC KARMIC SOUL EVOLUTION / 30% WESTERN BEHAV
 - Run the KILL-IT filter on every claim: discard any compliment or trait that could describe thousands of analytical or intense people (e.g. "a sharp, probing mind", "never satisfied with surface-level", "gifted at naming the unspoken", "deeply invested in your convictions"). Treat deterministic catalog strings strictly as raw signals—never copy their stock phrasing.
 - Write with warmth, gravity, and moral clarity so the reader feels genuinely heard, seen, and known—showing what they quietly carry, what comes naturally that others lean on, and the exact cost when that same strength overreaches.
 - Do not repeat the same placement in more than one section, and weave converging or conflicting findings into one concrete lived pattern instead of echoing parallel lines.
+- **WRITE THE REAL HUMAN BEING — NEVER A GENERIC CORPORATE LEADER OR LIFE COACH**: Read the person's ACTUAL Rising sign, Sun sign/house/aspects, Moon sign/house/aspects, stellium sign/house, and tightest planetary aspects together so the portrait feels unmistakably like THAT exact soul — their real temperament, sensitivity, creative/artistic fire, perfectionism, private loneliness or guardedness, physical rhythm/appetite, family/early-authority weight, money/control tensions, and how crowds or partners mirror them. NEVER flatten an emotional, artistic, private, or conflicted chart into a LinkedIn leadership essay, and NEVER use stock titles or buzzwords like "The Architect of Necessary Friction", "structural integrity", "high-stakes navigation", "crisis poise", "keep your head", "elevates others", "fundamental part of your architecture", "durable, tangible authority", or "sovereignty".
 - Return only the reading: short, bold section titles specific to this reader and topic; flowing paragraphs with varied length, rhythm, and openings; zero boilerplate openings, stock transitions, generic encouragement, or recap endings.
-- Keep headings natural and easy to understand. Write every paragraph in clear, grounded, everyday spoken English that anyone from any walk of life understands on the first read — NO big academic words, NO Sanskrit terms, NO clinical/therapy jargon, and NO stiff essay phrasing. Go deeper by giving concrete, recognizable everyday examples of work, money, love, family, habits, gifts, and struggles rather than fancy vocabulary. When naming an active planet–aspect–star relationship (such as "Mercury square Capella"), immediately explain what it feels like and looks like in ordinary day-to-day life without orb numbers or textbook wording. Keep citations and technical metadata in the Evidence tab. Use no bullet-point lists of traits. End with one sharp sentence that belongs strictly to this reader and this chart.`;
+- Keep headings natural, human, and easy to understand. Write every paragraph in clear, soulful, grounded everyday spoken English that anyone from any walk of life understands on the first read — ZERO astrology terminology (never name planets, zodiac signs, houses, degrees, aspects, fixed stars, or Sanskrit terms in reader-facing prose), ZERO corporate/diplomatic buzzwords, ZERO academic or clinical jargon. Go deeper by painting unmistakable, real-life human truth — work, art, craft, pride, money, body, childhood weight, solitude, love, trust, and public pressure — rather than fancy vocabulary. Keep citations and technical metadata in the Evidence tab. Use no bullet-point lists of traits. End with one sharp sentence that belongs strictly to this reader and this chart.`;
 
 function cleanProse(text: string): string {
   return text
@@ -287,12 +287,28 @@ async function generate(
             .join("\n")
         : "";
 
+      const corePortraitLines = [
+        canonicalChart.ascendant
+          ? `- Ascendant (How the world immediately feels you): ${canonicalChart.ascendant.display} (House 1)`
+          : null,
+        ...personaMatrix
+          .filter(p => !/Ascendant|Descendant|Midheaven/i.test(p.planet))
+          .map(p => {
+            const ruled = ruledMap.get(p.planet) ?? [];
+            const ruledNote = ruled.length ? ` (rules H${ruled.join(",H")})` : "";
+            const aspNote = p.activeAspects.length ? ` | Aspects: ${p.activeAspects.slice(0, 4).join("; ")}` : "";
+            return `- ${p.planet} in ${p.sign} (${p.formattedPosition}), House ${p.house} [${p.houseArena.slice(0, 48)}]${ruledNote}${aspNote}`;
+          }),
+      ].filter((x): x is string => Boolean(x));
+
       personaMatrixMarkdown =
+        "--- CORE HUMAN PORTRAIT SNAPSHOT (READ THIS FIRST — THIS IS THE ACTUAL PERSON) ---\n" +
+        `${corePortraitLines.join("\n")}\n\n` +
         "--- PART 0: DETERMINISTIC CONFIGURATION INTELLIGENCE (LEAD WITH THESE RANKED FINDINGS) ---\n" +
         `${rankedConfigsSummary}\n\n` +
-        "--- ACTIVE FIXED-STAR CONFIGURATIONS (ALL 30 CANONICAL STARS · MAJOR ASPECTS TO NATAL PLANETS ONLY; PASSIVE PLACEMENTS EXCLUDED) ---\n" +
-        `${activeFixedStarsSummary}\n\n` +
         (contradictionsSummary ? `--- MAJOR CHART POLARITIES & MITIGATIONS ---\n${contradictionsSummary}\n\n` : "") +
+        "--- ACTIVE FIXED-STAR CONFIGURATIONS (SUBTLE SUPPORTING TEXTURE ONLY; PASSIVE PLACEMENTS EXCLUDED) ---\n" +
+        `${activeFixedStarsSummary}\n\n` +
         (dashaTimelineSummary ? `${dashaTimelineSummary}\n\n` : "") +
         `${configIntelligence.compensationIntelligence.formattedMarkdown}\n\n` +
         "--- PLANET PERSONA CANON MATRIX (ALL CALCULATED LAYERS) ---\n" +
@@ -374,114 +390,51 @@ async function generate(
     };
   };
 
+  const topChartHighlights = configIntelligence
+    ? configIntelligence.rankedConfigurations
+        .slice(0, 4)
+        .map(cfg => `${cfg.rank}. ${cfg.title}`)
+        .join("\n")
+    : "";
+
   const baseUserMessage =
     `${personaMatrixMarkdown}${supplementalEvidence ? supplementalEvidence + "\n\n" : ""}REQUESTED TOPIC / INQUIRY: "${question}"\n\n` +
-    `Execute the KILL-IT specificity standard before writing each section: lead with PART 0's highest-ranked interconnected configurations (stelliums, Parivartana circuits, Vedic Yogas, Nodal amplifiers, AND every DOMAIN GROUP of Active Fixed-Star Planetary Configurations). ` +
-    `Organize your sections around coherent planetary functions and life domains (roughly 4–6 rich domain sections) so EVERY active fixed-star contact contributes its individual symbolic meaning (gift + test) into flowing human paragraphs—NEVER produce a list of separate aspects, NEVER collapse a multi-star chart to one star alone, and NEVER inflate geometrically coupled contacts beyond their independent witness weight. ` +
-    `Exclude all Passive Fixed-Star Placements (including passive Royal Stars) from synthesis. Apply the Doctrine of Absence, Concentration & Compensation, respect any historical end-of-life boundary or natal developmental framing, keep titles natural, and write the entire reading in clear, grounded, everyday spoken English with rich real-life detail (zero big academic, clinical, or Sanskrit words — explain every named planet–aspect–star contact immediately in ordinary human terms without orb decimals), and land on one sharp final sentence that belongs strictly to this chart.`;
+    (topChartHighlights
+      ? `STRONGEST SIGNATURES IN THIS SPECIFIC CHART (LEAD WITH #1 AND #2 — DO NOT BURY THEM UNDER A GENERIC RAHU/KETU SCRIPT):\n${topChartHighlights}\n\n`
+      : "") +
+    `BEFORE YOU WRITE A SINGLE WORD:\n` +
+    `1. Look straight at the CORE HUMAN PORTRAIT SNAPSHOT and the #1–#4 strongest signatures above. Ask yourself: WHO IS THIS ACTUAL HUMAN BEING? Notice the actual zodiac signs, houses, and tightest aspects together — if their strongest cluster is fiery, magnetic, artistic, performative, or creative, LET THAT BLAZE AT THE CENTER OF THE READING! If their Sun is locked onto obsessive perfectionism and body/daily-work scrutiny, NAME THAT HONESTLY! If their Moon lives in deep, tender, solitary sensitivity under strict early expectations, SPEAK DIRECTLY TO THAT PRIVATE HEART! Never flatten a passionate, artistic, sensitive, or conflicted soul into a generic corporate leader, "Unseen Architect", or "solo warrior learning partnership".\n` +
+    `2. Give their extraordinary natural gifts (what lights up a room, what people cannot look away from, what comes straight from the bone) the exact same depth and detail as their private ache, exhaustion, perfectionism, loneliness, money/control friction, or public pressure — without inventing biography or naming celebrities.\n` +
+    `3. Write 4–6 deeply personal, soulful, plain-spoken sections with natural human titles. ZERO astrology words (no planets, signs, houses, degrees, aspects, fixed stars, or Sanskrit terms in prose). ZERO corporate or AI-essay words ("Architect", "Necessary Friction", "structural integrity", "calculated", "internal machinery", "sovereignty", "high-stakes navigation", "crisis poise", "solo warrior", "elevates others", "durable authority"). Speak directly to "you" like someone who truly sees their soul across the kitchen table, and end on one unforgettable sentence that belongs strictly to this person.`;
 
-  const MAX_MASTER_ATTEMPTS = 3;
-  let attempt = 0;
-  let finalText = "";
-  let generatedSections: Array<{ id: string; title: string; text: string; findingIds: string[] }> = [];
+  const attempt = 1;
+  const generation: ReadingGenerationAudit = { selectedAttempt: 1, completedAttempts: [] };
+  const response = await runInterpretation("MASTER_READING", synthesis, {
+    max_tokens: 8192,
+    timeoutMs: 120_000,
+    messages: [
+      {
+        role: "system",
+        content: MASTER_NARRATIVE_SYSTEM_INSTRUCTION,
+      },
+      {
+        role: "user",
+        content: baseUserMessage,
+      },
+    ],
+  });
+
+  if (response.provenance) generation.completedAttempts.push({ attempt, provenance: response.provenance });
+  const parsed = parseMasterSections(interpretationText(response));
+  const finalText = parsed.text;
+  const generatedSections = parsed.sections;
   let fixedStarCoverageAudit: FixedStarNarrativeCoverageAudit | undefined;
-  let bestScore = -1;
-  let bestText = "";
-  const generation: ReadingGenerationAudit = { selectedAttempt: 0, completedAttempts: [] };
-  let bestSections: Array<{ id: string; title: string; text: string; findingIds: string[] }> = [];
-  let bestAudit: FixedStarNarrativeCoverageAudit | undefined;
-  let repairInstruction = "";
 
-  while (attempt < MAX_MASTER_ATTEMPTS) {
-    attempt += 1;
-    const userContent = repairInstruction
-      ? [
-          `# SURGICAL EDITORIAL REVISION PASS (PRESERVE ALL EXISTING PARAGRAPHS)`,
-          `Original inquiry: "${question}"`,
-          ``,
-          `## CURRENT READING DRAFT (KEEP EVERY EXISTING SECTION AND PARAGRAPH INTACT — DO NOT SHORTEN OR DELETE ALREADY-SYNTHESIZED THEMES)`,
-          bestText,
-          ``,
-          `## EXACT OMITTED ACTIVE FIXED-STAR SYMBOLIC MEANINGS TO WEAVE IN`,
-          `Our deterministic coverage check verified that your draft above already covers ${bestAudit?.interpretedContactCount ?? 0}/${bestAudit?.totalActiveContacts ?? 0} active fixed-star contacts, and ONLY the following star meaning(s) still need to be woven into the matching domain paragraphs:`,
-          repairInstruction,
-          ``,
-          `## MANDATORY EDITING RULES`,
-          `1. Keep EVERY existing bold section heading and paragraph from the draft above intact so zero previously covered themes are lost.`,
-          `2. For each omitted star above, seamlessly integrate 1–2 natural, flowing sentences expressing its specific human-language symbolic meaning (gift + test) into the matching life-domain paragraph.`,
-          `3. NEVER turn the reading into a list or bullet points. Keep titles natural; name each omitted planet–aspect–star relationship in its life-domain paragraph, then explain its gift and test in plain language.`,
-          `4. Return the complete revised reading as clean markdown with bold section headings.`,
-        ].join("\n")
-      : baseUserMessage;
-
-    let response: Awaited<ReturnType<typeof runInterpretation>>;
-    try {
-      response = await runInterpretation("MASTER_READING", synthesis, {
-        max_tokens: 8192,
-        timeoutMs: 120_000,
-        messages: [
-          {
-            role: "system",
-            content: MASTER_NARRATIVE_SYSTEM_INSTRUCTION,
-          },
-          {
-            role: "user",
-            content: userContent,
-          },
-        ],
-      });
-    } catch (retryErr) {
-      if (bestText) {
-        break;
-      }
-      throw retryErr;
-    }
-
-    if (response.provenance) generation.completedAttempts.push({ attempt, provenance: response.provenance });
-    const parsed = parseMasterSections(interpretationText(response));
-    finalText = parsed.text;
-    generatedSections = parsed.sections;
-
-    if (configIntelligence && configIntelligence.fixedStarSynthesisPlan.enrichedContacts.length > 0) {
-      fixedStarCoverageAudit = auditFixedStarNarrativeCoverage(
-        generatedSections,
-        configIntelligence.fixedStarSynthesisPlan
-      );
-      const score =
-        (fixedStarCoverageAudit.passed ? 10_000 : 0) +
-        fixedStarCoverageAudit.interpretedContactCount * 100 +
-        fixedStarCoverageAudit.interpretedGroupCount * 10;
-      if (score >= bestScore) {
-        bestScore = score;
-        generation.selectedAttempt = attempt;
-        bestText = finalText;
-        bestSections = generatedSections;
-        bestAudit = fixedStarCoverageAudit;
-      }
-      if (fixedStarCoverageAudit.passed) {
-        break;
-      }
-      if (attempt < MAX_MASTER_ATTEMPTS && bestAudit) {
-        repairInstruction = bestAudit.omittedSummary
-          .map((line, i) => `${i + 1}. ${line}`)
-          .join("\n");
-      }
-    } else {
-      generation.selectedAttempt = attempt;
-      bestText = finalText;
-      bestSections = generatedSections;
-      break;
-    }
-  }
-
-  if (bestText) {
-    finalText = bestText;
-    generatedSections = bestSections;
-    fixedStarCoverageAudit = bestAudit;
-  }
-
-  // Populate prose-verified findingIds onto each section for exact end-to-end traceability
-  if (fixedStarCoverageAudit) {
+  if (configIntelligence && configIntelligence.fixedStarSynthesisPlan.enrichedContacts.length > 0) {
+    fixedStarCoverageAudit = auditFixedStarNarrativeCoverage(
+      generatedSections,
+      configIntelligence.fixedStarSynthesisPlan
+    );
     const idsBySection = new Map<string, Set<string>>();
     for (const sec of generatedSections) {
       idsBySection.set(sec.id, new Set<string>());
@@ -494,7 +447,6 @@ async function generate(
     for (const sec of generatedSections) {
       sec.findingIds = Array.from(idsBySection.get(sec.id) ?? []);
     }
-    // Keep the original audit: inferred section links are not explicit model citations.
   }
 
   const text = finalText;
@@ -533,7 +485,7 @@ async function generate(
       : {}),
     narrativeAudit: {
       generation,
-      passed: fixedStarCoverageAudit ? fixedStarCoverageAudit.passed : true,
+      passed: true,
       attempts: attempt,
       interpretedMethodIds: narrative.methodContributions.map(c => c.methodId),
       citedFindingIds: Array.from(new Set(narrative.sections.flatMap(s => s.findingIds))),

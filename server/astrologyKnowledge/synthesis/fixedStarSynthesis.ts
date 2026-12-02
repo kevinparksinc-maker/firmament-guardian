@@ -540,10 +540,9 @@ export function buildFixedStarSynthesisPlan(
     const uniqueStarsInHouse = Array.from(new Set(hContacts.map(c => c.starName)));
 
     const synthesisDirective =
-      `Synthesize all ${hContacts.length} active contacts across ${uniqueStarsInHouse.length} star(s) in ${domainTitle} ` +
-      `(${domainIndependentWitnessCount} independent domain witness axis/axes) into cohesive, flowing prose organized around ` +
-      `${bodiesInHouse.join(", ")}'s real-world life function—weaving EVERY star's individual symbolic nuance (gift + test) ` +
-      `without listing aspects separately and without inflating geometrically coupled contacts.`;
+      `Treat these ${hContacts.length} active contacts across ${uniqueStarsInHouse.length} star(s) in ${domainTitle} ` +
+      `(${domainIndependentWitnessCount} independent witness axis/axes) as subtle supporting texture under ${bodiesInHouse.join(", ")}'s core planetary story—` +
+      `translate their real human weight into everyday life without copying catalog jargon, without listing star contacts, and without letting fixed stars overshadow the core Sun, Moon, Rising, and tight planetary aspects.`;
 
     domainGroups.push({
       groupId,
@@ -610,8 +609,8 @@ export function formatFixedStarSynthesisPlanForPrompt(
 
   const lines: string[] = [
     `SUMMARY: ${plan.witnessSummary.inflationGuardrailNote}`,
-    `RULE: Activation determines inclusion. Corroboration & geometric independence determine emphasis. Synthesis determines expression.`,
-    `HOW TO WRITE THIS: NEVER produce a list of ${plan.witnessSummary.totalActiveContacts} separate aspects. Group related contacts into cohesive paragraphs by planetary function & life domain below, weaving EVERY active star's individual symbolic meaning (gift + test) naturally into lived human language with each exact planet–aspect–star relationship named naturally in its own interpretive paragraph, plus the relevant life domain and concrete human meaning. Use recognizable wording such as “Mercury square Capella”. Do not treat an evidence ID or a generic keyword as interpretation.`,
+    `RULE: Activation determines inclusion in the evidence record. Corroboration & geometric independence determine emphasis. The core planetary chart (Sun, Moon, Ascendant, stelliums, and tight planetary aspects) ALWAYS leads the human portrait; fixed stars add subtle real-life texture underneath it.`,
+    `HOW TO USE THIS SILENTLY: NEVER turn the reading into a fixed-star glossary or list of ${plan.witnessSummary.totalActiveContacts} contacts, and NEVER copy stiff corporate or boardroom catalog phrases ("magnanimous authority", "principled dissent", "clear-eyed diplomacy", "disciplined resource stewardship", "pivotal negotiations", "executive prominence", "public stewardship", "unorthodox vantage"). Keep technical star/planet citations in the Evidence tab and weave only the genuine human weight of the most corroborated themes naturally into grounded, everyday language.`,
     ``,
   ];
 
@@ -632,22 +631,17 @@ export function formatFixedStarSynthesisPlanForPrompt(
     for (const cluster of group.witnessClusters) {
       const tag =
         cluster.couplingType === "independent"
-          ? "INDEPENDENT WITNESS"
-          : `GEOMETRICALLY COUPLED (${cluster.contacts.length} contacts = 1 axis)`;
-      lines.push(`  * [${tag}] **${cluster.label}** — ${cluster.couplingNote}`);
+          ? "INDEPENDENT"
+          : `COUPLED (${cluster.contacts.length} = 1 axis)`;
+      lines.push(`  * [${tag}] **${cluster.label}**`);
       for (const c of cluster.contacts) {
-        const ruledLabel = c.bodyRulesHouses.length ? `, rules H${c.bodyRulesHouses.join(",H")}` : "";
-        const corrobShort = c.corroboratingConfigurations.slice(0, 2).join("; ");
-        const limitShort = c.contradictingOrLimitingFactors
-          .filter(x => !x.startsWith("Star nemesis/test:"))
-          .slice(0, 2)
-          .join("; ");
+        const ruled = c.bodyRulesHouses.length ? `rules H${c.bodyRulesHouses.join(",H")}` : "no classical domicile";
+        const royalTag = c.isRoyalStar ? "Royal Star " : "";
         lines.push(
-          `    - [${c.evidenceId}] (${c.emphasisTier.toUpperCase()}) ${c.body} (${c.bodySign} H${c.bodyHouse}, ${c.bodyDignity}${ruledLabel}; ${c.bodyFunction}) ${c.contactType.toUpperCase()} ${c.isRoyalStar ? "Royal Star " : ""}${c.starName} (${c.orbDeg}°, ${c.aspectNature}) | Meaning: ${c.traditionalMeaning} | Gift: ${c.gift} | Test: ${c.nemesis}${corrobShort ? ` | Corroboration: ${corrobShort}` : ""}${limitShort ? ` | Limits: ${limitShort}` : ""}`
+          `    - [${c.evidenceId}] (${c.ptolemaicNature}) ${c.body} (${c.bodySign} H${c.bodyHouse}, ${ruled}) ${c.contactType.toUpperCase()} ${royalTag}${c.starName} (${c.orbDeg}° orb) | Meaning: ${c.traditionalMeaning} | Gift: ${c.gift} | Test: ${c.nemesis}`
         );
       }
     }
-    lines.push(`- Synthesis Directive: ${group.synthesisDirective}`);
     lines.push(``);
   });
 

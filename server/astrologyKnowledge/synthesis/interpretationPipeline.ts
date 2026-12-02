@@ -380,13 +380,7 @@ export async function runInterpretation(
         "COMPLETE CALCULATED INTERPRETATION DOSSIER. Consider every applicable method, connecting agreement and tension to the specific question. Read each table using its matching column names. canonRefs index the canon table. Respect frames, evidence IDs and method status. Never fill gaps from inference. Previous prose is conversation context only.\n" +
         evidence,
     };
-    // Preserve the domain packet and keep the current turn last in conversations.
-    const index =
-      firstUser < 0
-        ? messages.length
-        : firstUser === messages.length - 1
-          ? firstUser + 1
-          : messages.length - 1;
+    const index = firstUser < 0 ? messages.length : firstUser + 1;
     messages.splice(index, 0, dossier);
   }
   // Apply the behavior contract to standard routes while avoiding duplicate or
