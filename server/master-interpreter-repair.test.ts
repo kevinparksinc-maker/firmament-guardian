@@ -128,7 +128,9 @@ describe("Master Interpreter coordinated repair", () => {
           result.masterSynthesis.methodOutcomes.length
         );
         expect(data[0].coverage.findingsTotal).toBe(totalFindings);
-        expect(data[0].coverage.omittedFindings).toBeGreaterThanOrEqual(0);
+        expect(data[0].coverage.omittedFindings).toBe(0);
+        expect(data[0].coverage.findingsIncluded).toBe(totalFindings);
+        expect(data[0].coverage.truncated).toBe(false);
         expect(data[0].methods.map((row: any[]) => row[0])).toEqual(
           result.masterSynthesis.methodOutcomes.map(method => method.methodId)
         );
