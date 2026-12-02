@@ -44,13 +44,14 @@ describe("Unified synthesis method-coverage contract", () => {
     expect(synthesis.qualityAudit.unsupportedClaims).toEqual([]);
   });
 
-  it("never promotes reference-only Chinese mansions into computed interpretations", async () => {
+  it("includes custom Chinese mansion calculations in grounded interpreted themes", async () => {
     const snapshot = await buildUnifiedMasterChart(input);
     const synthesis = await synthesizeMasterReading({ snapshot, readingMode: "natal" });
     const xiu = synthesis.methodFindings.find(layer => layer.id === "chinese-lunar-mansions-xiu");
-    expect(xiu?.status).toBe("reference-only");
+    expect(xiu?.status).toBe("computed-with-result");
+    expect(synthesis.methodOutcomes.find(m => m.methodId === "chinese-lunar-mansions-xiu")?.status).toBe("interpreted");
     expect(synthesis.themes.flatMap(theme => theme.linkedPropositionIds)
-      .some(id => id.startsWith("prop-method-chinese-lunar-mansions-xiu-"))).toBe(false);
+      .some(id => id.startsWith("prop-method-chinese-lunar-mansions-xiu-"))).toBe(true);
   });
 
   it("changes the interpretation when a matched Canon rule changes and fails when the rule is detached", async () => {
