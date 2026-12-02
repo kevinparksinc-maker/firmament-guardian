@@ -1,5 +1,5 @@
 import { chineseMansionAtLongitude } from "../../../shared/lunar-mansion-framework";
-import { CHINESE_MANSIONS, CHINESE_MANSION_HISTORICAL_SOURCE } from "../canon/chineseMansions28";
+import { CHINESE_MANSIONS, CHINESE_MANSION_HISTORICAL_SOURCE, CUSTOM_XIU_REFLECTIONS } from "../canon/chineseMansions28";
 import { ZODIAC_SIGNS, normalizeLongitude , signAtLongitude as signAt } from "../../../shared/hybrid";
 import { SUMERIAN_CELESTIAL_ASSOCIATIONS, SUMERIAN_CELESTIAL_SOURCE_TITLE } from "../canon/sumerianCelestial";
 import { ENERGY_ASPECT_FLOW } from "../../../shared/energyScoring";
@@ -658,7 +658,7 @@ export function applyMethodRules(
         requireValue(v.mansionIndex === m.mansionIndex && v.boundaryModel === m.boundaryModel,
           `Xiu placement differs from ${body}'s longitude`);
         emit(i, body,
-          `${body}'s ${role(body)} is associated with ${canon.pinyin} (${canon.english}, ${canon.hanzi}) in the ${canon.quadrant.replace(/_/g, " ")} group. Use the lodge's named image as a symbolic reflection on ${bodyContext(body)}, not a traditional Chinese natal prediction; reconcile it with the other calculated placements.`,
+          `${body}'s ${role(body)} is associated with ${canon.pinyin} (${canon.english}, ${canon.hanzi}) in the ${canon.quadrant.replace(/_/g, " ")} group. The custom symbolic reflection is ${CUSTOM_XIU_REFLECTIONS[m.mansionIndex]}. Relate it to ${bodyContext(body)} only as a reflective modifier, not a traditional Chinese natal prediction; reconcile it with the other calculated placements.`,
           `${body} at ${lon.toFixed(2)}° in Xiu ${canon.index}; Jiao/Spica 180° custom proportional projection`,
           `custom-xiu-${canon.index}`, CHINESE_MANSION_HISTORICAL_SOURCE.title,
           domains[point(snapshot, body).house], "neutral", "moderate", [],
