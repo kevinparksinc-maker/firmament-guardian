@@ -35,7 +35,7 @@ describe("My Chart method outcomes",()=>{
       const packed=packet.methodOutcomes.find(o=>o.methodId===method.methodId)!;
       if(method.status==="interpreted") expect(packed.findingJudgments.map(row=>row[8])).toEqual(method.findingJudgments.map(f=>f.id));
     }
-    expect(displayed.methods.find(m=>m.methodId==="chinese-lunar-mansions-xiu")?.status).toBe("reference-only");
+    expect(displayed.methods.find(m=>m.methodId==="chinese-lunar-mansions-xiu")?.status).toBe("interpreted");
     expect(displayed.methods.find(m=>m.methodId==="transit-activation-layer")?.status).toBe("not-applicable");
   });
   it("keeps all event methods separate from the base chart in combined mode",async()=>{
