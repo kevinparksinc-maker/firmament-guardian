@@ -19,10 +19,12 @@ import {
 } from "./astrologyKnowledge/synthesis/deepDeterministicStory";
 import {
   interpretationText,
+  interpretationEvidence,
   parseLlmJsonObject,
   runInterpretation,
   type ReadingGenerationAudit,
 } from "./astrologyKnowledge/synthesis/interpretationPipeline";
+import { stringifyEvidence } from "./astrologyKnowledge/synthesis/evidenceTransport";
 import { synthesizeChartForReading } from "./astrologyKnowledge/synthesis/readingBridge";
 import { scrubLeaks, scrubNonHoraryAstrologyJargon } from "./astrologyKnowledge/synthesis/narrative";
 import { UNIVERSAL_PLAIN_LANGUAGE_STANDARD } from "./master-interpreter";
@@ -2266,8 +2268,9 @@ export async function generateSoulJourneyReading(
       ...anchors.configurationIntelligence.contradictionsAndMitigations.map(c => c.id),
       ...anchors.configurationIntelligence.detectedYogas.map(y => `vedic-yoga:${y.yogaId}`),
       ...anchors.verifiedFixedStars.map(s => s.evidenceId),
-      ...evidenceLedger.matrixLayers.flatMap(l => l.evidenceIds.slice(0, 2)),
-      ...anchors.dasha.evidenceIds.slice(0, 16),
+      ...evidenceLedger.matrixLayers.flatMap(l => l.evidenceIds),
+      ...anchors.dasha.evidenceIds,
+      ...synthesis.methodOutcomes.flatMap(m => m.findingJudgments.flatMap(f => f.evidenceIds)),
     ])
   );
 
@@ -2276,12 +2279,16 @@ export async function generateSoulJourneyReading(
       ? `6. ACTIVE FIXED-STAR EVIDENCE & SUBTLE INTEGRATION: Part A6 maps all ${anchors.verifiedFixedStars.length} active fixed-star contacts (${anchors.configurationIntelligence.fixedStarSynthesisPlan.witnessSummary.domainLevelIndependentAxes} independent domain witness axes) into life-domain groups. Record the technical star/aspect summary inside each chapter's "westernArchetypalBridge" (NEVER a bare ID string) and include the matching "fixed-star-..." IDs in "findingIds". Inside reader-facing "prose", keep the core planetary human portrait front and center and weave only the genuine human weight of the most corroborated star themes naturally in plain everyday English — NEVER name planets or fixed stars in prose and NEVER copy corporate/diplomatic catalog phrases.`
       : `6. FIXED-STAR DISCIPLINE: 0 active fixed-star planetary contacts formed; do NOT inject passive fixed-star placements into the reading.`;
 
+  const methodDossier = stringifyEvidence(interpretationEvidence(synthesis));
   const baseUserPrompt = [
     `# AUTHORITATIVE SINGLE-PACKET SOUL JOURNEY EVIDENCE BRIEF`,
     `Inquiry: "${question}"`,
     `Evidence Coverage: ${evidenceLedger.calculatedCount} calculated, ${evidenceLedger.calculatedNoResultCount} calculated (no qualifying result), ${evidenceLedger.referenceOnlyCount} reference-only, ${evidenceLedger.unavailableCount} unavailable, ${evidenceLedger.failedCount} failed (out of ${evidenceLedger.totalMatrixLayers} layers).`,
     ``,
     markdown,
+    ``,
+    `## COMPLETE CALCULATED METHOD EVIDENCE — consider all applicable methods without changing the 70/30 conclusion lens`,
+    methodDossier,
     ``,
     `## MANDATORY SYNTHESIS INSTRUCTIONS`,
     `1. Lead with Part 0 (Deterministic Configuration Intelligence): let the Core Human Portrait (Sun, Moon, Rising and their tightest aspects), #1–#3 ranked configurations, tightest planetary friction aspects, peak vs. drained house/planet polarities, and detected Vedic Yogas drive your controllingThesis and Chapters 1–4. Make the real human being in this chart unmistakable on the page — never bury their emotional core, creative fire, daily perfectionism, or key tensions behind corporate buzzwords.`,
@@ -2345,6 +2352,8 @@ export async function generateSoulJourneyReading(
           `# SURGICAL SOUL JOURNEY JSON REVISION PASS (PRESERVE ALL EXISTING CHAPTERS, DATES & COVERED THEMES)`,
           `Inquiry: "${question}"`,
           `Dasha Timeline Reference: ${compactDashaReference}`,
+          `Complete calculated method evidence:`,
+          methodDossier,
           `Allowed findingIds: ${allowedFindingIds.join(", ")}`,
           ``,
           `## PREVIOUS DRAFT JSON (KEEP EVERY PASSING CHAPTER, CALENDAR YEAR RANGE, AND ALREADY-SYNTHESIZED STAR THEME INTACT — DO NOT SHORTEN OR DELETE ALREADY-COVERED CONTENT)`,
