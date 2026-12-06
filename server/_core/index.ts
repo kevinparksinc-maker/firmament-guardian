@@ -4,6 +4,8 @@ import fs from "fs";
 import path from "path";
 import { createServer } from "http";
 import { ENV, sessionConfiguration } from "./env";
+import { sameOriginGuard, securityHeaders } from "./security";
+import { applicationReadiness } from "./readiness";
 
 async function startServer() {
   try {
@@ -16,6 +18,8 @@ async function startServer() {
   }
   const app = express();
   app.set("trust proxy", 1);
+  app.use(securityHeaders());
+  app.use(sameOriginGuard());
   const server = createServer(app);
 
   app.get(["/health", "/healthz"], (_req, res) => {
@@ -24,12 +28,8 @@ async function startServer() {
 
   // Readiness reports configuration, not an unverified claim that external services work.
   app.get("/ready", (_req, res) => {
-    const checks = {
-      sessionSigning: Boolean((process.env.MANUS_JWT_SECRET ?? process.env.JWT_SECRET)?.length),
-      interpreterKey: Boolean(process.env.GROQ_API_KEY || process.env.GEMINI_API_KEY || process.env.ANTHROPIC_API_KEY || process.env.OPENAI_API_KEY),
-      databaseConfigured: Boolean(process.env.DATABASE_URL),
-    };
-    res.status(checks.sessionSigning ? 200 : 503).json({ ready: checks.sessionSigning, checks });
+    const readiness = applicationReadiness(process.env);
+    res.status(readiness.ready ? 200 : 503).json(readiness);
   });
 
   app.get("/api/runtime-config", (_req, res) => {

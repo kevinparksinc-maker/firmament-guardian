@@ -110,6 +110,8 @@ export function getPromptAuditAuthStatus(
     mode = "unclaimed-first-run";
   }
 
+  const isProd = process.env.NODE_ENV === "production";
+
   return {
     authorized: authorizedByRole || authorizedByToken,
     authorizedVia: authorizedByRole
@@ -118,7 +120,7 @@ export function getPromptAuditAuthStatus(
         ? ("passcode-session" as const)
         : ("none" as const),
     authMode: mode,
-    requiresFirstRunClaim: !authorizedByRole && mode === "unclaimed-first-run",
+    requiresFirstRunClaim: !isProd && !authorizedByRole && mode === "unclaimed-first-run",
     promptVersion: CORE_PROMPT_VERSION,
   };
 }
@@ -138,10 +140,20 @@ export function isValidAdminToken(token?: string | null): boolean {
   return true;
 }
 
-export function claimAdminAuditPasscode(passcode: string): {
+export function claimAdminAuditPasscode(
+  passcode: string,
+  user?: User | null
+): {
   token: string;
   expiresAt: string;
 } {
+  if (process.env.NODE_ENV === "production" && user?.role !== "admin") {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message:
+        "First-run audit passcode claim is disabled in production without an administrator session or ADMIN_AUDIT_PASSCODE.",
+    });
+  }
   if (getEnvPasscode()) {
     throw new TRPCError({
       code: "CONFLICT",

@@ -1,3 +1,4 @@
+import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { notifyOwner } from "./notification";
 import { getLLMProviderStatus } from "./llm";
@@ -10,6 +11,15 @@ import {
   unlockPromptAudit,
 } from "../promptAudit";
 import { adminProcedure, publicProcedure, router } from "./trpc";
+
+function assertDevOrAdmin(user: { role?: string | null } | null | undefined) {
+  if (process.env.NODE_ENV !== "production") return;
+  if (user?.role === "admin") return;
+  throw new TRPCError({
+    code: "FORBIDDEN",
+    message: "Administrator authentication is required in production.",
+  });
+}
 
 export const systemRouter = router({
   health: publicProcedure
@@ -39,7 +49,7 @@ export const systemRouter = router({
           .max(128, "Passcode is too long."),
       })
     )
-    .mutation(({ input }) => claimAdminAuditPasscode(input.passcode)),
+    .mutation(({ ctx, input }) => claimAdminAuditPasscode(input.passcode, ctx.user)),
 
   unlockPromptAudit: publicProcedure
     .input(

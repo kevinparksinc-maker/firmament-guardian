@@ -1,5 +1,6 @@
 import { FloatingInterpreter } from "./FloatingInterpreter";
 import type { ReactNode } from "react";
+import { Link } from "wouter";
 import { GuardianNavigation } from "./GuardianNavigation";
 import { PrimaryProfileNavigation } from "./PrimaryProfileNavigation";
 import "./CelestialCommandShell.css";
@@ -16,6 +17,18 @@ export function CelestialCommandShell({ children }: { children: ReactNode }) {
         <div className="fg-command-main mx-auto w-full max-w-[1680px] flex-1 px-3 py-4 sm:px-6">
           {children}
         </div>
+        <footer className="mx-auto mt-10 w-full max-w-[1680px] border-t border-white/10 px-4 py-6 text-xs text-slate-400 sm:px-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="max-w-2xl leading-relaxed">
+              The Absolute provides astronomical calculations and symbolic interpretation for personal reflection. Readings are not medical, legal, mental-health, or financial advice.
+            </p>
+            <nav aria-label="Legal and observatory links" className="flex flex-wrap items-center gap-4 shrink-0">
+              <Link href="/explore" className="hover:text-white underline-offset-4 hover:underline">Explore</Link>
+              <Link href="/privacy" className="hover:text-white underline-offset-4 hover:underline">Privacy</Link>
+              <Link href="/terms" className="hover:text-white underline-offset-4 hover:underline">Terms</Link>
+            </nav>
+          </div>
+        </footer>
       </div>
 
       {/* Mobile-only thumb dock navigation */}

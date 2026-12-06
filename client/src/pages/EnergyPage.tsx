@@ -226,6 +226,12 @@ export default function EnergyPage({
     return () => clearInterval(timer);
   }, [synthesisError, isRateLimit, retry]);
 
+  useEffect(() => {
+    if (page !== "consultation") {
+      setActiveInterpreterQuestion(null);
+    }
+  }, [page]);
+
   const handleAskQuestion = (q: string) => {
     if (!q.trim()) return;
     setActiveInterpreterQuestion(q);

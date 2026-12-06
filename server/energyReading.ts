@@ -7,8 +7,6 @@ import { calculateEnergyStarsAndLots } from "../shared/energyStarsAndLots";
 import { synthesizeChartForReading } from "./astrologyKnowledge/synthesis/readingBridge";
 import { buildAstrologyInterpreterSystem, MINI_SYNTHESIS_STYLE } from "./master-interpreter";
 import { scrubNonHoraryAstrologyJargon } from "./astrologyKnowledge/synthesis/narrative";
-import { invokeLLM } from "./_core/llm";
-import { UNIVERSAL_COMMUNICATION_POLICY } from "./astrologyKnowledge/synthesis/communicationPolicy";
 import {
   interpretationText,
   parseLlmJsonObject,
@@ -360,12 +358,12 @@ export async function generateEnergyReading(chart: ChartResult) {
       reason: validationError instanceof Error ? validationError.message : String(validationError),
       issueReport,
     });
-    const repairResult = await invokeLLM({
+    const repairResult = await runInterpretation("ENERGY_SYNTHESIS_REPAIR", synthesis, {
       max_tokens: 3200,
       timeoutMs: 60_000,
       response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: `${systemPrompt}\n\n${UNIVERSAL_COMMUNICATION_POLICY}` },
+        { role: "system", content: systemPrompt },
         { role: "user", content: outputContractMessage },
         { role: "assistant", content: text },
         {

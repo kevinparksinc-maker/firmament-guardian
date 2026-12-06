@@ -15,7 +15,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { trpc } from "@/lib/trpc";
 import { readingProse } from "@shared/readingProse";
 import { formatReadingError } from "@/lib/utils";
-import { useSovereignTier, SovereignTeaserLock } from "./SovereignTierModal";
 import type { ChartResult } from "../../../server/astronomy";
 import { computeSynastry, computeRelationshipCompatibility, computeExpressionReception, computeParentChildDynamic, type ParentChildDynamic, type SynastryAspect } from "@/lib/synastry-engine";
 import { SynastryDualOrrery } from "./SynastryDualOrrery";
@@ -47,7 +46,6 @@ export function SynastryMatrixTab({
   className = "",
 }: SynastryMatrixTabProps) {
   const utils = trpc.useUtils();
-  const { isSovereign, openPaywall } = useSovereignTier();
   const lovedOnesQuery = trpc.social.listLovedOnes.useQuery();
   const savedLovedOnes = lovedOnesQuery.data || [];
 
@@ -858,11 +856,19 @@ export function SynastryMatrixTab({
       </Card>
 
       {/* Planned extension: visually explicit, not a calculated composite. */}
-      <SovereignTeaserLock
-        title="Composite Midpoint Chart & Davison Time-Space Matrix"
-        description="Composite midpoint and Davison time-space charts are proposed extensions. This panel is a preview, not a functioning calculation or verified prediction."
-        featureKey="composite-synastry"
-      />
+      <Card className="border-white/10 bg-white/[0.025] text-slate-300">
+        <CardContent className="p-5">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-300/90">
+            Planned Extension
+          </div>
+          <h3 className="mt-1 font-serif text-lg text-white">
+            Composite Midpoint Chart &amp; Davison Time-Space Matrix
+          </h3>
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
+            Composite midpoint and Davison time-space charts are planned future modules and are not active calculations in this view. All aspects, house overlays, and relationship themes shown above use the active two-chart calculation engine.
+          </p>
+        </CardContent>
+      </Card>
 
       {/* Add Person to Synastry Dialog */}
       <Dialog open={isAddPersonOpen} onOpenChange={setIsAddPersonOpen}>

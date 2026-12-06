@@ -8,6 +8,7 @@ import { BookOpen, Diamond, Moon, Orbit, Scale, Sun, UserRound, Zap } from "luci
 import { GuardianDiamondCharts } from "@/components/GuardianDiamondCharts";
 import { ChartWheel } from "@/components/ChartWheel";
 import { CompletePlacementsTable } from "@/components/CompletePlacementsTable";
+import { ChartStrengthOverview } from "@/components/ChartStrengthOverview";
 import { NatalStarsAndLotsLayer } from "@/components/NatalStarsAndLotsLayer";
 import { FocusedPlacementReading } from "@/components/FocusedPlacementReading";
 import { FixedStarIntensityVisualizer } from "@/components/FixedStarIntensityVisualizer";
@@ -258,6 +259,9 @@ export function ProfileChartScreen({
 
       {/* Complete Planetary Placements Table Directly Underneath */}
       <CompletePlacementsTable chart={chart} />
+
+      {/* Deterministic Shadbala & Bhava Bala Overview */}
+      <ChartStrengthOverview chart={chart} />
 
       {/* Standalone Fixed Star & Arabic Lot Position Layer (Works with or without Aspects) */}
       <NatalStarsAndLotsLayer chart={chart} />

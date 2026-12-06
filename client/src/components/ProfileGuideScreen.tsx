@@ -14,7 +14,6 @@ import { SocialLovedOnesMatrix } from "@/components/SocialLovedOnesMatrix";
 import { SynastryMatrixTab } from "@/components/SynastryMatrixTab";
 import { TransitWeatherTimeline } from "@/components/TransitWeatherTimeline";
 import { AudioPodcastBriefing } from "@/components/AudioPodcastBriefing";
-import { SovereignTeaserLock } from "@/components/SovereignTierModal";
 import { formatInZone } from "../../../shared/time";
 import { MAJOR_ASPECT_ORB_DEGREES } from "../../../shared/chartRules";
 import { calculateEnergyStarsAndLots } from "../../../shared/energyStarsAndLots";
@@ -209,10 +208,7 @@ export function ProfileGuideScreen({ result, mainTab, setMainTab, worldview, set
             }`}
           >
             <Heart className="h-4 w-4 text-rose-300" />
-            <span>2. Synastry & Chemistry Hub</span>
-            <span className="rounded-full bg-rose-400/20 px-1.5 py-0.2 text-[10px] text-rose-200">
-              Women&apos;s Favorite
-            </span>
+            <span>2. Synastry &amp; Chemistry Hub</span>
           </button>
 
           <button
@@ -553,13 +549,6 @@ export function ProfileGuideScreen({ result, mainTab, setMainTab, worldview, set
                         })()}
                       </CardContent>
                     </Card>
-                  </div>
-                  <div className="mt-4">
-                    <SovereignTeaserLock
-                      title="Medieval Arabic Lots & Ptolemaic Essential Dignities"
-                      description="Calculate the exact Part of Fortune, Part of Spirit, Lot of Eros, and planetary essential dignity scores (domicile, exaltation, triplicity, bounds, faces) according to traditional Hellenistic and Persian canons."
-                      featureKey="arabic-lots"
-                    />
                   </div>
                 </details>
               </>

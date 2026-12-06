@@ -9,6 +9,10 @@ import type { SynthesisResult } from "./types";
 
 type Request = Parameters<typeof invokeLLM>[0];
 type EvidenceLayout = "complete" | "placement-reference" | "authoritative-packet";
+export type RunInterpretationOptions = {
+  layout?: EvidenceLayout;
+  focusedPlacement?: string;
+};
 
 export interface GenerationProvenance {
   route: string;
@@ -214,13 +218,144 @@ export function parseLlmJsonObject(
   }
 }
 
+function buildFocusedPlacementPacket(
+  synthesis: SynthesisResult,
+  focusedPlacement: string
+) {
+  const terms = focusedPlacement
+    .split("|")
+    .map(term => term.trim().toLowerCase())
+    .filter(Boolean);
+  const matchesTerm = (value: unknown): boolean => {
+    if (typeof value !== "string" || !terms.length) return false;
+    const lower = value.toLowerCase();
+    return terms.some(term => {
+      if (lower.includes(term)) return true;
+      return false;
+    });
+  };
+
+  const methodOutcomes = synthesis.methodOutcomes ?? [];
+  const ledgerById = new Map(
+    (synthesis.sourceSnapshot?.methodExecutionLedger ?? []).map(entry => [entry.id, entry] as const)
+  );
+  const methodsMap = new Map<
+    string,
+    [
+      string,
+      string,
+      string,
+      string,
+      Array<[string, string, string, string, string[]]>,
+      Array<[string, string, string]>,
+    ]
+  >();
+
+  for (const method of methodOutcomes) {
+    const judgments = method.findingJudgments ?? [];
+    const calculations = method.calculatedFindings ?? [];
+    const matchedEvidenceIds = new Set<string>();
+
+    const directJudgments = judgments.filter(finding => {
+      const hit =
+        matchesTerm(finding.subject) ||
+        matchesTerm(finding.judgment) ||
+        matchesTerm(finding.mechanism) ||
+        matchesTerm(finding.id) ||
+        (finding.evidenceIds ?? []).some(id => matchesTerm(id));
+      if (hit) {
+        for (const id of finding.evidenceIds ?? []) {
+          matchedEvidenceIds.add(id);
+        }
+      }
+      return hit;
+    });
+
+    const directCalculations = calculations.filter(calc => {
+      const hit =
+        matchesTerm(calc.evidenceId) ||
+        matchesTerm(calc.label) ||
+        matchesTerm(calc.calculatedValue);
+      if (hit && calc.evidenceId) {
+        matchedEvidenceIds.add(calc.evidenceId);
+      }
+      return hit;
+    });
+
+    const keptJudgments = judgments.filter(
+      finding =>
+        directJudgments.includes(finding) ||
+        (finding.evidenceIds ?? []).some(id => matchedEvidenceIds.has(id))
+    );
+    const keptCalculations = calculations.filter(
+      calc =>
+        directCalculations.includes(calc) ||
+        (calc.evidenceId ? matchedEvidenceIds.has(calc.evidenceId) : false)
+    );
+
+    const methodId = method.methodId ?? ledgerById.get(method.methodId)?.id ?? "method";
+    methodsMap.set(methodId, [
+      methodId,
+      method.methodName ?? "",
+      ledgerById.get(methodId)?.status ?? method.status ?? "",
+      method.frame ?? "agent",
+      keptJudgments.map(finding => [
+        finding.id ?? "",
+        finding.subject ?? "",
+        finding.judgment ?? "",
+        finding.mechanism ?? "",
+        finding.evidenceIds ?? [],
+      ]),
+      keptCalculations.map(calc => [
+        calc.evidenceId ?? "",
+        calc.label ?? "",
+        calc.calculatedValue ?? "",
+      ]),
+    ]);
+  }
+
+  for (const ledgerEntry of synthesis.sourceSnapshot?.methodExecutionLedger ?? []) {
+    if (!methodsMap.has(ledgerEntry.id)) {
+      methodsMap.set(ledgerEntry.id, [
+        ledgerEntry.id,
+        ledgerEntry.id,
+        ledgerEntry.status,
+        "agent",
+        [],
+        [],
+      ]);
+    }
+  }
+
+  const methods = Array.from(methodsMap.values());
+  return {
+    snapshotId: synthesis.snapshotId,
+    scope: synthesis.mode,
+    focusedPlacement,
+    coverage: {
+      methodsIncluded: methods.length,
+      omittedJudgments: 0,
+      omittedCalculations: 0,
+    },
+    methods,
+  };
+}
+
 /** A single evidence handoff. Placement retains the original wire format; authoritative-packet sends one lossless caller-assembled packet without duplicating or truncating it. */
 export async function runInterpretation(
   route: string,
   synthesis: SynthesisResult | readonly SynthesisResult[],
   request: Request,
-  layout: EvidenceLayout = "complete"
+  layoutOrOptions: EvidenceLayout | RunInterpretationOptions = "complete"
 ): Promise<InvokeResult & { provenance?: GenerationProvenance }> {
+  const layout: EvidenceLayout =
+    typeof layoutOrOptions === "string"
+      ? layoutOrOptions
+      : (layoutOrOptions.layout ?? "complete");
+  const focusedPlacement =
+    typeof layoutOrOptions === "string"
+      ? undefined
+      : layoutOrOptions.focusedPlacement?.trim() || undefined;
   const ledgers = (
     Array.isArray(synthesis) ? synthesis : [synthesis]
   ) as readonly SynthesisResult[];
@@ -256,6 +391,18 @@ export async function runInterpretation(
           interpretationEvidence(ledgers[0])
         ),
     };
+  } else if (focusedPlacement) {
+    const packets = ledgers.map(ledger =>
+      buildFocusedPlacementPacket(ledger, focusedPlacement)
+    );
+    const dossier = {
+      role: "user" as const,
+      content:
+        "FOCUSED PLACEMENT DOSSIER. Consider every applicable method, connecting agreement and tension to the selected placement. Respect frames, evidence IDs and method status. Never fill gaps from inference.\n" +
+        stringifyEvidence(packets),
+    };
+    const index = firstUser < 0 ? messages.length : firstUser + 1;
+    messages.splice(index, 0, dossier);
   } else {
     const evidence = stringifyEvidence(ledgers.map(interpretationEvidence));
     const dossier = {

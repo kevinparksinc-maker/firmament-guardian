@@ -4,9 +4,12 @@ import { Download, Menu, Stars, X } from "lucide-react";
 import { PROFILE_TABS } from "@/config/profileNavigation";
 import { searchDirectory } from "@/config/appDirectory";
 import { AccountControl } from "./AccountControl";
+import { useAuth } from "@/_core/hooks/useAuth";
 import "./GuardianNavigation.css";
 
 export function GuardianNavigation() {
+  const { user } = useAuth();
+  const canUseOwnerTools = import.meta.env.DEV || user?.role === "admin";
   const [path] = useLocation();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -108,15 +111,17 @@ export function GuardianNavigation() {
             >
               Explore all tools →
             </Link>
-            <a
-              href="/api/download-zip?force=1"
-              download="the-absolute-astrology.zip"
-              onClick={() => setOpen(false)}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/10 px-3.5 text-xs font-semibold text-amber-100 hover:border-amber-300 hover:bg-amber-500/20"
-            >
-              <Download size={14} aria-hidden="true" />
-              <span>Download latest ZIP</span>
-            </a>
+            {canUseOwnerTools && (
+              <a
+                href="/api/download-zip?force=1"
+                download="the-absolute-astrology.zip"
+                onClick={() => setOpen(false)}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/10 px-3.5 text-xs font-semibold text-amber-100 hover:border-amber-300 hover:bg-amber-500/20"
+              >
+                <Download size={14} aria-hidden="true" />
+                <span>Download latest ZIP</span>
+              </a>
+            )}
           </div>
           <div className="mx-auto grid max-w-5xl gap-7 sm:grid-cols-2 lg:grid-cols-3">
             {groups.map(group => (

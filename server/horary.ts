@@ -467,6 +467,16 @@ function synthesizeHoraryChart(chart: HoraryChart) {
   );
 }
 
+function classifyHorarySynthesisError(error: unknown): string {
+  const msg = error instanceof Error ? error.message : String(error ?? "");
+  if (/budget|too many|rate[- ]?limit|quota|429/i.test(msg)) return "AI_BUDGET_REACHED";
+  if (/INCOMPLETE/i.test(msg)) return "RESPONSE_INCOMPLETE";
+  if (/EMPTY/i.test(msg)) return "RESPONSE_EMPTY";
+  if (/timeout|aborted|timed out/i.test(msg)) return "TIMEOUT";
+  if (/unavailable|not configured|502|503|504/i.test(msg)) return "PROVIDER_UNAVAILABLE";
+  return "SYNTHESIS_FAILED";
+}
+
 export async function openHoraryQuestion(input: HoraryInput) {
   const questionAnalysis =
     input.questionAnalysis ??
@@ -485,8 +495,9 @@ export async function openHoraryQuestion(input: HoraryInput) {
     const reading = await synthesizeHoraryWithGroq(chart, HORARY_SYSTEM, synthesis);
     return { chart, reading, synthesisStatus: "ai_completed" as const };
   } catch (error) {
-    console.warn("[Horary] Interpretation unavailable:", error instanceof Error ? error.name : "unknown");
-    return { chart, reading: null, synthesisStatus: "ai_unavailable" as const };
+    const synthesisErrorCode = classifyHorarySynthesisError(error);
+    console.warn("[Horary] Interpretation unavailable:", synthesisErrorCode, error instanceof Error ? error.name : "unknown");
+    return { chart, reading: null, synthesisStatus: "ai_unavailable" as const, synthesisErrorCode };
   }
 }
 

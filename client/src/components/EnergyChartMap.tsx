@@ -415,9 +415,17 @@ export function EnergyChartMap({
               </div>
 
               <div className="mt-3 space-y-3">
-                {activeId === activeContact.id && (
+                {activeId === activeContact.id ? (
                   <FocusedPlacementReading chart={chart} name={activeContact.transit}
                     otherName={activeContact.natal} kind="contact" layer="transit" />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setActiveId(activeContact.id)}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-400/35 bg-cyan-950/40 py-2.5 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-900/50 cursor-pointer"
+                  >
+                    <span>Key interpretation</span>
+                  </button>
                 )}
                 <div className="flex items-center justify-between text-xs text-slate-400 font-mono tabular-nums pt-1">
                   <span>Force: {activeContact.strength} pts</span>
@@ -425,8 +433,8 @@ export function EnergyChartMap({
                 </div>
               </div>
 
-              {/* Master Interpreter CTA */}
-              {onAskQuestion && (
+              {/* Optional Consultation Follow-Up */}
+              {onAskQuestion && activeId === activeContact.id && (
                 <button
                   type="button"
                   onClick={() =>
@@ -434,10 +442,10 @@ export function EnergyChartMap({
                       `How does transit ${activeContact.transit} ${activeContact.aspect} my natal ${activeContact.natal} manifest in my life today in plain, practical terms?`
                     )
                   }
-                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-400/30 bg-cyan-950/40 py-2.5 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-900/40 active:scale-98"
+                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.03] py-2 text-xs font-medium text-slate-300 transition hover:border-cyan-400/30 hover:text-cyan-200 cursor-pointer"
                 >
-                  <MessageSquare size={14} />
-                  <span>Ask Master Interpreter about this connection →</span>
+                  <MessageSquare size={13} />
+                  <span>Discuss in consultation chat →</span>
                 </button>
               )}
             </div>

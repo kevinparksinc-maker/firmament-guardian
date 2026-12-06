@@ -328,9 +328,9 @@ export const ASTROLOGY_RULES: AstrologyRule[] = [
     subject: "divisional-chart",
     kind: "deterministic-rule",
     sourceId: "local-vedic-rules",
-    status: "incomplete",
+    status: "implemented",
     statement:
-      "D2, D3, D9, and D10 contracts are reserved; chart-specific varga calculation is not yet enabled.",
+      "D2 (Hora), D3 (Drekkana), D9 (Navamsha), and D10 (Dashamsha) divisional mappings are calculated from the supplied chart coordinates and transported in evidence.",
   },
   {
     id: "vedic-ashtakavarga-classical",

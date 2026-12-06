@@ -247,18 +247,23 @@ export function RealLifeAspectBreakdown({
                   }`}
                 >
                   <div>
-                    <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-white/10 pb-3">
-                      <h3 className="text-sm font-semibold text-amber-200">
+                    <button
+                      type="button"
+                      onClick={() => toggleCardDetail(item.id)}
+                      aria-expanded={showReading}
+                      className="flex w-full flex-wrap items-baseline justify-between gap-2 border-b border-white/10 pb-3 text-left cursor-pointer group"
+                    >
+                      <h3 className="text-sm font-semibold text-amber-200 transition-colors group-hover:text-amber-100">
                         {item.transit} {aspectGlyph} {aspectName} {item.natal}
                       </h3>
                       <span className="font-mono text-xs text-slate-400 tabular-nums">
                         {item.transitHouse && item.natalHouse ? `H${item.transitHouse} → H${item.natalHouse} · ` : ""}
                         {item.orb.toFixed(2)}° orb
                       </span>
-                    </div>
+                    </button>
 
                     {showReading && (
-                      <div className="mt-3">
+                      <div className="mt-3 space-y-3">
                         <FocusedPlacementReading
                           chart={chart}
                           name={item.transit}
@@ -267,6 +272,22 @@ export function RealLifeAspectBreakdown({
                           layer="transit"
                           lens={lifeArea}
                         />
+                        {onAskQuestion && (
+                          <div className="flex justify-end pt-1">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onAskQuestion(
+                                  `In plain everyday terms: how does transit ${item.transit} ${item.aspect} my natal ${item.natal} show up today, and what should I do?`
+                                )
+                              }
+                              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-cyan-200 cursor-pointer"
+                            >
+                              <MessageSquare size={12} />
+                              <span>Discuss in consultation chat →</span>
+                            </button>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -276,9 +297,11 @@ export function RealLifeAspectBreakdown({
                       type="button"
                       onClick={() => toggleCardDetail(item.id)}
                       aria-expanded={showReading}
-                      className="font-medium text-slate-200 hover:text-white cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/35 bg-cyan-950/40 px-3 py-1.5 font-semibold text-cyan-200 transition-colors hover:bg-cyan-900/50 cursor-pointer"
                     >
-                      {showReading ? "Hide reading" : "Read contact"}
+                      <Sparkles size={12} />
+                      <span>{showReading ? "Hide interpretation" : "Key interpretation"}</span>
+                      {showReading ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
                     </button>
 
                     <span
@@ -288,21 +311,6 @@ export function RealLifeAspectBreakdown({
                     >
                       {item.isFlow ? "Flow" : item.isFriction ? "Friction" : "Dynamic"} · {item.strength.toFixed(1)} pts
                     </span>
-
-                    {onAskQuestion && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onAskQuestion(
-                            `In plain everyday terms: how does transit ${item.transit} ${item.aspect} my natal ${item.natal} show up today, and what should I do?`
-                          )
-                        }
-                        className="inline-flex items-center gap-1 font-semibold text-cyan-300 hover:text-cyan-200 cursor-pointer"
-                      >
-                        <MessageSquare size={12} />
-                        <span>Ask</span>
-                      </button>
-                    )}
                   </div>
                 </article>
               );

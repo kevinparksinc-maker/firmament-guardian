@@ -66,7 +66,8 @@ export function sameOriginGuard(env: NodeJS.ProcessEnv = process.env) {
   return (req: Request, res: Response, next: NextFunction) => {
     if (!req.path.startsWith("/api/") || ["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
     const origin = req.get("origin");
-    if (origin && !isAllowedOrigin(origin, req.get("host"), req.protocol, extras)) {
+    const host = (req.app?.get("trust proxy") ? req.get("x-forwarded-host") : undefined) || req.get("host");
+    if (origin && !isAllowedOrigin(origin, host, req.protocol, extras)) {
       res.status(403).json({ error: "Cross-site request blocked." });
       return;
     }
@@ -92,7 +93,7 @@ export function aiBudgetConfig(env: NodeJS.ProcessEnv = process.env): AiBudgetCo
     const n = Number.parseInt(env[key] ?? "", 10);
     return Number.isFinite(n) && n > 0 ? n : fallback;
   };
-  return { anonPerMinute: read("AI_ANON_PER_MINUTE", 4), anonPerHour: read("AI_ANON_PER_HOUR", 30), userPerHour: read("AI_USER_PER_HOUR", 120), globalPerDay: read("AI_GLOBAL_PER_DAY", 400) };
+  return { anonPerMinute: read("AI_ANON_PER_MINUTE", 12), anonPerHour: read("AI_ANON_PER_HOUR", 60), userPerHour: read("AI_USER_PER_HOUR", 120), globalPerDay: read("AI_GLOBAL_PER_DAY", 400) };
 }
 const minuteLimiter = new FixedWindowLimiter();
 const hourLimiter = new FixedWindowLimiter();

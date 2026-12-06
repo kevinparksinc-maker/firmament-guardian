@@ -54,11 +54,13 @@ export default function AccountPage() {
         <button type="submit" disabled={submitting} className="w-full rounded-xl bg-amber-200 p-3 font-semibold text-slate-950 disabled:opacity-50">{submitting ? "Checking your account…" : mode === "register" ? "Create account" : "Sign in"}</button>
         <button type="button" disabled={submitting} onClick={() => { setMode(mode === "login" ? "register" : "login"); setPassword(""); setError(""); }} className="text-sm text-cyan-200">{mode === "login" ? "Create an account" : "Already registered? Sign in"}</button>
       </form>}
-      {availability.data?.legacySignInAvailable && <button type="button" disabled={submitting} onClick={() => void startLegacyLogin().catch(cause => setError(cause.message))} className="rounded-xl border border-white/20 p-3 text-sm">Sign in with your original Manus account</button>}
+      {availability.data?.legacySignInAvailable && <button type="button" disabled={submitting} onClick={() => void startLegacyLogin().catch(cause => setError(cause.message))} className="rounded-xl border border-white/20 p-3 text-sm">Sign in with your original account</button>}
     </>}
     <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
       <Link href="/" className="inline-flex rounded-xl border border-white/20 px-5 py-3">Continue to the observatory</Link>
-      <Link href="/admin/prompts" className="text-xs text-slate-400 underline-offset-4 hover:text-amber-200 hover:underline">AI Prompt &amp; Filter Audit (Admin)</Link>
+      {(import.meta.env.DEV || user?.role === "admin") && (
+        <Link href="/admin/prompts" className="text-xs text-slate-400 underline-offset-4 hover:text-amber-200 hover:underline">AI Prompt &amp; Filter Audit (Admin)</Link>
+      )}
     </div>
   </main>;
 }

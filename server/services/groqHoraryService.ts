@@ -317,7 +317,6 @@ export async function synthesizeHoraryWithGroq(
   ];
 
   const result = await runInterpretation("HORARY_READING", synthesis, {
-    model: ENV.groqModel || "llama-3.3-70b-versatile",
     messages,
     maxTokens: 3200,
     timeoutMs,

@@ -9,7 +9,6 @@ import NotFound from "@/pages/NotFound";
 import { Redirect, Route, Switch, useLocation } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import { SovereignTierProvider } from "./components/SovereignTierModal";
 // Route-level splitting: the large sky map and horary engine UI do not block the home screen.
 const SavedProfilesPage = lazy(() => import("./pages/SavedProfilesPage"));
 const AccountPage = lazy(() => import("./pages/AccountPage"));
@@ -25,6 +24,27 @@ const StandaloneTransitPage = lazy(() => import("./pages/StandaloneTransitPage")
 const ExplorePage = lazy(() => import("./pages/ExplorePage"));
 const SportsLabPage = lazy(() => import("./pages/SportsLabPage"));
 const AdminPromptAuditPage = lazy(() => import("./pages/AdminPromptAuditPage"));
+const PrivacyPage = lazy(() => import("./pages/PrivacyPage"));
+const TermsPage = lazy(() => import("./pages/TermsPage"));
+
+const PUBLIC_NO_PROFILE_ROUTES = new Set([
+  "/",
+  "/account",
+  "/profiles",
+  "/legacy",
+  "/horary",
+  "/zodiac-readings",
+  "/sky",
+  "/history",
+  "/admin/prompts",
+  "/explore",
+  "/transit-sky",
+  "/synastry",
+  "/life-story",
+  "/sports-lab",
+  "/privacy",
+  "/terms",
+]);
 
 function AccountEntryGate({ children }: { children: React.ReactNode }) {
   const { user, loading, error, refresh } = useAuth();
@@ -40,7 +60,7 @@ function Router() {
   const [path] = useLocation();
   const { profile } = useProfileSession();
   // A birth profile is still required before opening profile-based observatory modules.
-  if (!profile && path !== "/account" && path !== "/profiles" && path !== "/" && path !== "/legacy" && path !== "/horary" && path !== "/zodiac-readings" && path !== "/sky" && path !== "/history" && path !== "/admin/prompts") return <Redirect to="/" />;
+  if (!profile && !PUBLIC_NO_PROFILE_ROUTES.has(path)) return <Redirect to="/" />;
   return (
     <Switch>
       <Route path="/account" component={AccountPage} />
@@ -65,6 +85,8 @@ function Router() {
       <Route path={"/life-story"} component={LifeStoryPage} />
       <Route path={"/zodiac-readings"} component={ZodiacHoraryPage} />
       <Route path={"/history"} component={History} />
+      <Route path={"/privacy"} component={PrivacyPage} />
+      <Route path={"/terms"} component={TermsPage} />
       <Route path={"/guide"}><Home section="guide" /></Route>
       <Route path={"/profile"}><Home section="profile" /></Route>
       <Route path={"/404"} component={NotFound} />
@@ -78,12 +100,10 @@ function App() {
     <ErrorBoundary>
       <ThemeProvider defaultTheme="dark">
         <TooltipProvider>
-          <SovereignTierProvider>
-            <Toaster />
-            <Suspense fallback={<main role="status" className="flex min-h-[55vh] items-center justify-center px-6 text-center text-sm text-cyan-100"><div className="rounded-2xl border border-cyan-200/20 bg-slate-950/70 px-6 py-5" aria-live="polite">Opening your celestial observatory…</div></main>}>
-              <AccountEntryGate><Router /></AccountEntryGate>
-            </Suspense>
-          </SovereignTierProvider>
+          <Toaster />
+          <Suspense fallback={<main role="status" className="flex min-h-[55vh] items-center justify-center px-6 text-center text-sm text-cyan-100"><div className="rounded-2xl border border-cyan-200/20 bg-slate-950/70 px-6 py-5" aria-live="polite">Opening your celestial observatory…</div></main>}>
+            <AccountEntryGate><Router /></AccountEntryGate>
+          </Suspense>
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>

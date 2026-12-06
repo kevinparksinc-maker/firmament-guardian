@@ -41,8 +41,7 @@ import { SocialLovedOnesMatrix } from "@/components/SocialLovedOnesMatrix";
 import { SynastryMatrixTab } from "@/components/SynastryMatrixTab";
 import { TransitWeatherTimeline } from "@/components/TransitWeatherTimeline";
 import { AudioPodcastBriefing } from "@/components/AudioPodcastBriefing";
-import { useSovereignTier, SovereignTeaserLock } from "@/components/SovereignTierModal";
-import { Share2, Users, Heart, Calendar, Headphones, Crown, Layers } from "lucide-react";
+import { Share2, Users, Heart, Calendar, Headphones, Layers } from "lucide-react";
 import {
   NatalProfileBuilder,
   ActiveProfileBar,
@@ -280,7 +279,6 @@ export default function Home() {
   const [interpreterPrompt, setInterpreterPrompt] = useState<string | null>(null);
   const [mainTab, setMainTab] = useGuideTab();
   const [readingView, setReadingView] = useState<"guided" | "evidence">("guided");
-  const { isSovereign, openPaywall } = useSovereignTier();
   const [activeProfile, setActiveProfile] = useState<UserProfileData | null>(() => {
     try {
       if (typeof window !== "undefined") {
@@ -652,18 +650,6 @@ export default function Home() {
             )}
             <button
               type="button"
-              onClick={() => openPaywall("The Sovereign Tier · Inner Sanctum")}
-              className={`rounded-full border px-3.5 py-2 font-semibold transition flex items-center gap-1.5 shadow-sm ${
-                isSovereign
-                  ? "border-amber-300/50 bg-amber-400/20 text-amber-200 shadow-amber-950/20"
-                  : "border-amber-400/40 bg-gradient-to-r from-amber-400/15 to-amber-500/10 text-amber-300 hover:bg-amber-400/25"
-              }`}
-            >
-              <Crown className="h-3.5 w-3.5 text-amber-300" />
-              <span>{isSovereign ? "Sovereign Active" : "Inner Sanctum"}</span>
-            </button>
-            <button
-              type="button"
               onClick={() => {
                 setMainTab("synastry");
                 document.getElementById("main-cosmos-tabs")?.scrollIntoView({
@@ -838,10 +824,7 @@ export default function Home() {
             }`}
           >
             <Heart className="h-4 w-4 text-rose-300" />
-            <span>2. Synastry & Chemistry Hub</span>
-            <span className="rounded-full bg-rose-400/20 px-1.5 py-0.2 text-[10px] text-rose-200">
-              Women&apos;s Favorite
-            </span>
+            <span>2. Synastry &amp; Chemistry Hub</span>
           </button>
 
           <button
@@ -1502,13 +1485,6 @@ export default function Home() {
                         })()}
                       </CardContent>
                     </Card>
-                  </div>
-                  <div className="mt-4">
-                    <SovereignTeaserLock
-                      title="Medieval Arabic Lots & Ptolemaic Essential Dignities"
-                      description="Calculate the exact Part of Fortune, Part of Spirit, Lot of Eros, and planetary essential dignity scores (domicile, exaltation, triplicity, bounds, faces) according to traditional Hellenistic and Persian canons."
-                      featureKey="arabic-lots"
-                    />
                   </div>
                 </details>
               </>
