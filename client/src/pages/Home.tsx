@@ -340,19 +340,10 @@ export default function Home({ section = "home" }: { section?: ProfileSection })
     if (!result) void calculateChart(worldview, "natal", next);
   }, [activeProfile]);
   return (
-    <div className="relative min-h-screen isolate bg-transparent text-slate-100 selection:bg-violet-400/30">
-      <div
-        className="pointer-events-none fixed inset-0 z-0 bg-[linear-gradient(180deg,rgba(3,5,12,.10),rgba(3,5,12,.58)_62%,rgba(3,5,12,.86)),url('/assets/firmament-starfield.png')] bg-cover bg-top bg-fixed"
-        aria-hidden="true"
-      />
+    <div className="relative min-h-screen isolate bg-transparent text-slate-100 selection:bg-[#D9B66F]/25">
       <ObservatorySoundscape />
 
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -left-32 -top-32 h-[32rem] w-[32rem] rounded-full bg-violet-700/15 blur-3xl" />
-        <div className="absolute right-[-12rem] top-1/3 h-[30rem] w-[30rem] rounded-full bg-cyan-500/10 blur-3xl" />
-        <div className="absolute inset-0 opacity-[0.08] [background-image:linear-gradient(rgba(255,255,255,.3) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.3) 1px,transparent 1px)] [background-size:64px_64px]" />
-      </div>
-      <main className="guardian-home-main relative z-10 mx-auto max-w-[1480px] px-5 py-6 md:px-10 md:py-10">
+      <main className="guardian-home-main relative z-10 mx-auto max-w-[1520px] px-4 py-4 md:px-8 md:py-6">
         <Suspense fallback={<p role="status" className="rounded-xl border border-cyan-200/20 bg-slate-950/70 p-5 text-sm text-cyan-100">Opening your celestial workspace…</p>}>
         {activeProfile && section === "chart" && (
           <ProfileChartScreen
@@ -416,36 +407,36 @@ export default function Home({ section = "home" }: { section?: ProfileSection })
         {/* Dedicated Profile Screen / Route (/profile) */}
         {activeProfile && section === "profile" && (
           <div className="mx-auto max-w-4xl space-y-6">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl border border-cyan-400/20 bg-slate-950/70 p-5 backdrop-blur-md">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#0B1120]/90 p-5 sm:p-6">
               <div>
-                <p className="text-xs uppercase tracking-widest text-cyan-300 font-medium">Celestial Seeker Profile</p>
-                <h1 className="text-2xl font-serif text-white mt-1">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D9B66F]">Celestial Seeker Profile</p>
+                <h1 className="text-2xl font-serif font-semibold text-white mt-1 sm:text-3xl">
                   {activeProfile.name}'s Natal Coordinates
                 </h1>
-                <p className="text-sm text-slate-300 mt-1">
-                  Born {activeProfile.date} at {activeProfile.birthTimeUnknown ? "12:00 PM (Untimed)" : activeProfile.time} in {activeProfile.location}
+                <p className="text-sm text-slate-300 mt-1 tabular-nums">
+                  Born {activeProfile.date} at {activeProfile.birthTimeUnknown ? "12:00 PM (Untimed)" : activeProfile.time} · {activeProfile.location}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Link
                   href="/chart"
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium border border-cyan-400/30 bg-cyan-950/40 text-cyan-200 hover:bg-cyan-900/40 transition-colors"
+                  className="inline-flex min-h-9 items-center gap-1.5 px-3 rounded-lg text-xs font-semibold border border-[#D9B66F]/35 bg-[#D9B66F]/12 text-[#FDE68A] hover:bg-[#D9B66F]/20 transition-colors"
                 >
-                  <Diamond className="w-3.5 h-3.5 text-cyan-300" />
+                  <Diamond className="w-3.5 h-3.5" aria-hidden="true" />
                   View Chart
                 </Link>
                 <Link
                   href="/life-story"
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium border border-violet-400/30 bg-violet-950/40 text-violet-200 hover:bg-violet-900/40 transition-colors"
+                  className="inline-flex min-h-9 items-center gap-1.5 px-3 rounded-lg text-xs font-medium border border-white/15 bg-white/[0.03] text-slate-200 hover:border-cyan-300/45 hover:text-cyan-200 transition-colors"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-violet-300" />
+                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                   Life Story
                 </Link>
                 <Link
                   href="/"
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium border border-slate-700 bg-slate-900/60 text-slate-300 hover:bg-slate-800 transition-colors"
+                  className="inline-flex min-h-9 items-center gap-1.5 px-3 rounded-lg text-xs font-medium border border-white/15 bg-white/[0.03] text-slate-300 hover:border-white/30 hover:text-white transition-colors"
                 >
-                  <House className="w-3.5 h-3.5" />
+                  <House className="w-3.5 h-3.5" aria-hidden="true" />
                   Home
                 </Link>
               </div>

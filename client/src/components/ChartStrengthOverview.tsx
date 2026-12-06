@@ -8,7 +8,13 @@ import { HouseStrengthChart, PlanetStrengthChart } from "./VedicStrengthCharts";
  * the deterministic vedic.strength endpoint. It does not call an LLM and
  * does not wait for interpretation.methodOutcomes or its provider-dependent minis.
  */
-export function ChartStrengthOverview({ chart }: { chart: ChartResult }) {
+export function ChartStrengthOverview({
+  chart,
+  onInspectMethod,
+}: {
+  chart: ChartResult;
+  onInspectMethod?: (anchorId: string) => void;
+}) {
   const query = trpc.vedic.strength.useQuery(
     { chart },
     { retry: false, staleTime: Infinity, refetchOnWindowFocus: false }
@@ -23,11 +29,11 @@ export function ChartStrengthOverview({ chart }: { chart: ChartResult }) {
     <section
       aria-label="Planetary and house strength"
       id="planetary-house-strength"
-      className="space-y-5 rounded-2xl border border-amber-300/30 bg-slate-950/85 p-4 sm:p-6"
+      className="space-y-5 rounded-2xl border border-white/10 bg-[#0B1120]/90 p-5 sm:p-6"
     >
-      <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[.18em] text-amber-200">
-          Major interpretive layer · Calculated, not generated
+      <header className="space-y-1.5 border-b border-white/10 pb-4">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#D9B66F]">
+          Calculated Strength Matrix
         </p>
         <h2 className="font-serif text-2xl font-semibold text-white">
           Planetary Strength &amp; House Strength
@@ -59,8 +65,17 @@ export function ChartStrengthOverview({ chart }: { chart: ChartResult }) {
         <div className="grid gap-5 lg:grid-cols-2">
           <section className="space-y-3" aria-label="Shadbala overview">
             <div className="flex items-baseline justify-between gap-2">
-              <h3 className="font-semibold text-amber-100">Shadbala · 7 planets</h3>
-              <a className="text-xs text-cyan-200 underline" href="#method-vedic-shadbala">
+              <h3 className="font-semibold text-[#FDE68A]">Shadbala · 7 planets</h3>
+              <a
+                className="text-xs text-cyan-300 underline-offset-4 hover:underline"
+                href="#method-vedic-shadbala"
+                onClick={e => {
+                  if (onInspectMethod) {
+                    e.preventDefault();
+                    onInspectMethod("method-vedic-shadbala");
+                  }
+                }}
+              >
                 Calculation evidence
               </a>
             </div>
@@ -73,10 +88,10 @@ export function ChartStrengthOverview({ chart }: { chart: ChartResult }) {
                 {sortedPlanets.map(planet => {
                   const percentage = planet.adequacyRatio * 100;
                   return (
-                    <div key={planet.body} className="rounded-lg border border-white/10 p-3">
+                    <div key={planet.body} className="rounded-xl border border-white/10 bg-[#070A12]/70 p-3.5">
                       <div className="flex items-center justify-between gap-2 text-sm">
-                        <strong>{planet.body}</strong>
-                        <span className="tabular-nums text-amber-100">
+                        <strong className="text-white">{planet.body}</strong>
+                        <span className="font-mono text-xs tabular-nums text-[#FDE68A]">
                           {percentage.toFixed(1)}% · #{planet.rank}/7
                         </span>
                       </div>
@@ -86,14 +101,14 @@ export function ChartStrengthOverview({ chart }: { chart: ChartResult }) {
                         aria-valuemin={0}
                         aria-valuemax={Math.max(100, percentage)}
                         aria-valuenow={Math.max(0, percentage)}
-                        className="mt-2 h-2 overflow-hidden rounded-full bg-slate-700"
+                        className="mt-2 h-2 overflow-hidden rounded-full bg-slate-800"
                       >
                         <div
-                          className="h-full bg-amber-300"
+                          className="h-full bg-[#D9B66F]"
                           style={{ width: `${Math.min(100, Math.max(0, percentage))}%` }}
                         />
                       </div>
-                      <p className="mt-1 text-xs text-slate-400">
+                      <p className="mt-1.5 text-xs text-slate-400 tabular-nums">
                         {planet.rupas.toFixed(2)} rupas · Required{" "}
                         {(planet.requiredVirupas / 60).toFixed(2)} · Rules{" "}
                         {planet.ownedHouses.length
@@ -105,16 +120,25 @@ export function ChartStrengthOverview({ chart }: { chart: ChartResult }) {
                 })}
               </>
             ) : (
-              <p role="status" className="rounded-lg border border-amber-300/20 p-3 text-sm text-amber-100">
-                "No Shadbala values were returned by the calculation engine."
+              <p role="status" className="rounded-xl border border-amber-300/20 p-3 text-sm text-amber-100">
+                No Shadbala values were returned by the calculation engine.
               </p>
             )}
           </section>
 
           <section className="space-y-3" aria-label="Bhava Bala overview">
             <div className="flex items-baseline justify-between gap-2">
-              <h3 className="font-semibold text-cyan-100">Bhava Bala · 12 houses</h3>
-              <a className="text-xs text-cyan-200 underline" href="#method-vedic-bhava-bala">
+              <h3 className="font-semibold text-cyan-200">Bhava Bala · 12 houses</h3>
+              <a
+                className="text-xs text-cyan-300 underline-offset-4 hover:underline"
+                href="#method-vedic-bhava-bala"
+                onClick={e => {
+                  if (onInspectMethod) {
+                    e.preventDefault();
+                    onInspectMethod("method-vedic-bhava-bala");
+                  }
+                }}
+              >
                 Calculation evidence
               </a>
             </div>
@@ -127,10 +151,10 @@ export function ChartStrengthOverview({ chart }: { chart: ChartResult }) {
                 {sortedHouses.map(house => {
                   const maximum = Math.max(1, ...sortedHouses.map(row => row.totalVirupas));
                   return (
-                    <div key={house.house} className="rounded-lg border border-white/10 p-3">
+                    <div key={house.house} className="rounded-xl border border-white/10 bg-[#070A12]/70 p-3.5">
                       <div className="flex items-center justify-between gap-2 text-sm">
-                        <strong>House {house.house}</strong>
-                        <span className="tabular-nums text-cyan-100">
+                        <strong className="text-white">House {house.house}</strong>
+                        <span className="font-mono text-xs tabular-nums text-cyan-200">
                           {(house.totalVirupas / 60).toFixed(2)} rupas · #{house.rank}/12
                         </span>
                       </div>
@@ -140,7 +164,7 @@ export function ChartStrengthOverview({ chart }: { chart: ChartResult }) {
                         aria-valuemin={0}
                         aria-valuemax={maximum}
                         aria-valuenow={Math.max(0, house.totalVirupas)}
-                        className="mt-2 h-2 overflow-hidden rounded-full bg-slate-700"
+                        className="mt-2 h-2 overflow-hidden rounded-full bg-slate-800"
                       >
                         <div
                           className="h-full bg-cyan-300"
@@ -149,7 +173,7 @@ export function ChartStrengthOverview({ chart }: { chart: ChartResult }) {
                           }}
                         />
                       </div>
-                      <p className="mt-1 text-xs text-slate-400">
+                      <p className="mt-1.5 text-xs text-slate-400">
                         {house.sign} · Ruled by {house.lord} · Lord acts through H
                         {house.lordDeliveryHouse}
                       </p>
@@ -158,8 +182,8 @@ export function ChartStrengthOverview({ chart }: { chart: ChartResult }) {
                 })}
               </>
             ) : (
-              <p role="status" className="rounded-lg border border-cyan-300/20 p-3 text-sm text-cyan-100">
-                "No Bhava Bala values were returned by the calculation engine."
+              <p role="status" className="rounded-xl border border-cyan-300/20 p-3 text-sm text-cyan-100">
+                No Bhava Bala values were returned by the calculation engine.
               </p>
             )}
           </section>
@@ -167,8 +191,8 @@ export function ChartStrengthOverview({ chart }: { chart: ChartResult }) {
       )}
 
       {(planetRows?.length || houseRows?.length) && (
-        <details className="rounded-xl border border-white/15 p-3">
-          <summary className="cursor-pointer font-medium text-cyan-100">
+        <details className="rounded-xl border border-white/10 bg-[#070A12]/60 p-3.5">
+          <summary className="cursor-pointer text-sm font-medium text-cyan-200">
             Open full strength calculations and component tables
           </summary>
           <div className="mt-4 space-y-8">

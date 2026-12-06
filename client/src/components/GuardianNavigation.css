@@ -2,17 +2,17 @@
   position: sticky;
   top: 0;
   z-index: 50;
-  border-bottom: 1px solid rgba(217, 182, 111, 0.22);
-  background: rgba(8, 11, 20, 0.94);
-  backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  background: rgba(7, 10, 18, 0.88);
+  backdrop-filter: blur(16px);
   color: #E8EDF7;
 }
 
 .guardian-global-nav-inner {
-  max-width: 1540px;
-  min-height: 70px;
+  max-width: 1520px;
+  min-height: 64px;
   margin: auto;
-  padding: 0 clamp(12px, 2.5vw, 40px);
+  padding: 0 clamp(14px, 2.5vw, 36px);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -21,7 +21,7 @@
 
 .guardian-global-brand {
   display: flex;
-  gap: 12px;
+  gap: 11px;
   align-items: center;
   text-decoration: none;
   color: #D9B66F;
@@ -29,31 +29,29 @@
 }
 
 .guardian-global-brand > svg {
-  border: 1px solid rgba(217, 182, 111, 0.45);
-  width: 40px;
-  height: 40px;
-  padding: 9px;
+  border: 1px solid rgba(217, 182, 111, 0.35);
+  width: 36px;
+  height: 36px;
+  padding: 8px;
   border-radius: 50%;
-  background: rgba(217, 182, 111, 0.1);
-  box-shadow: 0 0 16px rgba(217, 182, 111, 0.15);
+  background: rgba(217, 182, 111, 0.08);
 }
 
 .guardian-global-brand strong {
   display: block;
   font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.18em;
-  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  line-height: 1.3;
   color: #FFFFFF;
 }
 
 .guardian-global-brand small {
   display: block;
-  font-size: 9px;
-  letter-spacing: 0.14em;
-  color: #D9B66F;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: #9EB0C7;
   margin-top: 1px;
-  font-family: 'DM Mono', monospace;
 }
 
 .guardian-global-desktop-links {
@@ -64,48 +62,34 @@
 
 .guardian-global-desktop-links a,
 .guardian-global-mobile-links a {
-  display: flex;
+  position: relative;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 40px;
+  gap: 6px;
+  min-height: 38px;
   color: #A3B3C8;
   text-decoration: none;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  padding: 0 13px;
   border-radius: 10px;
   border: 1px solid transparent;
-  transition: all 0.18s cubic-bezier(0.23, 1, 0.32, 1);
+  transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
 }
 
 .guardian-global-desktop-links a:hover,
 .guardian-global-mobile-links a:hover {
-  border-color: rgba(34, 211, 238, 0.3);
   color: #FFFFFF;
-  background: rgba(34, 211, 238, 0.08);
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .guardian-global-desktop-links a.active,
 .guardian-global-mobile-links a.active {
-  border-color: rgba(217, 182, 111, 0.4);
-  background: rgba(217, 182, 111, 0.14);
-  color: #D9B66F;
-  box-shadow: 0 0 14px rgba(217, 182, 111, 0.12);
-}
-
-.guardian-global-menu-toggle {
-  display: none;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  color: #E8EDF7;
-  background: rgba(217, 182, 111, 0.08);
-  border: 1px solid rgba(217, 182, 111, 0.3);
-  border-radius: 10px;
-  padding: 0 13px;
-  min-height: 42px;
-  font-size: 12px;
+  color: #FDE68A;
   font-weight: 600;
+  background: rgba(217, 182, 111, 0.1);
+  border-color: rgba(217, 182, 111, 0.25);
 }
 
 @media (max-width: 1320px) {
@@ -118,67 +102,33 @@
   .guardian-global-desktop-links {
     display: none;
   }
-  .guardian-global-menu-toggle {
-    display: flex;
-  }
 }
 
 @media (max-width: 720px) {
   .guardian-global-nav-inner {
-    min-height: 60px;
+    min-height: 56px;
     padding: 0 14px;
   }
-  .guardian-global-mobile-links {
-    display: block;
-    max-height: 85vh;
-    overflow-y: auto;
-    background: rgba(8, 11, 20, 0.98);
-    border-bottom: 1px solid rgba(217, 182, 111, 0.25);
-  }
-}
-
-@media (max-width: 370px) {
-  .guardian-global-brand small {
-    font-size: 8px;
-    letter-spacing: 0.07em;
-  }
-  .guardian-global-brand strong {
-    font-size: 11px;
-  }
-}
-
-.fg-nav-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  background: rgba(255, 255, 255, 0.025);
-  text-decoration: none;
-  transition: all 0.15s ease;
-}
-
-.fg-nav-card:hover {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(34, 211, 238, 0.3);
-  transform: translateY(-1px);
-}
-
-.fg-nav-card.active {
-  background: rgba(217, 182, 111, 0.1);
-  border-color: rgba(217, 182, 111, 0.35);
-  box-shadow: 0 0 16px rgba(217, 182, 111, 0.08);
-}
-
-.fg-nav-card.active .text-white {
-  color: #D9B66F;
 }
 
 @media (max-width: 480px) {
-  .guardian-global-nav-inner { gap: 8px; padding-inline: 12px; }
-  .guardian-global-brand { gap: 7px; }
-  .guardian-global-brand small { display: none; }
-  .guardian-global-brand strong { font-size: 11px; letter-spacing: .09em; }
-  .guardian-global-brand > svg { width: 30px; height: 30px; padding: 6px; }
+  .guardian-global-nav-inner {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+  .guardian-global-brand {
+    gap: 8px;
+  }
+  .guardian-global-brand small {
+    display: none;
+  }
+  .guardian-global-brand strong {
+    font-size: 12px;
+    letter-spacing: 0.1em;
+  }
+  .guardian-global-brand > svg {
+    width: 30px;
+    height: 30px;
+    padding: 6px;
+  }
 }

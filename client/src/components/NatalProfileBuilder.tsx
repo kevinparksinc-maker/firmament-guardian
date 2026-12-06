@@ -294,40 +294,40 @@ export function NatalProfileBuilder({
   const formBody = (
     <div className="space-y-6">
       {/* Step Indicators */}
-      <div className="flex items-center justify-between border-b border-white/10 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
         <div className="flex items-center gap-3">
           <div
-            className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition ${
+            className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold transition-colors ${
               step === 1
-                ? "bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950 shadow-md shadow-cyan-500/30"
+                ? "bg-[#D9B66F] text-slate-950"
                 : "bg-white/10 text-slate-300"
             }`}
           >
             1
           </div>
           <div>
-            <div className="text-xs font-semibold uppercase tracking-wider text-cyan-300">
-              Identity & Birth Coordinates
+            <div className={`text-xs font-semibold uppercase tracking-wider ${step === 1 ? "text-[#D9B66F]" : "text-slate-300"}`}>
+              Identity &amp; Birth Coordinates
             </div>
-            <div className="text-[11px] text-slate-400">Exact time & space anchor</div>
+            <div className="text-[11px] text-slate-400">Exact time &amp; space anchor</div>
           </div>
         </div>
 
         <div className="flex items-center gap-3">
           <div
-            className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition ${
+            className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold transition-colors ${
               step === 2
-                ? "bg-gradient-to-r from-violet-400 to-purple-500 text-slate-950 shadow-md shadow-violet-500/30"
+                ? "bg-[#D9B66F] text-slate-950"
                 : "bg-white/10 text-slate-300"
             }`}
           >
             2
           </div>
           <div>
-            <div className="text-xs font-semibold uppercase tracking-wider text-violet-300">
-              Cosmic Focus & Horizon
+            <div className={`text-xs font-semibold uppercase tracking-wider ${step === 2 ? "text-[#D9B66F]" : "text-slate-300"}`}>
+              Cosmic Focus &amp; Horizon
             </div>
-            <div className="text-[11px] text-slate-400">Primary esoteric inquiry</div>
+            <div className="text-[11px] text-slate-400">Primary inquiry</div>
           </div>
         </div>
       </div>
@@ -529,7 +529,7 @@ export function NatalProfileBuilder({
               type="button"
               onClick={() => void handleNext()}
               disabled={isSearchingCity}
-              className="bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-semibold hover:from-cyan-400 hover:to-blue-500"
+              className="bg-[#D9B66F] font-semibold text-slate-950 hover:bg-[#e5c787]"
             >
               <span>{isSearchingCity ? "Verifying birth city…" : "Next: Cosmic Focus"}</span>
               <ArrowRight className="h-4 w-4 ml-1.5" />
@@ -554,18 +554,18 @@ export function NatalProfileBuilder({
                     key={area.id}
                     type="button"
                     onClick={() => setFormData(prev => ({ ...prev, primaryFocus: area.id }))}
-                    className={`rounded-xl border p-3.5 text-left transition ${
+                    className={`rounded-xl border p-3.5 text-left transition-colors ${
                       isSelected
-                        ? "border-violet-400 bg-gradient-to-br from-violet-500/20 to-purple-500/10 shadow-lg shadow-violet-950/40 text-white"
-                        : "border-white/10 bg-black/30 text-slate-300 hover:border-white/20 hover:bg-white/5"
+                        ? "border-[#D9B66F]/55 bg-[#D9B66F]/10 text-white"
+                        : "border-white/10 bg-[#070A12]/70 text-slate-300 hover:border-white/20 hover:bg-white/[0.04]"
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2 font-semibold text-sm">
-                        <Icon className={`h-4 w-4 ${isSelected ? "text-violet-300" : "text-slate-400"}`} />
+                        <Icon className={`h-4 w-4 ${isSelected ? "text-[#D9B66F]" : "text-slate-400"}`} />
                         <span>{area.label}</span>
                       </div>
-                      {isSelected && <CheckCircle2 className="h-4 w-4 text-violet-300" />}
+                      {isSelected && <CheckCircle2 className="h-4 w-4 text-[#D9B66F]" />}
                     </div>
                     <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
                       {area.description}
@@ -628,17 +628,17 @@ export function NatalProfileBuilder({
               type="button"
               onClick={() => handleSubmit()}
               disabled={isCalculating}
-              className="bg-gradient-to-r from-cyan-400 via-indigo-500 to-purple-600 px-6 py-2.5 font-bold text-white shadow-xl shadow-cyan-950/40 hover:from-cyan-300 hover:to-purple-500"
+              className="bg-[#D9B66F] px-6 py-2.5 font-semibold text-slate-950 hover:bg-[#e5c787]"
             >
               {isCalculating ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  <span>Decoding Swiss Ephemeris...</span>
+                  <span>Calculating Chart…</span>
                 </>
               ) : (
                 <>
-                  <Sparkles className="h-4 w-4 mr-2 text-cyan-200 animate-pulse" />
-                  <span>Calculate My Celestial Blueprint ✦</span>
+                  <Sparkles className="h-4 w-4 mr-2" />
+                  <span>Calculate My Celestial Blueprint</span>
                 </>
               )}
             </Button>
@@ -651,17 +651,16 @@ export function NatalProfileBuilder({
   if (mode === "dialog") {
     return (
       <Dialog open={isOpen} onOpenChange={open => !open && onClose && onClose()}>
-        <DialogContent className="max-w-2xl border-cyan-400/20 bg-slate-950/95 text-slate-100 backdrop-blur-2xl max-h-[92vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl border-white/15 bg-[#0A101E] text-slate-100 max-h-[92vh] overflow-y-auto">
           <DialogHeader>
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-cyan-300">
-              <Compass className="h-4 w-4 text-cyan-300" />
-              <span>Cosmic Natal Profile Configuration</span>
-            </div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D9B66F]">
+              Cosmic Natal Profile Configuration
+            </p>
             <DialogTitle className="font-serif text-2xl text-white">
               {currentProfile?.name ? `Update Profile: ${currentProfile.name}` : "Build Your Celestial Natal Profile"}
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-400">
-              Anchor the complete astronomical method engine to your exact moment of birth.
+              Anchor the complete astronomical calculation engine to your exact moment of birth.
             </DialogDescription>
           </DialogHeader>
 
@@ -673,23 +672,18 @@ export function NatalProfileBuilder({
 
   // Inline Hero Gate
   return (
-    <div className="relative mb-10 overflow-hidden rounded-3xl border border-cyan-400/30 bg-gradient-to-b from-slate-950/90 via-slate-900/80 to-slate-950/95 p-6 shadow-2xl shadow-cyan-950/40 backdrop-blur-xl sm:p-8">
-      {/* Background celestial glow */}
-      <div className="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full bg-cyan-500/10 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-violet-600/15 blur-3xl" />
-
+    <div className="relative mb-10 rounded-2xl border border-white/10 bg-[#0B1120]/92 p-6 shadow-xl sm:p-8">
       <div className="relative z-10">
-        <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-white/10 pb-5">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-cyan-300/30 bg-cyan-400/10 px-3 py-1 text-xs font-semibold text-cyan-200">
-              <Sparkles className="h-3.5 w-3.5 text-cyan-300 animate-pulse" />
-              <span>Core Profile Onboarding · Step 1</span>
-            </div>
-            <h2 className="mt-2 font-serif text-2xl font-bold tracking-tight text-white sm:text-3xl">
-              Create Your Celestial Natal Profile First
+        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-white/10 pb-5">
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D9B66F]">
+              Profile Onboarding
+            </p>
+            <h2 className="font-serif text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+              Create Your Celestial Natal Profile
             </h2>
-            <p className="mt-1 max-w-xl text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Before the algorithms reveal your layered Celestial Blueprint, Synastry chemistry, or AI Master Interpreter readings, the engine must anchor to your unique birth coordinates.
+            <p className="max-w-xl text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Before calculating your layered Celestial Blueprint, Synastry, or Master Interpreter readings, anchor the engine to your exact birth coordinates.
             </p>
           </div>
 
@@ -698,7 +692,7 @@ export function NatalProfileBuilder({
               type="button"
               variant="outline"
               onClick={onLoadSample}
-              className="border-white/15 bg-white/5 text-xs text-cyan-200 hover:bg-white/10 hover:text-white"
+              className="border-white/15 bg-white/[0.03] text-xs text-slate-200 hover:border-[#D9B66F]/45 hover:text-white"
             >
               <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
               <span>Quick Demo (Dallas 1986)</span>

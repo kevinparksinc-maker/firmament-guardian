@@ -309,46 +309,39 @@ export default function HoraryPage() {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#080b14] text-slate-100 selection:bg-cyan-300/25">
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -left-36 -top-32 h-[34rem] w-[34rem] rounded-full bg-cyan-700/15 blur-3xl" />
-        <div className="absolute -right-40 top-1/3 h-[32rem] w-[32rem] rounded-full bg-violet-600/10 blur-3xl" />
-        <div className="absolute inset-0 opacity-[0.07] [background-image:linear-gradient(rgba(255,255,255,.3)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.3)_1px,transparent_1px)] [background-size:64px_64px]" />
-      </div>
-
-      <main className="relative z-10 mx-auto max-w-6xl px-5 py-6 md:px-10 md:py-10">
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+    <div className="relative bg-transparent text-slate-100 selection:bg-[#D9B66F]/25">
+      <main className="relative z-10 mx-auto max-w-5xl pb-16 pt-2">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-2 text-sm text-slate-300 transition hover:border-cyan-200/30 hover:text-white"
+            className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-white/15 bg-white/[0.03] px-3.5 text-xs font-medium text-slate-300 transition-colors hover:border-[#D9B66F]/45 hover:text-white"
           >
-            <ArrowLeft className="h-4 w-4" />
-            Back to the astrology app
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            Back to Observatory
           </Link>
           <Link
             href="/zodiac-readings"
-            className="inline-flex items-center gap-2 rounded-xl border border-amber-200/25 bg-amber-100/[0.07] px-4 py-2 text-sm text-amber-100 transition hover:bg-amber-100/[0.12]"
+            className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-[#D9B66F]/35 bg-[#D9B66F]/10 px-3.5 text-xs font-semibold text-[#FDE68A] transition-colors hover:bg-[#D9B66F]/18"
           >
-            <Sparkles className="h-4 w-4" />
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
             Twelve Zodiac Sign Readings
           </Link>
         </div>
 
-        <header className="mb-8 border-b border-white/10 pb-8">
-          <div className="mb-4 flex items-center gap-3 text-xs uppercase tracking-[0.28em] text-cyan-200">
-            <span className="h-px w-8 bg-cyan-200" />
-            THE ABSOLUTE · HORARY CHAMBER
-          </div>
-          <h1 className="max-w-3xl font-serif text-4xl leading-tight tracking-tight text-white md:text-6xl">
+        <header className="mb-7 space-y-2 border-b border-white/10 pb-6">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D9B66F]">
+            The Absolute · Horary Chamber
+          </p>
+          <h1 className="max-w-3xl font-serif text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl">
             Ask the question. Let the astrologer read the chart.
           </h1>
-          <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-400 sm:text-base">
+          <p className="max-w-2xl text-sm leading-6 text-slate-300">
             Write what you want to know in your own words. The Absolute identifies the subject, turns any required houses, selects the traditional significators, casts the moment chart, and translates the testimony into clear language.
           </p>
         </header>
 
         <section className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(280px,.75fr)]">
-          <Card className="border-white/10 bg-white/[0.045] text-slate-100 shadow-2xl shadow-black/20">
+          <Card className="border-white/10 bg-[#0B1120]/90 text-slate-100">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 font-serif text-2xl">
                 <Sparkles className="h-5 w-5 text-cyan-200" />
@@ -620,7 +613,7 @@ export default function HoraryPage() {
                 type="button"
                 onClick={() => void castQuestion()}
                 disabled={!canSubmit}
-                className="h-12 w-full bg-cyan-300 font-semibold text-slate-950 hover:bg-cyan-200 disabled:opacity-50"
+                className="h-11 w-full bg-[#D9B66F] font-semibold text-slate-950 hover:bg-[#e5c787] disabled:opacity-50"
               >
                 {cast.isPending || geocode.isFetching ? (
                   <>
@@ -630,14 +623,14 @@ export default function HoraryPage() {
                 ) : (
                   <>
                     <Orbit className="mr-2 h-4 w-4" />
-                    Cast chart & read
+                    Cast chart &amp; read
                   </>
                 )}
               </Button>
             </CardContent>
           </Card>
 
-          <Card className="border-cyan-200/15 bg-gradient-to-br from-cyan-100/[0.07] to-violet-100/[0.035] text-slate-100">
+          <Card className="border-white/10 bg-[#0B1120]/90 text-slate-100">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 font-serif text-xl">
                 <Clock3 className="h-5 w-5 text-cyan-200" />

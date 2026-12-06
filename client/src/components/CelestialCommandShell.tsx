@@ -13,11 +13,11 @@ export function CelestialCommandShell({ children }: { children: ReactNode }) {
 
       {/* Main content viewport with room for mobile bottom dock */}
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[100] focus:rounded-xl focus:bg-slate-900 focus:p-3 focus:text-cyan-100">Skip to content</a>
-      <div id="main-content" tabIndex={-1} className="relative z-[1] flex min-w-0 flex-1 flex-col pb-44 md:pb-28">
-        <div className="fg-command-main mx-auto w-full max-w-[1680px] flex-1 px-3 py-4 sm:px-6">
+      <div id="main-content" tabIndex={-1} className="relative z-[1] flex min-w-0 flex-1 flex-col pb-32 md:pb-20">
+        <div className="fg-command-main mx-auto w-full max-w-[1520px] flex-1 px-4 py-5 sm:px-6">
           {children}
         </div>
-        <footer className="mx-auto mt-10 w-full max-w-[1680px] border-t border-white/10 px-4 py-6 text-xs text-slate-400 sm:px-6">
+        <footer className="mx-auto mt-10 w-full max-w-[1520px] border-t border-white/10 px-4 py-6 text-xs text-slate-400 sm:px-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="max-w-2xl leading-relaxed">
               The Absolute provides astronomical calculations and symbolic interpretation for personal reflection. Readings are not medical, legal, mental-health, or financial advice.

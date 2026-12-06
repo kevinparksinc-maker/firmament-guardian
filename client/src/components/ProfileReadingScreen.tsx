@@ -1,10 +1,12 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import { MasterSynthesizerPanel } from "./MasterSynthesizerPanel";
-import { SoulJourneyPanel } from "./SoulJourneyPanel";
 import type { ChartResult } from "../../../server/astronomy";
 import type { ReadingScope } from "../../../server/astrologyCore";
 
+const SoulJourneyPanel = lazy(() =>
+  import("./SoulJourneyPanel").then(module => ({ default: module.SoulJourneyPanel }))
+);
 const LifeStoryDashboard = lazy(() =>
   import("./LifeStoryDashboard").then(module => ({ default: module.LifeStoryDashboard }))
 );
@@ -83,7 +85,7 @@ export function ProfileReadingScreen({
   const headingByTab: Record<ReadingSectionTab, { title: string; subtitle: string }> = {
     summary: {
       title: "Your Reading",
-      subtitle: "Start with the main message from your calculated chart, then switch tabs to go deeper.",
+      subtitle: "Start with the core synthesis from your calculated chart, then switch views to explore deeper layers.",
     },
     explanation: {
       title: "Full Explanation",
@@ -110,12 +112,12 @@ export function ProfileReadingScreen({
   const currentHeading = headingByTab[activeTab];
 
   return (
-    <section className="mx-auto max-w-4xl space-y-6 pb-8 text-slate-100">
-      <header className="space-y-2">
-        <p className="text-xs uppercase tracking-widest text-amber-200">
+    <section className="mx-auto max-w-5xl space-y-6 pb-12 pt-2 text-slate-100">
+      <header className="space-y-1.5 border-b border-white/10 pb-5">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D9B66F]">
           The Absolute · Reading
         </p>
-        <h1 className="font-serif text-3xl text-white">{currentHeading.title}</h1>
+        <h1 className="font-serif text-3xl font-semibold text-white sm:text-4xl">{currentHeading.title}</h1>
         <p className="max-w-2xl text-sm leading-6 text-slate-300">
           {currentHeading.subtitle}
         </p>
@@ -124,7 +126,7 @@ export function ProfileReadingScreen({
       <div
         role="tablist"
         aria-label="Reading sections"
-        className="flex gap-2 overflow-x-auto pb-1 scrollbar-none"
+        className="inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-white/10 bg-[#070A12] p-1 scrollbar-none"
       >
         {TABS.map(tab => {
           const selected = activeTab === tab.id;
@@ -135,10 +137,10 @@ export function ProfileReadingScreen({
               role="tab"
               aria-selected={selected}
               onClick={() => handleSelectTab(tab.id)}
-              className={`min-h-10 shrink-0 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+              className={`min-h-9 shrink-0 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                 selected
-                  ? "border-amber-200/55 bg-amber-200/15 text-amber-100"
-                  : "border-white/15 bg-slate-950/50 text-slate-300 hover:border-white/30 hover:text-white"
+                  ? "bg-[#D9B66F] text-slate-950"
+                  : "text-slate-300 hover:bg-white/[0.04] hover:text-white"
               }`}
             >
               {tab.label}
@@ -165,13 +167,21 @@ export function ProfileReadingScreen({
         )}
 
         {activeTab === "story-mode" && (
-          <SoulJourneyPanel
-            chart={chart}
-            mode="natal"
-            birthName={birthName}
-            endOfLifeDate={endOfLifeDate}
-            presentation="full"
-          />
+          <Suspense
+            fallback={
+              <p role="status" className="rounded-2xl border border-white/10 bg-[#0B1120]/90 p-5 text-sm text-slate-300">
+                Loading Story Mode…
+              </p>
+            }
+          >
+            <SoulJourneyPanel
+              chart={chart}
+              mode="natal"
+              birthName={birthName}
+              endOfLifeDate={endOfLifeDate}
+              presentation="full"
+            />
+          </Suspense>
         )}
 
         {activeTab === "life-story" && (

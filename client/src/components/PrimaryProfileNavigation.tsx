@@ -39,7 +39,7 @@ export function PrimaryProfileNavigation() {
   return (
     <nav
       aria-label="Mobile bottom navigation dock"
-      className="fixed bottom-0 left-0 right-0 z-50 grid grid-cols-5 border-t border-white/10 bg-[#080B14]/95 px-2 py-1.5 pb-[max(10px,env(safe-area-inset-bottom))] shadow-[0_-15px_40px_rgba(0,0,0,0.75)] backdrop-blur-2xl md:hidden"
+      className="fixed bottom-0 left-0 right-0 z-50 grid grid-cols-5 border-t border-white/10 bg-[#070A12]/95 px-2 py-1 pb-[max(8px,env(safe-area-inset-bottom))] shadow-[0_-8px_28px_rgba(0,0,0,0.6)] backdrop-blur-xl md:hidden"
     >
       {navItems.map(item => {
         const Icon = item.Icon;
@@ -48,13 +48,13 @@ export function PrimaryProfileNavigation() {
             key={item.href}
             href={item.href}
             aria-current={item.active ? "page" : undefined}
-            className={`flex min-h-[50px] flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1 text-center text-[11px] font-semibold transition-all duration-200 active:scale-95 ${
+            className={`flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-center text-[11px] font-medium transition-colors duration-150 active:scale-95 ${
               item.active
-                ? "border border-[#D9B66F]/30 bg-[#D9B66F]/15 font-bold text-[#D9B66F] shadow-[0_0_16px_rgba(217,182,111,0.25)]"
+                ? "bg-[#D9B66F]/12 font-semibold text-[#FDE68A]"
                 : "text-slate-400 hover:bg-white/5 hover:text-white"
             }`}
           >
-            <Icon size={20} strokeWidth={item.active ? 2.4 : 1.8} aria-hidden="true" />
+            <Icon size={18} strokeWidth={item.active ? 2.2 : 1.75} aria-hidden="true" />
             <span className="tracking-tight">{item.label}</span>
           </Link>
         );
