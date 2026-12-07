@@ -104,7 +104,7 @@ export function resolveArabicEvidence(
         "Ascendant", "Sun", "Moon",
         ...(name === "eros" ? ["Venus"] : name === "necessity" ? ["Mercury"] : []),
       ];
-      const angles = [chart.descendant, chart.midheaven].filter((row): row is ChartRow => Boolean(row));
+      const angles = [chart.descendant, chart.midheaven, chart.imumCoeli].filter((row): row is ChartRow => Boolean(row));
       const contacts = [...all, ...angles].flatMap(row => {
         const contact = majorLongitudeContact(row.longitude, longitude, 5);
         return contact ? [{ body: row.name, ...contact }] : [];

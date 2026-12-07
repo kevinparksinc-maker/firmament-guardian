@@ -177,6 +177,7 @@ export function ProfileGuideScreen({ result, mainTab, setMainTab, worldview, set
     result.ascendant,
     result.descendant,
     result.midheaven,
+    result.imumCoeli,
     result.northNode,
     result.southNode,
   ].filter((row): row is NonNullable<typeof row> => Boolean(row));

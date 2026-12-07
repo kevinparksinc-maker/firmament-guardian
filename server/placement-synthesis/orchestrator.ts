@@ -48,6 +48,7 @@ function findRow(chart: ChartResult, body: string) {
     chart.ascendant,
     chart.descendant,
     chart.midheaven,
+    chart.imumCoeli,
     chart.northNode,
     chart.southNode,
   ].find(row => row?.name.toLowerCase() === body.toLowerCase());
@@ -115,7 +116,7 @@ export function buildPlacementPacket(rawChart: ChartResult, body: string, questi
   const chart = ensureMinorBodies(rawChart);
   const row = findRow(chart, body);
   if (!row) {
-    if (["ascendant", "descendant", "midheaven"].includes(body.toLowerCase())) {
+    if (["ascendant", "descendant", "midheaven", "imum coeli"].includes(body.toLowerCase())) {
       throw new Error(`Placement ${body} requires an exact birth time and location.`);
     }
     throw new Error(`Placement ${body} was not found in the calculated chart.`);

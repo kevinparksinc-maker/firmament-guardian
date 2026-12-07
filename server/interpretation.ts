@@ -43,6 +43,8 @@ function chartFacts(chart: ChartResult, mode: ReadingMode) {
     julianDay: chart.julianDay,
     ascendant: chart.ascendant,
     descendant: chart.descendant,
+    midheaven: chart.midheaven,
+    imumCoeli: chart.imumCoeli,
     northNode: { ...chart.northNode, retrograde: undefined },
     southNode: { ...chart.southNode, retrograde: undefined },
     houses: chart.houses,
@@ -193,6 +195,12 @@ function buildChartMap(chart: ChartResult, mode: ReadingMode) {
     chart.descendant
       ? `- **Descendant:** ${chart.descendant.display}`
       : "- **Descendant:** not calculated in God View.",
+    chart.midheaven
+      ? `- **Midheaven:** ${chart.midheaven.display}`
+      : "- **Midheaven:** not calculated in God View.",
+    chart.imumCoeli
+      ? `- **Imum Coeli:** ${chart.imumCoeli.display}`
+      : "- **Imum Coeli:** not calculated in God View.",
     `- **North Node:** ${chart.northNode.display}, house ${chart.northNode.house}`,
     `- **South Node:** ${chart.southNode.display}, house ${chart.southNode.house}`,
     `### Natal placements`,
@@ -351,6 +359,7 @@ function buildEvidenceSheet(chart: ChartResult, mode: ReadingMode) {
       ? rowLine(chart.descendant)
       : "- Descendant: not calculated",
     ...(chart.midheaven ? [rowLine(chart.midheaven)] : []),
+    ...(chart.imumCoeli ? [rowLine(chart.imumCoeli)] : []),
     "",
     "Lunar nodes (mean nodes are always retrograde, so that carries no meaning):",
     rowLine(chart.northNode),
@@ -391,6 +400,7 @@ function knownPoints(chart: ChartResult) {
     chart.ascendant,
     chart.descendant,
     chart.midheaven,
+    chart.imumCoeli,
     chart.northNode,
     chart.southNode,
     ...chart.frozenStars,

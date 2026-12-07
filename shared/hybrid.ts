@@ -21,13 +21,15 @@ export const FIXED_STARS = [
 
 export const NAKSHATRAS = ["Ashwini", "Bharani", "Krittika", "Rohini", "Mrigashira", "Ardra", "Punarvasu", "Pushya", "Ashlesha", "Magha", "Purva Phalguni", "Uttara Phalguni", "Hasta", "Chitra", "Swati", "Vishakha", "Anuradha", "Jyeshtha", "Mula", "Purva Ashadha", "Uttara Ashadha", "Shravana", "Dhanishta", "Shatabhisha", "Purva Bhadrapada", "Uttara Bhadrapada", "Revati"] as const;
 export const MANAZIL = ["Al-Sharatain", "Al-Butain", "Al-Thurayya", "Al-Dabaran", "Al-Haq’ah", "Al-Han’ah", "Al-Dhira’", "Al-Nathrah", "Al-Tarf", "Al-Jabhah", "Al-Zubrah", "Al-Sarfah", "Al-Awwa’", "Al-Simak", "Al-Ghafr", "Al-Zubana", "Al-Iklil", "Al-Qalb", "Al-Shaula", "Al-Na’am", "Al-Baldah", "Sa’d al-Dhabih", "Sa’d Bula’", "Sa’d al-Su’ud", "Sa’d al-Akhbiya", "Al-Fargh al-Muqaddam", "Al-Fargh al-Mu’akhkhar", "Al-Risha/Batn al-Hut"] as const;
-export const DECANS = ["Mars (Aries 1st)", "Sun (Aries 2nd)", "Venus (Aries 3rd)", "Mercury (Taurus 1st)", "Moon (Taurus 2nd)", "Saturn (Taurus 3rd)", "Jupiter (Gemini 1st)", "Mars (Gemini 2nd)", "Sun (Gemini 3rd)", "Venus (Cancer 1st)", "Mercury (Cancer 2nd)", "Moon (Cancer 3rd)", "Saturn (Leo 1st)", "Jupiter (Leo 2nd)", "Mars (Leo 3rd)", "Sun (Virgo 1st)", "Venus (Virgo 2nd)", "Mercury (Virgo 3rd)", "Moon (Libra 1st)", "Saturn (Libra 2nd)", "Jupiter (Libra 3rd)", "Mars (Scorpio 1st)", "Sun (Scorpio 2nd)", "Venus (Scorpio 3rd)", "Mercury (Sagittarius 1st)", "Moon (Sagittarius 2nd)", "Saturn (Sagittarius 3rd)", "Jupiter (Capricorn 1st)", "Mars (Capricorn 2nd)", "Sun (Capricorn 3rd)", "Venus (Aquarius 1st)", "Mercury (Aquarius 2nd)", "Moon (Aquarius 3rd)", "Saturn (Pisces 1st)", "Jupiter (Pisces 2nd)", "Mars (Pisces 3rd)"] as const;
+export const CHALDEAN_FACES = ["Mars (Aries 1st)", "Sun (Aries 2nd)", "Venus (Aries 3rd)", "Mercury (Taurus 1st)", "Moon (Taurus 2nd)", "Saturn (Taurus 3rd)", "Jupiter (Gemini 1st)", "Mars (Gemini 2nd)", "Sun (Gemini 3rd)", "Venus (Cancer 1st)", "Mercury (Cancer 2nd)", "Moon (Cancer 3rd)", "Saturn (Leo 1st)", "Jupiter (Leo 2nd)", "Mars (Leo 3rd)", "Sun (Virgo 1st)", "Venus (Virgo 2nd)", "Mercury (Virgo 3rd)", "Moon (Libra 1st)", "Saturn (Libra 2nd)", "Jupiter (Libra 3rd)", "Mars (Scorpio 1st)", "Sun (Scorpio 2nd)", "Venus (Scorpio 3rd)", "Mercury (Sagittarius 1st)", "Moon (Sagittarius 2nd)", "Saturn (Sagittarius 3rd)", "Jupiter (Capricorn 1st)", "Mars (Capricorn 2nd)", "Sun (Capricorn 3rd)", "Venus (Aquarius 1st)", "Mercury (Aquarius 2nd)", "Moon (Aquarius 3rd)", "Saturn (Pisces 1st)", "Jupiter (Pisces 2nd)", "Mars (Pisces 3rd)"] as const;
 
 export type Overlay = {
   nakshatra: string;
   pada: number;
   manzil: string;
   decan: string;
+  /** Traditional dignity, distinct from the primary elemental decan. */
+  chaldeanFace?: string;
   nakshatraRuler: string;
   chineseMansion: string;
   chineseMansionIndex: number;
@@ -43,7 +45,8 @@ export function overlay(longitude: number): Overlay {
     nakshatra: NAKSHATRAS[Math.floor(L / nakSize) % 27],
     pada: Math.floor((L % nakSize) / padaSize) + 1,
     manzil: MANAZIL[Math.floor(L / (360 / 28)) % 28],
-    decan: DECANS[Math.floor(L / 10) % 36],
+    decan: elementalDecanAtLongitude(L).label,
+    chaldeanFace: CHALDEAN_FACES[Math.floor(L / 10) % 36],
     nakshatraRuler: nakshatraRulerAtLongitude(L),
     chineseMansion: chinese.mansion,
     chineseMansionIndex: chinese.mansionIndex,
@@ -65,7 +68,12 @@ export function findBodyLongitude(
     : undefined;
 }
 
-export function formatLongitude(longitude: number) { const L = normalizeLongitude(longitude); const sign = ZODIAC_SIGNS[Math.floor(L / 30)]; const deg = L % 30; const d = Math.floor(deg); const m = Math.round((deg - d) * 60); return `${sign} ${String(d).padStart(2, "0")}°${String(m % 60).padStart(2, "0")}′`; }
+export function formatLongitude(longitude: number) {
+  const minutes = Math.round(normalizeLongitude(longitude) * 60) % 21600;
+  const sign = ZODIAC_SIGNS[Math.floor(minutes / 1800)];
+  const d = Math.floor((minutes % 1800) / 60), m = minutes % 60;
+  return `${sign} ${String(d).padStart(2, "0")}°${String(m).padStart(2, "0")}′`;
+}
 export function normalizeLongitude(value: number) { const wrapped = value % 360; return wrapped < 0 ? wrapped + 360 : wrapped; }
 
 /** Elemental-family (triplicity) decans: each sign's three ten-degree sectors
@@ -87,6 +95,29 @@ export const ELEMENTAL_DECAN_SIGNS = [
   ["Pisces", "Cancer", "Scorpio"],
 ] as const;
 
+
+const ELEMENTAL_SIGN_RULERS = {
+  Aries: "Mars", Taurus: "Venus", Gemini: "Mercury", Cancer: "Moon", Leo: "Sun", Virgo: "Mercury",
+  Libra: "Venus", Scorpio: "Mars", Sagittarius: "Jupiter", Capricorn: "Saturn", Aquarius: "Saturn", Pisces: "Jupiter",
+} as const;
+
+/** Single authority for the 36 primary decans, used by UI and Canon. */
+export function elementalDecanAtLongitude(longitude: number) {
+  if (!Number.isFinite(longitude)) throw new RangeError("Decan requires a finite longitude");
+  const index = Math.floor(normalizeLongitude(longitude) / 10);
+  const sign = ZODIAC_SIGNS[Math.floor(index / 3)];
+  const decanNumber = index % 3 + 1;
+  const subSign = ELEMENTAL_DECAN_SIGNS[Math.floor(index / 3)][index % 3];
+  const ruler = ELEMENTAL_SIGN_RULERS[subSign];
+  return {
+    index: index + 1, sign, decanNumber, subSign, ruler,
+    start: index * 10, end: (index + 1) * 10,
+    label: `${sign} decan ${decanNumber}: ${subSign} / ${ruler}`,
+  };
+}
+
+export const ELEMENTAL_DECANS = Array.from({ length: 36 }, (_, index) => elementalDecanAtLongitude(index * 10));
+export const DECANS = ELEMENTAL_DECANS.map(decan => decan.label);
 
 export type Varga = "D2" | "D3" | "D9" | "D10";
 

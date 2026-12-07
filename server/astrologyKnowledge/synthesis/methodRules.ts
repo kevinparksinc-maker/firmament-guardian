@@ -57,6 +57,7 @@ const roles: Record<string, string> = {
   Ascendant: "self-direction and embodied response",
   Descendant: "partners and the other party",
   Midheaven: "public action and vocation",
+  "Imum Coeli": "private foundations, roots and home",
   Rahu: "development and unfamiliar direction",
   Ketu: "release and familiar patterns",
 };
@@ -106,9 +107,11 @@ function point(snapshot: UnifiedMasterChartSnapshot, name: string): ChartRow {
     chart?.ascendant,
     chart?.descendant,
     chart?.midheaven,
+    chart?.imumCoeli,
     snapshot.baseCelestialState.ascendant,
     snapshot.baseCelestialState.descendant,
     snapshot.baseCelestialState.midheaven,
+    snapshot.baseCelestialState.imumCoeli,
   ].filter(Boolean) as ChartRow[];
   const found = rows.find(row => row.name === (aliases[name] ?? name));
   requireValue(found, `Missing ${name} in this chart scope`);
@@ -224,7 +227,7 @@ export function applyMethodRules(
       implementationStatus: "implemented",
     };
     output.push({
-      ...(/^(Ascendant|Descendant|Midheaven)(?:$|[ –·])/.test(subject)
+      ...(/^(Ascendant|Descendant|Midheaven|Imum Coeli)(?:$|[ –·])/.test(subject)
         ? { frame: "agent" as const }
         : {}),
       id: `prop-method-${layer.id}-${index}${output.some(o => o.id === `prop-method-${layer.id}-${index}`) ? `-${output.length}` : ""}`,
@@ -240,7 +243,7 @@ export function applyMethodRules(
     });
   }
   const localAngle = (body: string) =>
-    ["Ascendant", "Descendant", "Midheaven"].includes(body);
+    ["Ascendant", "Descendant", "Midheaven", "Imum Coeli"].includes(body);
   const bodyContext = (body: string) => {
     const p = point(snapshot!, body);
     return `${body} at ${p.display}; ${houseText(localAngle(body) ? (p.agentHouse ?? p.house) : p.house, god && !localAngle(body))}`;

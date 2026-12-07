@@ -163,12 +163,12 @@ export function scrubNonHoraryAstrologyJargon(text: string): string {
     .replace(/\b(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth)\s+house\b/gi, "life arena")
     .replace(/\bH(?:1[0-2]|[1-9])\b/g, "")
     .replace(
-      /\b(?:Ascendant|Descendant|Midheaven|Nakshatras?|Manazil|Manzil|Navamsha|Shadbala|Bhava Bala|Vimshottari|Mahadasha|Antardasha|Pratyantardasha|Firdaria|Chaldean face|Egyptian bounds?|Almuten(?:\s+Figuris)?|Lot of (?:Fortune|Spirit|Eros|Necessity|Courage|Victory|Nemesis)|Hermetic Lots?|North Node|South Node|True Node|Rahu|Ketu|Atmakaraka|Darakaraka|D9|Pada\s*[1-4])\b/gi,
+      /\b(?:Ascendant|Descendant|Midheaven|Imum Coeli|Nakshatras?|Manazil|Manzil|Navamsha|Shadbala|Bhava Bala|Vimshottari|Mahadasha|Antardasha|Pratyantardasha|Firdaria|Chaldean face|Egyptian bounds?|Almuten(?:\s+Figuris)?|Lot of (?:Fortune|Spirit|Eros|Necessity|Courage|Victory|Nemesis)|Hermetic Lots?|North Node|South Node|True Node|Rahu|Ketu|Atmakaraka|Darakaraka|D9|Pada\s*[1-4])\b/gi,
       ""
     )
     .replace(/\b(?:Aries|Taurus|Gemini|Leo|Virgo|Libra|Scorpio|Sagittarius|Capricorn|Aquarius|Pisces)\b/g, "")
     .replace(
-      /\b(?:Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto)\s+(?:in|conjunct|trine|square|opposite|sextile|semisextile|quincunx)(?:\s+(?:the\s+)?(?:Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto|Ascendant|Descendant|Midheaven|North Node|South Node))?\b/gi,
+      /\b(?:Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto)\s+(?:in|conjunct|trine|square|opposite|sextile|semisextile|quincunx)(?:\s+(?:the\s+)?(?:Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto|Ascendant|Descendant|Midheaven|Imum Coeli|North Node|South Node))?\b/gi,
       ""
     )
     .replace(/\b\d+(?:\.\d+)?°/g, "")
@@ -292,7 +292,7 @@ async function generate(
           ? `- Ascendant (How the world immediately feels you): ${canonicalChart.ascendant.display} (House 1)`
           : null,
         ...personaMatrix
-          .filter(p => !/Ascendant|Descendant|Midheaven/i.test(p.planet))
+          .filter(p => !/Ascendant|Descendant|Midheaven|Imum Coeli/i.test(p.planet))
           .map(p => {
             const ruled = ruledMap.get(p.planet) ?? [];
             const ruledNote = ruled.length ? ` (rules H${ruled.join(",H")})` : "";

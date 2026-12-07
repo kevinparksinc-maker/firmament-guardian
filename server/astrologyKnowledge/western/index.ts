@@ -63,6 +63,7 @@ function rows(chart: ChartResult): ChartRow[] {
     chart.ascendant,
     chart.descendant,
     chart.midheaven,
+    chart.imumCoeli,
     chart.northNode,
     chart.southNode,
   ].filter((row): row is ChartRow => Boolean(row));

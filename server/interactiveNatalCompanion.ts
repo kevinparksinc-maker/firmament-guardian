@@ -158,7 +158,6 @@ export async function interactiveNatalChat(
 
   const { synthesis } = await synthesizeChartForReading(chart, mode, question);
   const response = await runInterpretation("CHART_COMPANION", synthesis, {
-    model: "gemini-4-hydrogen",
     messages,
     maxTokens: 1800,
   });

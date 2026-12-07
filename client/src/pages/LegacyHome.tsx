@@ -576,6 +576,7 @@ export default function Home() {
     result?.ascendant,
     result?.descendant,
     result?.midheaven,
+    result?.imumCoeli,
     result?.northNode,
     result?.southNode,
   ].filter((row): row is NonNullable<typeof row> => Boolean(row));

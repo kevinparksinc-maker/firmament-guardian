@@ -34,6 +34,7 @@ const chart = {
   },
   descendant: null,
   midheaven: null,
+  imumCoeli: null,
   northNode: {
     name: "North Node",
     longitude: 20,

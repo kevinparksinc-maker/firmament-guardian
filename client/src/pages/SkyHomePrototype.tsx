@@ -17,6 +17,7 @@ import type { ChartResult } from "../../../server/astronomy";
 import type { ReadingScope, Worldview } from "../../../server/astrologyCore";
 import {
   DECANS,
+  elementalDecanAtLongitude,
   MANAZIL,
   NAKSHATRAS,
   formatLongitude,
@@ -168,7 +169,7 @@ function OverlayMap({
           ? (DECANS[inspectedSegment] ?? "Decan")
           : (ZODIAC_SIGNS[inspectedSegment] ?? "Zodiac sign");
 
-  const decanRuler = selectedName.split(" ")[0] ?? "Mars";
+  const decanRuler = elementalDecanAtLongitude(inspectedSegment * 10).ruler;
   const selectedMeaning =
     active === "Nakshatra"
       ? (NAKSHATRA_MEANINGS[selectedName] ??
@@ -177,7 +178,7 @@ function OverlayMap({
         ? (MANZIL_MEANINGS[selectedName] ??
           "A traditional Arabic lunar station (12°51′) used to track the Moon’s passage through the fixed sky.")
         : active === "Decan"
-          ? `${DECAN_RULER_MEANINGS[decanRuler] ?? "A traditional planetary ruler marks the tone of this section."} This is the ${selectedName.replace(`${decanRuler} `, "")} decan: one of three 10° faces within its zodiac sign.`
+          ? `${DECAN_RULER_MEANINGS[decanRuler] ?? "A traditional planetary ruler marks the tone of this section."} ${selectedName} is one of three 10° elemental-family decans within its zodiac sign.`
           : "A 30° tropical zodiac sign: the shared geocentric reference band anchoring all four overlay traditions.";
 
   const bodiesInSelectedSegment = bodies.filter(
@@ -199,7 +200,7 @@ function OverlayMap({
           <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-400 sm:text-sm">
             Inspect how the exact same astronomical degree simultaneously
             activates the 12 Tropical Signs, 27 Vedic Nakshatras, 28 Arabic
-            Manazil, and 36 Hellenistic Decans.
+            Manazil, and 36 Elemental Family Decans.
           </p>
         </div>
 
@@ -879,7 +880,7 @@ export default function SkyHomePrototype() {
                   </h3>
                   <p className="mt-2 text-xs leading-5 text-slate-400">
                     Track the Moon and planets across all 27 Vedic Nakshatras,
-                    28 Arabic Manazil, 36 Hellenistic Decans, and 12 Tropical
+                    28 Arabic Manazil, 36 Elemental Family Decans, and 12 Tropical
                     Signs simultaneously.
                   </p>
                 </div>

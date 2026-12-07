@@ -29,6 +29,12 @@ const TechniqueAuditDashboard = lazy(() =>
 const FixedStarIntensityVisualizer = lazy(() =>
   import("@/components/FixedStarIntensityVisualizer").then(m => ({ default: m.FixedStarIntensityVisualizer }))
 );
+const VedicDivisionalCharts = lazy(() =>
+  import("@/components/VedicDivisionalCharts").then(m => ({ default: m.VedicDivisionalCharts }))
+);
+const ElementalDecanLayer = lazy(() =>
+  import("@/components/ElementalDecanLayer").then(m => ({ default: m.ElementalDecanLayer }))
+);
 
 export type ProfileChartScreenProps = {
   chart: ChartResult | null;
@@ -49,7 +55,7 @@ export function ProfileChartScreen({
   error,
 }: ProfileChartScreenProps) {
   const [chartViewMode, setChartViewMode] = useState<"wheel" | "diamond">("wheel");
-  const [workspaceTab, setWorkspaceTab] = useState<"overview" | "deep">("overview");
+  const [workspaceTab, setWorkspaceTab] = useState<"overview" | "divisions" | "decans" | "deep">("overview");
   const [interpretBody, setInterpretBody] = useState<string | null>(null);
   const [pendingAnchorId, setPendingAnchorId] = useState<string | null>(null);
 
@@ -183,7 +189,7 @@ export function ProfileChartScreen({
           <div
             role="tablist"
             aria-label="Chart workspace layers"
-            className="inline-flex items-center gap-1 self-start rounded-xl border border-fuchsia-300/20 bg-[#0D0819] p-1 sm:self-auto"
+            className="inline-flex flex-wrap items-center gap-1 self-start rounded-xl border border-fuchsia-300/20 bg-[#0D0819] p-1 sm:self-auto"
           >
             <button
               type="button"
@@ -198,6 +204,34 @@ export function ProfileChartScreen({
             >
               <Orbit size={14} aria-hidden="true" />
               <span>Chart &amp; Strengths</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={workspaceTab === "divisions"}
+              onClick={() => setWorkspaceTab("divisions")}
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                workspaceTab === "divisions"
+                  ? "bg-gradient-to-r from-[#D9B66F] via-[#e4b97c] to-[#e9959e] text-slate-950"
+                  : "text-slate-300 hover:text-white"
+              }`}
+            >
+              <Diamond size={14} aria-hidden="true" />
+              <span>Divisional Charts</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={workspaceTab === "decans"}
+              onClick={() => setWorkspaceTab("decans")}
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                workspaceTab === "decans"
+                  ? "bg-gradient-to-r from-[#D9B66F] via-[#e4b97c] to-[#e9959e] text-slate-950"
+                  : "text-slate-300 hover:text-white"
+              }`}
+            >
+              <Layers size={14} aria-hidden="true" />
+              <span>36 Decans</span>
             </button>
             <button
               type="button"
@@ -231,6 +265,26 @@ export function ProfileChartScreen({
 
           <ChartStrengthOverview chart={chart} onInspectMethod={handleInspectMethod} />
         </div>
+      ) : workspaceTab === "divisions" ? (
+        <Suspense
+          fallback={
+            <p role="status" className="rounded-2xl border border-fuchsia-300/20 bg-[#140E24]/92 p-6 text-sm text-slate-300">
+              Deriving Vedic divisional charts…
+            </p>
+          }
+        >
+          <VedicDivisionalCharts chart={chart} />
+        </Suspense>
+      ) : workspaceTab === "decans" ? (
+        <Suspense
+          fallback={
+            <p role="status" className="rounded-2xl border border-fuchsia-300/20 bg-[#140E24]/92 p-6 text-sm text-slate-300">
+              Loading 36 elemental-family decans…
+            </p>
+          }
+        >
+          <ElementalDecanLayer chart={chart} />
+        </Suspense>
       ) : (
         <Suspense
           fallback={

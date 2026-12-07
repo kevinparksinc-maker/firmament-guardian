@@ -2,6 +2,8 @@ import type { ChartRow } from "../server/astronomy";
 const themes: Record<string, string> = {
   Ascendant: "self-presentation, bodily orientation and immediate responses",
   Descendant: "partnership, negotiation and the other person’s position",
+  Midheaven: "public direction, vocation and visible standing",
+  "Imum Coeli": "private foundations, home and emotional roots",
   Sun: "identity, purpose and visibility",
   Moon: "emotional needs and daily rhythm",
   Mercury: "thinking, decisions and communication",

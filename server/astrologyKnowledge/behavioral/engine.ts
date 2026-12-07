@@ -219,6 +219,7 @@ export function evaluateBehavioralIntelligence(
     ...bodies,
     ...(chart.ascendant ? [chart.ascendant] : []),
     ...(chart.midheaven ? [chart.midheaven] : []),
+    ...(chart.imumCoeli ? [chart.imumCoeli] : []),
     ...(chart.northNode ? [chart.northNode] : []),
     ...(chart.southNode ? [chart.southNode] : []),
   ].filter((b): b is ChartRow => Boolean(b && typeof b.longitude === "number"));

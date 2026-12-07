@@ -371,8 +371,9 @@ const RETRY_BASE_DELAY_MS = 500;
 const RETRY_MAX_DELAY_MS = 30_000;
 const LLM_REQUEST_TIMEOUT_MS = 60_000;
 
-export const GEMINI_PRIMARY_MODEL = "gemini-4-hydrogen";
+export const GEMINI_PRIMARY_MODEL = "gemini-3-flash-preview";
 export const GEMINI_FALLBACK_MODEL = "gemini-3.1-flash-lite";
+export const GEMINI_TERTIARY_MODEL = "gemini-4-hydrogen";
 
 type FreeProviderId = "gemini" | "groq" | "openrouter";
 
@@ -392,7 +393,7 @@ export function getLLMProviderStatus() {
       ? configuredModel === GEMINI_PRIMARY_MODEL
         ? [GEMINI_PRIMARY_MODEL]
         : [configuredModel, GEMINI_PRIMARY_MODEL]
-      : [GEMINI_PRIMARY_MODEL, GEMINI_FALLBACK_MODEL]
+      : [GEMINI_PRIMARY_MODEL, GEMINI_FALLBACK_MODEL, GEMINI_TERTIARY_MODEL]
     : [];
   return {
     configured: ordered.length > 0,
@@ -594,12 +595,12 @@ async function invokeGeminiInner(params: InvokeParams): Promise<InvokeResult> {
       ? params.model
       : undefined;
   const baseCandidates = explicitGeminiModel
-    ? Array.from(new Set([explicitGeminiModel, GEMINI_PRIMARY_MODEL, GEMINI_FALLBACK_MODEL]))
+    ? Array.from(new Set([explicitGeminiModel, GEMINI_PRIMARY_MODEL, GEMINI_FALLBACK_MODEL, GEMINI_TERTIARY_MODEL]))
     : configuredModel
       ? configuredModel === GEMINI_PRIMARY_MODEL
         ? [GEMINI_PRIMARY_MODEL]
         : [configuredModel, GEMINI_PRIMARY_MODEL]
-      : [GEMINI_PRIMARY_MODEL, GEMINI_FALLBACK_MODEL];
+      : [GEMINI_PRIMARY_MODEL, GEMINI_FALLBACK_MODEL, GEMINI_TERTIARY_MODEL];
 
   const isTestEnv = process.env.NODE_ENV === "test" || Boolean(process.env.VITEST);
   const now = Date.now();
@@ -649,17 +650,32 @@ async function invokeGeminiInner(params: InvokeParams): Promise<InvokeResult> {
     const model = modelCandidates[modelIdx];
     const hasFallbackModel = modelIdx < modelCandidates.length - 1;
     const attemptTimeoutMs = hasFallbackModel
-      ? Math.min(timeoutMs, Math.max(Math.min(timeoutMs, 25_000), Math.floor(timeoutMs * 0.6)))
+      ? timeoutMs >= 35_000
+        ? Math.min(timeoutMs, 40_000)
+        : Math.min(timeoutMs, Math.max(Math.min(timeoutMs, 25_000), Math.floor(timeoutMs * 0.6)))
       : timeoutMs;
     const ai = new GoogleGenAI({
       apiKey: ENV.geminiApiKey,
       httpOptions: {
-        timeout: attemptTimeoutMs,
+        timeout: Math.max(attemptTimeoutMs, 10_000),
         headers: {
           "User-Agent": "aistudio-build",
         },
       },
     });
+
+    const requestedMaxTokens = params.max_tokens ?? params.maxTokens ?? 4096;
+    const isGemini3 = model.startsWith("gemini-3");
+    const effectiveMaxTokens = isGemini3
+      ? requestedMaxTokens >= 3500
+        ? Math.min(16_384, requestedMaxTokens + 2048)
+        : Math.min(8_192, requestedMaxTokens + 1024)
+      : requestedMaxTokens;
+    const thinkingConfig = model.startsWith("gemini-2.5")
+      ? { thinkingBudget: 0 }
+      : isGemini3
+        ? { thinkingLevel: (requestedMaxTokens < 3500 ? "minimal" : "low") as any }
+        : undefined;
 
     const generateWithTimeout = async () => {
       if (params.signal?.aborted) {
@@ -673,8 +689,8 @@ async function invokeGeminiInner(params: InvokeParams): Promise<InvokeResult> {
             model,
             contents: contents.length > 0 ? contents : "Hello",
             config: {
-              maxOutputTokens: params.max_tokens ?? params.maxTokens ?? 4096,
-              ...(model.startsWith("gemini-2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+              maxOutputTokens: effectiveMaxTokens,
+              ...(thinkingConfig ? { thinkingConfig } : {}),
               ...(params.signal ? { abortSignal: params.signal } : {}),
               ...(systemInstruction ? { systemInstruction } : {}),
               ...(normalizedResponseFormat?.type === "json_object" || normalizedResponseFormat?.type === "json_schema"
@@ -787,13 +803,6 @@ async function invokeGeminiInner(params: InvokeParams): Promise<InvokeResult> {
           }
         }
 
-        if (isRateLimit && !isTestEnv) {
-          const cooldownMs = retryAfterSec
-            ? Math.min(60_000, Math.max(15_000, retryAfterSec * 1000))
-            : 45_000;
-          geminiModelCooldownUntil.set(model, Date.now() + cooldownMs);
-        }
-
         const isTransientDemand =
           err?.status === "UNAVAILABLE" ||
           err?.status === 503 ||
@@ -803,18 +812,34 @@ async function invokeGeminiInner(params: InvokeParams): Promise<InvokeResult> {
           errStr.startsWith("AI_EMPTY_RESPONSE:") ||
           /high demand|temporarily unavailable/i.test(errStr);
 
+        if ((isRateLimit || isTimeout || isTransientDemand) && !isTestEnv) {
+          const cooldownMs = isRateLimit
+            ? retryAfterSec
+              ? Math.min(60_000, Math.max(15_000, retryAfterSec * 1000))
+              : 45_000
+            : 30_000;
+          geminiModelCooldownUntil.set(model, Date.now() + cooldownMs);
+        }
+
         const canSwitchModel =
           hasFallbackModel &&
           (configuredModel && !explicitGeminiModel
             ? isModelMissing
             : isRateLimit || isTransientDemand || isTimeout || isModelMissing);
 
-        // If a fallback Gemini model is available and this model hit 429, switch right away
-        // instead of burning retries against a rate-limited model.
-        if (canSwitchModel && isRateLimit) {
-          fallbackReason = `Primary model ${model} failed (rate_limit_429); fell back to ${modelCandidates[modelIdx + 1]}.`;
+        // If a fallback Gemini model is available and this model hit 429, 503, empty response,
+        // timeout, or 404, switch immediately instead of sleeping or retrying the failing model.
+        if (canSwitchModel) {
+          const reasonCode = isRateLimit
+            ? "rate_limit_429"
+            : isTimeout
+              ? "timeout"
+              : isModelMissing
+                ? "model_not_found_404"
+                : "transient_unavailable";
+          fallbackReason = `Primary model ${model} failed (${reasonCode}); fell back to ${modelCandidates[modelIdx + 1]}.`;
           console.warn(
-            `[invokeGemini] Falling back immediately from ${model} to ${modelCandidates[modelIdx + 1]} (rate_limit_429).`
+            `[invokeGemini] Falling back immediately from ${model} to ${modelCandidates[modelIdx + 1]} (${reasonCode}).`
           );
           lastError = err;
           break;

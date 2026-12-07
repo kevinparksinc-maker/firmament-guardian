@@ -28,6 +28,7 @@ function chartEvidence(chart: ChartResult): readonly Evidence[] {
   if (chart.ascendant) add("chart:ascendant", "Sunrise-derived Ascendant longitude", chart.ascendant.longitude);
   if (chart.descendant) add("chart:descendant", "Descendant longitude", chart.descendant.longitude);
   if (chart.midheaven) add("chart:midheaven", "Midheaven longitude", chart.midheaven.longitude);
+  if (chart.imumCoeli) add("chart:imumCoeli", "Imum Coeli longitude", chart.imumCoeli.longitude);
   chart.houses.forEach((longitude, index) => add(`chart:house:${index + 1}`, `Equal-house cusp ${index + 1}`, longitude));
   for (const body of [...chart.movingBodies, chart.northNode, chart.southNode]) {
     const id = body.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");

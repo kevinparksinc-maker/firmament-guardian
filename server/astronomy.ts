@@ -2,6 +2,7 @@ import { ephemerisXYZ, julianDay, longitudeFromXYZ, topocentricMoonLongitude } f
 export { ephemerisXYZ, longitudeFromXYZ } from "./ephemeris";
 import { knownCity } from "../shared/profileLocations";
 import { ascendantFromSunrise, type FixedVector } from "./sunriseAscendant";
+import { equatorialMeridianAngles } from "./meridianAngles";
 import tzLookup from "tz-lookup";
 import { FIXED_STARS, formatLongitude, normalizeLongitude, overlay, type Overlay } from "../shared/hybrid";
 import { agentHouseFor, angularDistance, dualPlacement, equalHouseCusps, godHouseFor, type FrameRelationship, type ReadingScope, type Worldview, type DualPlacement } from "./astrologyCore";
@@ -72,6 +73,8 @@ export type ChartResult = {
   ascendant: ChartRow | null;
   descendant: ChartRow | null;
   midheaven: ChartRow | null;
+  /** Optional for older cached chart payloads. */
+  imumCoeli?: ChartRow | null;
   northNode: ChartRow;
   southNode: ChartRow;
   houses: number[];
@@ -223,8 +226,10 @@ export async function calculateChart(rawInput: ChartInput): Promise<ChartResult>
   const asc = hasAgentLocation
     ? ascendantFromSunrise({ ...natalSunrise!, eventUtc: utcDate.toISOString(), latitude: input.latitude }).ascendant
     : null;
-  // MC requires a separately verified fixed-frame meridian solver. Never substitute Swiss houses_ex.
-  const mc: number | null = null;
+  // Independent custom zero-tilt equatorial meridian; never changes ASC or house cusps.
+  const meridian = hasAgentLocation && input.birthTimeKnown !== false && natalMoment.precision === "exact" && Math.abs(input.latitude) < 90
+    ? equatorialMeridianAngles(jd, input.longitude) : null;
+  const mc = meridian?.midheaven ?? null;
   const houses = fixedHouseRows(worldview, asc);
   const houseFor = (longitude: number) => worldview === "god" ? godHouseFor(longitude) : agentHouseFor(longitude, asc ?? 0);
   const planetNames = ["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"];
@@ -233,9 +238,10 @@ export async function calculateChart(rawInput: ChartInput): Promise<ChartResult>
   const ascRow = asc == null ? null : row("Ascendant", asc, 1, worldview, asc);
   const descLongitude = asc == null ? null : normalizeLongitude(asc + 180); const descendant = descLongitude == null ? null : row("Descendant", descLongitude, 7, worldview, asc);
   const mcRow = mc == null ? null : row("Midheaven", mc, houseFor(mc), worldview, asc);
+  const icRow = meridian == null ? null : row("Imum Coeli", meridian.imumCoeli, houseFor(meridian.imumCoeli), worldview, asc);
   const nodePosition = ephemerisXYZ(jd, 10).longitude; const northNode = row("North Node", nodePosition, houseFor(nodePosition), worldview, asc, { retrograde: true, speed: 0 }); const southNodePosition = normalizeLongitude(nodePosition + 180); const southNode = row("South Node", southNodePosition, houseFor(southNodePosition), worldview, asc, { retrograde: true, speed: 0 });
   const frozenStars = FIXED_STARS.map(([name, longitude]) => row(name, longitude, houseFor(longitude), worldview, asc));
-  const allPlacements = [...movingBodies, ...minorBodies, ...(ascRow ? [ascRow] : []), ...(descendant ? [descendant] : []), ...(mcRow ? [mcRow] : []), northNode, southNode];
+  const allPlacements = [...movingBodies, ...minorBodies, ...(ascRow ? [ascRow] : []), ...(descendant ? [descendant] : []), ...(mcRow ? [mcRow] : []), ...(icRow ? [icRow] : []), northNode, southNode];
   const godPlacements = allPlacements.map(placement => ({ ...placement, ...dualPlacement(placement.longitude, asc, placement.name) }));
   // Source calculation success is distinct from an optional historical reference fixture.
   // Actual ephemeris failures throw during chart construction; test fixtures verify Dallas separately.
@@ -243,6 +249,8 @@ export async function calculateChart(rawInput: ChartInput): Promise<ChartResult>
     "Planetary positions are computed from geocentric equatorial Cartesian XYZ (Moshier, equatorial, XYZ, speed); the zero direction is the ephemeris equatorial X axis at the observation date. No sidereal flag or Aldebaran subtraction is applied.",
     ...(input.sunriseAnchor ? ["Natal sunrise XYZ anchor supplied by caller; independent historical-source verification is not recorded."] : []),
     "Natal Ascendant: NOAA apparent sunrise calculated from birth date/location, Sun equatorial XYZ sampled at sunrise, plus elapsed rotation at exactly 15 degrees per hour. No fallback.",
+    ...(meridian ? ["MC/IC: independent local mean equatorial meridian (of-date axes); IC = MC + 180°. Equal House cusps remain anchored to the custom sunrise Ascendant. Not conventional ecliptic MC/IC."] : []),
+    "Frozen stellar anchors are symbolic permanent coordinates; the ephemeris of-date axes are not asserted to be an invariant epoch or a physically calibrated stellar reference.",
     "Transit Ascendant: NOAA apparent sunrise and equatorial Sun XYZ calculated automatically for the transit location. No fallback.",
     input.xyzPositions ? "Supplied XYZ vectors override matching natal planetary longitudes in the fixed 360° plane; missing bodies retain Swiss Ephemeris positions." : "Planetary angles are geocentric equatorial XY angles; Moon also has a separate topocentric equatorial correction.",
   ] };
@@ -264,7 +272,7 @@ export async function calculateChart(rawInput: ChartInput): Promise<ChartResult>
   const transitNodePosition = ephemerisXYZ(transitJd, 10).longitude; const transitNorthNode = row("North Node", transitNodePosition, worldview === "god" ? godHouseFor(transitNodePosition) : agentHouseFor(transitNodePosition, transitAsc ?? asc ?? 0), worldview, transitAsc ?? asc, { retrograde: true, speed: 0 }); const transitSouthNodePosition = normalizeLongitude(transitNodePosition + 180); const transitSouthNode = row("South Node", transitSouthNodePosition, worldview === "god" ? godHouseFor(transitSouthNodePosition) : agentHouseFor(transitSouthNodePosition, transitAsc ?? asc ?? 0), worldview, transitAsc ?? asc, { retrograde: true, speed: 0 });
   const contactsFor = (transit: ChartRow) => natalTargets.flatMap(natal => { const found = aspectBetween(transit.longitude, natal.longitude); return found ? [{ natalName: natal.name, ...found }] : []; });
   const minorContactsFor = (transit: ChartRow) => natalTargets.flatMap(natal => { const found = minorAspectBetween(transit.longitude, natal.longitude); return found ? [{ natalName: natal.name, ...found }] : []; });
-  return { input, worldview, readingScope, agentViewAvailable, utc: utcDate.toISOString(), julianDay: jd, ascendant: ascRow, descendant, midheaven: mcRow, northNode, southNode, houses, movingBodies, minorBodies, frozenStars, godPlacements, transitDate: transitDate.toISOString(), momentPrecision: transitMoment.precision, transitHouseFrame, transits: [...transits, { ...transitNorthNode, natalContacts: contactsFor(transitNorthNode), minorNatalContacts: minorContactsFor(transitNorthNode) }, { ...transitSouthNode, natalContacts: contactsFor(transitSouthNode), minorNatalContacts: minorContactsFor(transitSouthNode) }], validation };
+  return { input, worldview, readingScope, agentViewAvailable, utc: utcDate.toISOString(), julianDay: jd, ascendant: ascRow, descendant, midheaven: mcRow, imumCoeli: icRow, northNode, southNode, houses, movingBodies, minorBodies, frozenStars, godPlacements, transitDate: transitDate.toISOString(), momentPrecision: transitMoment.precision, transitHouseFrame, transits: [...transits, { ...transitNorthNode, natalContacts: contactsFor(transitNorthNode), minorNatalContacts: minorContactsFor(transitNorthNode) }, { ...transitSouthNode, natalContacts: contactsFor(transitSouthNode), minorNatalContacts: minorContactsFor(transitSouthNode) }], validation };
 }
 
 export async function geocodeLocation(query: string) {

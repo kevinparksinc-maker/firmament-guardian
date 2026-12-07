@@ -10,6 +10,7 @@ import {
   type ChartRow,
 } from "./astronomy";
 import { synthesizeChartForReading, synthesizeMasterSnapshot } from "./astrologyKnowledge/synthesis/readingBridge";
+import { elementalDecanTeaching } from "./astrologyKnowledge/canon/decans36";
 import { retrievePlacementDossier } from "./astrologyKnowledge/canon/retriever";
 import { FIXED_STAR_CANON_RECORDS } from "./astrologyKnowledge/canon/fixedStarsAndLots";
 import { describeAspectPair } from "../shared/energyInterpretation";
@@ -100,6 +101,7 @@ export async function buildFocusedReading(
     canonicalChart.ascendant,
     canonicalChart.descendant,
     canonicalChart.midheaven,
+    canonicalChart.imumCoeli,
     canonicalChart.northNode,
     canonicalChart.southNode,
   ].filter((row): row is ChartRow => Boolean(row));
@@ -233,6 +235,7 @@ export async function buildFocusedReading(
       rootedChart.ascendant,
       rootedChart.descendant,
       rootedChart.midheaven,
+      rootedChart.imumCoeli,
       rootedChart.northNode,
       rootedChart.southNode,
     ].find(body => body?.name === target.otherName);
@@ -486,9 +489,9 @@ export async function buildFocusedReading(
   if (dossier.decanRecord)
     section(
       "decan",
-      `Decan · ${dossier.decanRecord.label}`,
-      [dossier.decanRecord.behavioralNuance],
-      [dossier.decanRecord.provenance.sourceTitle]
+      `Decan · ${elementalDecanTeaching(dossier.decanRecord).label}`,
+      [elementalDecanTeaching(dossier.decanRecord).statement],
+      [elementalDecanTeaching(dossier.decanRecord).sourceTitle]
     );
   if (dossier.nakshatraRecord)
     section(

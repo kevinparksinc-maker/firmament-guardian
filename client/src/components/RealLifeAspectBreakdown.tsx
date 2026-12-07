@@ -36,7 +36,7 @@ const AREA_HOUSES: Record<"work" | "love" | "mind", Set<number>> = {
 const AREA_BODIES: Record<"work" | "love" | "mind", Set<string>> = {
   work: new Set(["Sun", "Mercury", "Jupiter", "Saturn", "Midheaven"]),
   love: new Set(["Moon", "Venus", "Mercury", "Mars", "Descendant"]),
-  mind: new Set(["Moon", "Sun", "Mercury", "Mars", "Neptune", "Pluto", "Ascendant"]),
+  mind: new Set(["Moon", "Sun", "Mercury", "Mars", "Neptune", "Pluto", "Ascendant", "Imum Coeli"]),
 };
 
 interface RealLifeAspectBreakdownProps {

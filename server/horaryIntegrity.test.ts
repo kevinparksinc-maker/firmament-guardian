@@ -65,6 +65,7 @@ describe("Horary Integrity Upgrade — 1. Evidence Repair", () => {
       ...(chart.ascendant ? [chart.ascendant] : []),
       ...(chart.descendant ? [chart.descendant] : []),
       ...(chart.midheaven ? [chart.midheaven] : []),
+      ...(chart.imumCoeli ? [chart.imumCoeli] : []),
       chart.northNode,
       chart.southNode,
       ...chart.frozenStars,

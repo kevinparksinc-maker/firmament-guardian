@@ -107,7 +107,7 @@ export async function getMasterNatalChart(
     transitSunriseAnchor: undefined,
     transitXYZPositions: undefined,
   };
-  const key = computeSnapshotId(natalInput, "firmament-master-2026.4");
+  const key = computeSnapshotId(natalInput, "firmament-master-2026.5");
   const cached = natalSnapshotCache.get(key);
   if (cached) {
     natalSnapshotCache.delete(key);
@@ -133,7 +133,7 @@ export async function buildUnifiedMasterChart(
   input: MasterChartInput
 ): Promise<UnifiedMasterChartSnapshot> {
   const mode = input.mode ?? "natal";
-  const engineVersion = "firmament-master-2026.4";
+  const engineVersion = "firmament-master-2026.5";
   const createdAtUtc = new Date().toISOString();
 
   // 1. Calculate authoritative base celestial state using established astronomy engine
@@ -171,7 +171,7 @@ export async function buildUnifiedMasterChart(
   const chartData = createMasterChartDataBus(chart);
   const basePlanets = chartData.planets;
   const frameworkPlacements = [...basePlanets, chart.northNode, chart.southNode,
-    ...[chart.ascendant, chart.descendant, chart.midheaven].filter((row): row is ChartRow => Boolean(row))];
+    ...[chart.ascendant, chart.descendant, chart.midheaven, chart.imumCoeli].filter((row): row is ChartRow => Boolean(row))];
   const baseHouses = chartData.houses.map((cusp, idx) => ({
     house: idx + 1,
     sign: getSign(cusp),
@@ -830,6 +830,8 @@ export async function buildUnifiedMasterChart(
       firmamentCenter: "polaris-centered-firmament-dome",
       obliquityMode: "zero-tilt-xy-projection",
       precessionMode: "none-user-frame-fixed-anchor",
+      planetaryReference: "equatorial-of-date",
+      stellarReference: "frozen-symbolic-catalog",
       houseSystem: "topocentric-equal-house-ascendant",
       engineVersion,
     },
@@ -838,6 +840,7 @@ export async function buildUnifiedMasterChart(
       utc: chart.utc,
       ascendant,
       midheaven: chart.midheaven,
+      imumCoeli: chart.imumCoeli ?? null,
       descendant: chart.descendant,
       northNode: chart.northNode,
       southNode: chart.southNode,
@@ -865,6 +868,7 @@ export async function buildUnifiedMasterChart(
       ascendant: null,
       descendant: null,
       midheaven: null,
+      imumCoeli: null,
       houses: Array.from({ length: 12 }, (_, i) => i * 30),
       movingBodies: chart.movingBodies.map(body => ({ ...body, house: body.godHouse ?? Math.floor(normalizeLongitude(body.longitude) / 30) + 1 })),
       minorBodies: chart.minorBodies?.map(body => ({ ...body, house: body.godHouse ?? Math.floor(normalizeLongitude(body.longitude) / 30) + 1 })),

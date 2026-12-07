@@ -61,6 +61,14 @@ const responses: Record<string, { risk: string; use: string }> = {
     risk: "letting the other person's reaction set every term",
     use: "ask for a specific agreement and keep your own boundary visible",
   },
+  Midheaven: {
+    risk: "chasing external approval at the expense of sustainable aim",
+    use: "focus on visible work you can stand behind over the long term",
+  },
+  "Imum Coeli": {
+    risk: "pulling inward or reacting from old family patterns under stress",
+    use: "tend your private base and restore quiet stability before deciding",
+  },
 };
 
 function body(
@@ -77,6 +85,8 @@ function body(
           chart.southNode,
           chart.ascendant,
           chart.descendant,
+          chart.midheaven,
+          chart.imumCoeli,
         ]
     ).find(row => row?.name === name) ?? undefined
   );

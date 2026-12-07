@@ -80,7 +80,7 @@ describe("Reader-facing reading readability & leak prevention", () => {
     expect(fullText).toMatch(/^\*\*[^*\n]+\*\*/m);
     expect(fullText).not.toMatch(/^[-•]\s+/m);
     expect(fullText).not.toMatch(
-      /\b(?:Ascendant|Descendant|Midheaven|Nakshatras?|Manazil|Manzil|House\s+(?:1[0-2]|[1-9])|Chaldean face|Egyptian bounds?|Lot of (?:Fortune|Spirit|Eros|Necessity|Courage|Victory|Nemesis)|Aries|Taurus|Gemini|Cancer|Leo|Virgo|Libra|Scorpio|Sagittarius|Capricorn|Aquarius|Pisces|Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto)\b/
+      /\b(?:Ascendant|Descendant|Midheaven|Imum Coeli|Nakshatras?|Manazil|Manzil|House\s+(?:1[0-2]|[1-9])|Chaldean face|Egyptian bounds?|Lot of (?:Fortune|Spirit|Eros|Necessity|Courage|Victory|Nemesis)|Aries|Taurus|Gemini|Cancer|Leo|Virgo|Libra|Scorpio|Sagittarius|Capricorn|Aquarius|Pisces|Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto)\b/
     );
 
     // 7. No leaked raw orb text, awkward decan flavor prefixes, stock coaching/hedging, routing boilerplate, or poetic filler

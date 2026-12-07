@@ -9,7 +9,7 @@ export const ENERGY_ASPECT_FLOW: Record<TransitContact["aspect"] | MinorTransitC
 export const ENERGY_PLANET_STARS: Record<string, number> = {
   Sun: 5, Moon: 5, Mars: 5, Jupiter: 5, Saturn: 5, Pluto: 5,
   Mercury: 4, Neptune: 4, Venus: 3, Uranus: 3,
-  "North Node": 4, "South Node": 4, Ascendant: 4, Descendant: 4,
+  "North Node": 4, "South Node": 4, Ascendant: 4, Descendant: 4, Midheaven: 4, "Imum Coeli": 4,
 };
 export const ENERGY_MAJOR_ASPECTS = new Set<TransitContact["aspect"] | MinorTransitContact["aspect"]>([
   "conjunction", "trine", "sextile", "square", "opposition",

@@ -1,4 +1,4 @@
-export const DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen";
+export const DEFAULT_GEMINI_MODEL = "gemini-3-flash-preview";
 const DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
 
 const configuredValue = (...values: (string | undefined)[]) => values.find(value => Boolean(value?.trim()))?.trim();

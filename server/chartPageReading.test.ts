@@ -91,7 +91,7 @@ describe("Compact Chart page placement summaries", () => {
   it("requires every displayed planet, including the Sun, and rejects duplicates", () => {
     expect(
       validatePlacementSummaries(response(), packets).placements.length
-    ).toBe(chart.movingBodies.length + 4);
+    ).toBe(chart.movingBodies.length + 6);
     const missingSun = response();
     missingSun.placements = missingSun.placements.filter(p => p.name !== "Sun");
     expect(() => validatePlacementSummaries(missingSun, packets)).toThrow(

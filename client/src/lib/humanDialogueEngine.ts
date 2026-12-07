@@ -514,6 +514,22 @@ const NATAL_RECEPTORS: Record<string, NatalReceptorSpec> = {
     sensitiveSpot: "thrown off balance by another person's demands",
     strengthAnchor: "fair partnership balance",
   },
+  Midheaven: {
+    domain: "public calling, reputation, and career direction",
+    personalTrait: "visible leadership and ambition",
+    workArena: "public visibility, authority, and long-term vocation",
+    relationshipArena: "how partners experience your public goals",
+    sensitiveSpot: "feeling misread or blocked in your calling",
+    strengthAnchor: "principled public focus",
+  },
+  "Imum Coeli": {
+    domain: "home, ancestry, private roots, and emotional safety",
+    personalTrait: "private grounding and family bedrock",
+    workArena: "building sustainable foundations behind the scenes",
+    relationshipArena: "domestic trust, intimacy, and shared home life",
+    sensitiveSpot: "feeling uprooted or unsettled in private life",
+    strengthAnchor: "steady inner foundations",
+  },
 };
 
 function getOrbUrgencyLabel(orb: number): string {
@@ -542,6 +558,8 @@ export function buildDialogueContext(
     chart.movingBodies?.find((b) => b.name === natalName) ||
     (natalName === "Ascendant" ? chart.ascendant : undefined) ||
     (natalName === "Descendant" ? chart.descendant : undefined) ||
+    (natalName === "Midheaven" ? chart.midheaven : undefined) ||
+    (natalName === "Imum Coeli" ? chart.imumCoeli : undefined) ||
     (natalName === "North Node" ? chart.northNode : undefined) ||
     (natalName === "South Node" ? chart.southNode : undefined);
 

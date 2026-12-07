@@ -7,6 +7,8 @@ export function placementRows(chart: ChartResult): ChartRow[] {
     ...chart.movingBodies,
     chart.ascendant,
     chart.descendant,
+    chart.midheaven,
+    chart.imumCoeli,
     chart.northNode,
     chart.southNode,
   ].filter((row): row is ChartRow => Boolean(row));

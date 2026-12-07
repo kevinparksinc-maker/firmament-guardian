@@ -670,6 +670,7 @@ export function calculateEnergyStarsAndLots(
     ...(chart.movingBodies ?? []),
     ...(chart.ascendant ? [chart.ascendant] : []),
     ...(chart.midheaven ? [chart.midheaven] : []),
+    ...(chart.imumCoeli ? [chart.imumCoeli] : []),
     ...(chart.northNode ? [chart.northNode] : []),
   ];
 

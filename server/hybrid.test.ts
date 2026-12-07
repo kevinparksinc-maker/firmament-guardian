@@ -37,7 +37,8 @@ describe("Hybrid Zodiac constants and overlays", () => {
       nakshatra: "Ashwini",
       pada: 1,
       manzil: "Al-Sharatain",
-      decan: "Mars (Aries 1st)",
+      decan: "Aries decan 1: Aries / Mars",
+      chaldeanFace: "Mars (Aries 1st)",
       nakshatraRuler: "Ketu",
       chineseMansion: "Kui (Legs)",
       chineseBoundaryModel: "historical-han-width-proportional-firmament-adaptation",
@@ -66,6 +67,7 @@ describe("Hybrid Zodiac constants and overlays", () => {
     const result = await calculateChart({ location: "", latitude: 0, longitude: 0, timezone: "", date: "1986-11-20", time: "", worldview: "god", readingScope: "natal", birthTimeKnown: false });
     expect(result.ascendant).toBeNull();
     expect(result.midheaven).toBeNull();
+    expect(result.imumCoeli).toBeNull();
     expect(result.agentViewAvailable).toBe(false);
     expect(result.movingBodies.find(row => row.name === "Moon")?.uncertainty?.label).toContain("possible on this date");
     expect(result.movingBodies.every(row => row.godHouse && row.godHouse >= 1 && row.godHouse <= 12)).toBe(true);
@@ -79,6 +81,9 @@ describe("Hybrid Zodiac constants and overlays", () => {
   it("marks the documented Dallas profile as the validation case", async () => {
     const result = await calculateChart({ location: "Dallas, Texas, USA", latitude: 32.7767, longitude: -96.797, timezone: "America/Chicago", date: "1986-11-20", time: "10:06" });
     expect(result.validation.passed).toBe(true);
+    expect(result.midheaven).not.toBeNull();
+    expect(result.imumCoeli).not.toBeNull();
+    expect(((result.imumCoeli!.longitude - result.midheaven!.longitude + 360) % 360)).toBeCloseTo(180, 6);
     expect(result.frozenStars.find(row => row.name === "Hamal")?.display).toBe("Aries 12°56′");
   });
 });

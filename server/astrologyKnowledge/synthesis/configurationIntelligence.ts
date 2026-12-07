@@ -457,7 +457,7 @@ export function buildConfigurationIntelligence(
   // 2. Rank Planets
   const classical7Set = new Set(["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"]);
   const rawPlanets: Omit<RankedPlanetSignal, "rank">[] = personaMatrix
-    .filter(t => !/Ascendant|Descendant|Midheaven|Node/i.test(t.planet))
+    .filter(t => !/Ascendant|Descendant|Midheaven|Imum Coeli|Node/i.test(t.planet))
     .map(trait => {
       const body = chart.movingBodies.find(b => b.name === trait.planet);
       const signIdx = body ? Math.floor(normalizeLongitude(body.longitude) / 30) : 0;
@@ -978,14 +978,14 @@ export function buildConfigurationIntelligence(
     isPersonal: boolean;
   }> = [];
   const seenExactPairs = new Set<string>();
-  for (const trait of personaMatrix.filter(t => !/Ascendant|Descendant|Midheaven|Node/i.test(t.planet))) {
+  for (const trait of personaMatrix.filter(t => !/Ascendant|Descendant|Midheaven|Imum Coeli|Node/i.test(t.planet))) {
     for (const asp of trait.activeAspects) {
       const orb = parseAspectOrb(asp);
       if (orb > 2.2) continue;
       const m = asp.match(/^(Conjunction|Opposition|Square|Trine|Sextile)\s+([A-Za-z]+)\s*\(/i);
       if (!m) continue;
       const other = m[2].trim();
-      if (/Ascendant|Descendant|Midheaven|Node/i.test(other)) continue;
+      if (/Ascendant|Descendant|Midheaven|Imum Coeli|Node/i.test(other)) continue;
       const key = [trait.planet, other].sort().join("::") + "::" + m[1].toLowerCase();
       if (seenExactPairs.has(key)) continue;
       seenExactPairs.add(key);
@@ -1262,7 +1262,7 @@ export function buildConfigurationIntelligence(
       if (orb > 4.0) continue;
       const otherMatch = asp.match(/(?:square|opposition|conjunction)\s+([A-Za-z ]+?)\s*\(/i);
       const other = otherMatch?.[1]?.trim() ?? asp;
-      if (/Ascendant|Descendant|Midheaven|Node/i.test(other)) continue;
+      if (/Ascendant|Descendant|Midheaven|Imum Coeli|Node/i.test(other)) continue;
       const key = [trait.planet, other].sort().join("::");
       if (seenHardKeys.has(key)) continue;
       seenHardKeys.add(key);

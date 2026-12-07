@@ -175,6 +175,7 @@ const PLANET_GLYPHS: Record<string, string> = {
   Ascendant: "ASC",
   Descendant: "DSC",
   Midheaven: "MC",
+  "Imum Coeli": "IC",
 };
 
 const TRADITIONAL_HOUSE_MEANINGS: Record<number, string> = {
@@ -379,6 +380,7 @@ export function SkyObservatoryWheel({ chart }: SkyObservatoryWheelProps) {
         chart.ascendant,
         chart.descendant,
         chart.midheaven,
+        chart.imumCoeli,
         chart.northNode,
         chart.southNode,
       ].filter((r): r is ChartRow => Boolean(r)),

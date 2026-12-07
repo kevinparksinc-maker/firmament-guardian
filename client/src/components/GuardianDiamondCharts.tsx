@@ -170,7 +170,12 @@ function GuardianDiamond({
   onSelect: (name: string) => void;
   onHouse: (focus: HouseFocus) => void;
 }) {
-  const all = [...chart.movingBodies, chart.northNode, chart.southNode].filter(
+  const all = [
+    ...chart.movingBodies,
+    chart.northNode,
+    chart.southNode,
+    ...(frame === "agent" ? [chart.midheaven, chart.imumCoeli] : []),
+  ].filter(
     (body): body is ChartRow =>
       Boolean(body) && Number.isFinite(body!.longitude)
   );
@@ -332,7 +337,13 @@ export function GuardianDiamondCharts({ chart }: { chart: ChartResult }) {
     chart.agentViewAvailable &&
     chart.ascendant != null &&
     chart.movingBodies.some(row => row.agentHouse != null);
-  const all = [...chart.movingBodies, chart.northNode, chart.southNode].filter(
+  const all = [
+    ...chart.movingBodies,
+    chart.northNode,
+    chart.southNode,
+    chart.midheaven,
+    chart.imumCoeli,
+  ].filter(
     (row): row is ChartRow => Boolean(row)
   );
   const current = all.find(row => row.name === selected);

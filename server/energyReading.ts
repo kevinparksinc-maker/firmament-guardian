@@ -29,10 +29,10 @@ PRE-PROSE DISCIPLINE (MANDATORY):
 - THEN write "headline" and "paragraphs" strictly from the intersection of those witnesses in plain, grounded everyday English with concrete real-life detail: show what actually happens in your day, your work, your money, or your conversations when this energy hits, what you quietly carry, what real door is open right now, and what it costs you if you overreact or hold on too tight—ending on one sharp, honest sentence.
 - Keep ALL astrology terminology out of "headline" and every paragraph's "text": never name planets, zodiac signs, houses, degrees, orbs, aspects, lunar mansions, decans, fixed stars, or Lots in reader-facing text—keep every calculated method, contact, and citation strictly in "stackedWitnesses" and the JSON metadata IDs.
 STRICT CITATION RULES:
-- "contactIds": Every paragraph MUST include >= 1 exact ID from "validPersonalContactIds" when "validPersonalContactIds" is non-empty (and [] when empty). NEVER put evidenceIds (like transit-..., aspect-..., dignity-..., star-..., manzil-..., nakshatra-..., decan-..., bhava-bala-...) or independentSky pairs into "contactIds". Across the 3 paragraphs combined, cover at least one ID from "harmoniousContactIds" AND at least one ID from "challengingContactIds".
-- "methodIds": Every paragraph MUST include >= 1 exact ID from "requiredMethodsReviewedIds". Across the 3 paragraphs combined, you MUST include EVERY SINGLE ID from "requiredDepthMethodIds" (distribute 3–5 methodIds per paragraph so all requiredDepthMethodIds appear).
-- "evidenceIds": Every paragraph MUST include >= 2 exact IDs copied verbatim from "validEvidenceIdsByMethod" values (NEVER prop-method-..., applied:..., finding IDs, or contact IDs like Moon-trine-Venus).
-- "methodsReviewed": Copy ALL strings from "requiredMethodsReviewedIds" verbatim without dropping, renaming, or adding any.`
+- "contactIds": Every paragraph MUST include >= 1 exact ID from "validPersonalContactIds" when "validPersonalContactIds" is non-empty (and [] when empty). Copy ONLY contact strings from "validPersonalContactIds" (NEVER put method IDs or evidence IDs like transit-..., aspect-..., dignity-..., star-..., manzil-..., nakshatra-..., decan-..., bhava-bala-... into "contactIds"). Across the 3 paragraphs combined, cover at least one ID from "harmoniousContactIds" AND at least one ID from "challengingContactIds".
+- "methodIds": Every paragraph MUST include >= 3 exact IDs from "requiredMethodsReviewedIds". Across the 3 paragraphs combined, you MUST include EVERY SINGLE ID listed in "requiredDepthMethodIds" (both natal and "transit:..." variants — split all of "requiredDepthMethodIds" across paragraphs[0..2].methodIds so none are omitted).
+- "evidenceIds": Every paragraph MUST include >= 2 exact leaf strings copied verbatim from the arrays inside "validEvidenceIdsByMethod" (NEVER use the dictionary key names like "transit-activation-layer" or "elemental-decans", and NEVER use contactIds like "Jupiter-square-Sun").
+- "methodsReviewed": Copy ALL strings from "requiredMethodsReviewedIds" verbatim (${`every single entry`}), without dropping, renaming, or adding any.`
 );
 
 const readingSchema = z.object({
@@ -247,7 +247,7 @@ export async function generateEnergyReading(chart: ChartResult) {
   });
 
   const result = await runInterpretation("ENERGY_SYNTHESIS", synthesis, {
-    max_tokens: 3200,
+    max_tokens: 8192,
     timeoutMs: 180_000,
     response_format: { type: "json_object" },
     messages: [
@@ -358,20 +358,25 @@ export async function generateEnergyReading(chart: ChartResult) {
       reason: validationError instanceof Error ? validationError.message : String(validationError),
       issueReport,
     });
-    const repairResult = await runInterpretation("ENERGY_SYNTHESIS_REPAIR", synthesis, {
-      max_tokens: 3200,
-      timeoutMs: 60_000,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: outputContractMessage },
-        { role: "assistant", content: text },
-        {
-          role: "user",
-          content: `Your previous JSON failed strict grounding/completeness validation for these exact reasons:\n${issueReport}\n\nReturn the corrected complete JSON object with the prose intact (still free of any astrological jargon) and ONLY valid verbatim IDs from validPersonalContactIds, requiredDepthMethodIds, requiredMethodsReviewedIds, and validEvidenceIdsByMethod.`,
-        },
-      ],
-    });
+    const repairResult = await runInterpretation(
+      "ENERGY_SYNTHESIS_REPAIR",
+      synthesis,
+      {
+        max_tokens: 8192,
+        timeoutMs: 60_000,
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: outputContractMessage },
+          { role: "assistant", content: text },
+          {
+            role: "user",
+            content: `Your previous JSON failed strict grounding/completeness validation for these exact reasons:\n${issueReport}\n\nReturn the corrected complete JSON object with the prose intact (still free of any astrological jargon) and ONLY valid verbatim IDs from validPersonalContactIds, requiredDepthMethodIds, requiredMethodsReviewedIds, and validEvidenceIdsByMethod.`,
+          },
+        ],
+      },
+      "authoritative-packet"
+    );
     const repairChoice = repairResult.choices[0];
     if (!repairChoice || ["length", "max_tokens"].includes(repairChoice.finish_reason ?? "")) {
       throw validationError;

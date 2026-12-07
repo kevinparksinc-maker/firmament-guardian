@@ -601,17 +601,22 @@ async function generatePlacementParagraphs(
         return acc;
       }, {}),
     }));
-    const repairResult = await runInterpretation("PLACEMENT_SUMMARY_REPAIR", synthesis, {
-      ...request,
-      messages: [
-        ...request.messages,
-        { role: "assistant" as const, content: rawText },
-        {
-          role: "user" as const,
-          content: `Your JSON failed strict grounding/length validation: ${errMsg}\n\nKeep the sharp chart-specific prose (95–145 words, zero astrology jargon) and return the corrected JSON using ONLY verbatim IDs from this exact whitelist (always include placementEvidenceId, western-planets-and-signs, vedic-nakshatras-and-padas, arabic-lunar-manazil, and elemental-decans whenever listed):\n${JSON.stringify(allowedCatalog)}`,
-        },
-      ],
-    });
+    const repairResult = await runInterpretation(
+      "PLACEMENT_SUMMARY_REPAIR",
+      synthesis,
+      {
+        ...request,
+        messages: [
+          ...request.messages,
+          { role: "assistant" as const, content: rawText },
+          {
+            role: "user" as const,
+            content: `Your JSON failed strict grounding/length validation: ${errMsg}\n\nKeep the sharp chart-specific prose (95–145 words, zero astrology jargon) and return the corrected JSON using ONLY verbatim IDs from this exact whitelist (always include placementEvidenceId, western-planets-and-signs, vedic-nakshatras-and-padas, arabic-lunar-manazil, and elemental-decans whenever listed):\n${JSON.stringify(allowedCatalog)}`,
+          },
+        ],
+      },
+      "authoritative-packet"
+    );
     const repairedRaw = normalizeRawPlacements(
       parseLlmJsonObject(interpretationText(repairResult), "PLACEMENT_SUMMARY_INVALID") as {
         placements?: Array<Record<string, unknown>>;

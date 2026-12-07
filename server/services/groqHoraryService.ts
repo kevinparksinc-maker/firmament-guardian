@@ -197,7 +197,7 @@ export async function synthesizeHoraryWithGroq(
   chart: HoraryChart,
   systemPrompt: string,
   synthesis: SynthesisResult,
-  timeoutMs = 35_000
+  timeoutMs = 45_000
 ): Promise<string> {
   const translated = translateHoraryToGroqRequest(chart);
   const { scrubLeaks } = await import("../astrologyKnowledge/synthesis/narrative");
@@ -318,7 +318,7 @@ export async function synthesizeHoraryWithGroq(
 
   const result = await runInterpretation("HORARY_READING", synthesis, {
     messages,
-    maxTokens: 3200,
+    maxTokens: 4096,
     timeoutMs,
   });
 

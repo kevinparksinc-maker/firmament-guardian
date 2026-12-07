@@ -38,6 +38,7 @@ export function planKnowledge(
     "Ascendant",
     "Descendant",
     "Midheaven",
+    "Imum Coeli",
     "North Node",
     "South Node",
   ];

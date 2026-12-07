@@ -1,21 +1,6 @@
-import { DECANS, ELEMENTAL_DECAN_SIGNS, normalizeLongitude, ZODIAC_SIGNS } from "../../../shared/hybrid";
+import { CHALDEAN_FACES, elementalDecanAtLongitude, normalizeLongitude, ZODIAC_SIGNS } from "../../../shared/hybrid";
 import { PLANET_CANON_RECORDS, SIGN_CANON_RECORDS } from "./planetsAndSigns";
 import type { DecanCanonRecord } from "./types";
-
-const TRIPLICITY_SUB_RULERS: Record<string, [string, string, string]> = {
-  Aries: ["Mars", "Sun", "Jupiter"],
-  Taurus: ["Venus", "Mercury", "Saturn"],
-  Gemini: ["Mercury", "Venus", "Saturn"],
-  Cancer: ["Moon", "Mars", "Jupiter"],
-  Leo: ["Sun", "Jupiter", "Mars"],
-  Virgo: ["Mercury", "Saturn", "Venus"],
-  Libra: ["Venus", "Saturn", "Mercury"],
-  Scorpio: ["Mars", "Jupiter", "Moon"],
-  Sagittarius: ["Jupiter", "Mars", "Sun"],
-  Capricorn: ["Saturn", "Venus", "Mercury"],
-  Aquarius: ["Saturn", "Mercury", "Venus"],
-  Pisces: ["Jupiter", "Moon", "Mars"],
-};
 
 const DECAN_DOCTRINE: Array<{
   title: string;
@@ -72,14 +57,14 @@ const DECAN_DOCTRINE: Array<{
   { title: "The Crossing of the Threshold", themes: ["courageous closure", "decisive renewal", "spiritual fire in water"], nuance: "Mars face of Pisces (containing the 27° Exaltation of Venus): completes the zodiacal circle with the courage to release and begin anew." },
 ];
 
-export const DECAN_CANON_RECORDS: DecanCanonRecord[] = DECANS.map((label, idx) => {
+export const DECAN_CANON_RECORDS: DecanCanonRecord[] = CHALDEAN_FACES.map((label, idx) => {
   const signIndex = Math.floor(idx / 3);
   const sign = ZODIAC_SIGNS[signIndex];
   const decanNumber = ((idx % 3) + 1) as 1 | 2 | 3;
   const startDeg = idx * 10;
   const endDeg = (idx + 1) * 10;
   const chaldeanFaceRuler = label.split(" ")[0];
-  const triplicitySubRuler = TRIPLICITY_SUB_RULERS[sign][decanNumber - 1];
+  const triplicitySubRuler = elementalDecanAtLongitude(startDeg).ruler;
   const doc = DECAN_DOCTRINE[idx];
 
   return {
@@ -110,12 +95,12 @@ export function getDecanCanonByLongitude(longitude: number): DecanCanonRecord {
 
 /** The Absolute uses elemental-family decans; Chaldean faces remain a separate catalog. */
 export function elementalDecanTeaching(record: DecanCanonRecord) {
-  const subSign = ELEMENTAL_DECAN_SIGNS[Math.floor((record.index - 1) / 3)][record.decanNumber - 1];
+  const { subSign, label } = elementalDecanAtLongitude((record.index - 1) * 10);
   const sign = SIGN_CANON_RECORDS[subSign];
   const ruler = PLANET_CANON_RECORDS[record.triplicitySubRuler];
   return {
     subSign,
-    label: `${record.sign} decan ${record.decanNumber}: ${subSign} / ${record.triplicitySubRuler}`,
+    label,
     statement: `The ${record.decanNumber === 1 ? "first" : record.decanNumber === 2 ? "second" : "third"} ten-degree sector of ${record.sign} takes the ${subSign} member of its elemental family. ${sign.psychologicalTheme} Its ruler ${record.triplicitySubRuler} brings ${ruler.coreMeanings[0]}.`,
     sourceTitle: "The Absolute elemental-family decan policy; local planetary and sign Canon",
   };

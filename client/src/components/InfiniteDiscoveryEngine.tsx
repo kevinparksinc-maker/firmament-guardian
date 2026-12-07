@@ -22,6 +22,8 @@ export function InfiniteDiscoveryEngine({
         ...chart.movingBodies,
         chart.ascendant,
         chart.descendant,
+        chart.midheaven,
+        chart.imumCoeli,
         chart.northNode,
         chart.southNode,
       ].filter((body): body is ChartRow =>

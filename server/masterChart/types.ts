@@ -89,14 +89,17 @@ export interface UnifiedMasterChartSnapshot {
     firmamentCenter: "polaris-centered-firmament-dome";
     obliquityMode: "zero-tilt-xy-projection";
     precessionMode: "none-user-frame-fixed-anchor";
+    planetaryReference?: "equatorial-of-date";
+    stellarReference?: "frozen-symbolic-catalog";
     houseSystem: "topocentric-equal-house-ascendant";
-    engineVersion: "firmament-master-2026.4";
+    engineVersion: "firmament-master-2026.5";
   };
   baseCelestialState: {
     julianDay: number;
     utc: string;
     ascendant: ChartRow | null;
     midheaven?: ChartRow | null;
+    imumCoeli?: ChartRow | null;
     descendant?: ChartRow | null;
     northNode: ChartRow;
     southNode: ChartRow;

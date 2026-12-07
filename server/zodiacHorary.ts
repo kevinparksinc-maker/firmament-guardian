@@ -170,7 +170,7 @@ export async function getZodiacSignReading(input: SignReadingInput): Promise<Zod
     scope: "god-view-sky" as const,
   };
   const response = await runInterpretation("ZODIAC_READING", synthesis, {
-    maxTokens: 2400,
+    maxTokens: 4096,
     timeoutMs: 60_000,
     messages: [
       { role: "system", content: `${FIRMAMENT_MASTER_INTERPRETATION_PROMPT}\nYou are interpreting a sign-centered ruler-anchored celestial reading, NOT a natal chart, local Ascendant or traditional Horary yes/no judgment. Ground each relationship in the supplied evidence. Answer WHAT, WHY, HOW, CONSEQUENCE, MEANING in clear English. Keep flow/friction symbolic and avoid invented facts, certainty or universal outcome claims. Explain God View independently from Agent View. Discuss relevant house themes and supported nakshatras, manazil, decans and fixed star conjunctions only where relevant. Do not invent a 12-sign forecast algorithm beyond the supplied snapshot.` },

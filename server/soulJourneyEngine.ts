@@ -727,7 +727,7 @@ export function buildSoulJourneyDossier(
   });
   const dasha = resolveCurrentDashaSnapshot(chart, effectiveAsOf, endOfLifeDate);
   const personaMatrix = buildPlanetPersonaMatrix(chart);
-  const xiuPlacements = [...chart.movingBodies, chart.northNode, chart.southNode, chart.ascendant, chart.descendant, chart.midheaven]
+  const xiuPlacements = [...chart.movingBodies, chart.northNode, chart.southNode, chart.ascendant, chart.descendant, chart.midheaven, chart.imumCoeli]
     .filter((row): row is NonNullable<typeof row> => row != null && Number.isFinite(row.longitude))
     .map(row => {
       const projected = chineseMansionAtLongitude(row.longitude);
@@ -951,6 +951,7 @@ export function buildSoulJourneyDossier(
     ...(chart.ascendant ? [{ ...chart.ascendant, name: "Ascendant" }] : []),
     ...(chart.descendant ? [{ ...chart.descendant, name: "Descendant" }] : []),
     ...(chart.midheaven ? [{ ...chart.midheaven, name: "Midheaven" }] : []),
+    ...(chart.imumCoeli ? [{ ...chart.imumCoeli, name: "Imum Coeli" }] : []),
     ...(chart.northNode ? [{ ...chart.northNode, name: "North Node" }] : []),
     ...(chart.southNode ? [{ ...chart.southNode, name: "South Node" }] : []),
   ];

@@ -107,6 +107,7 @@ export function retrieveChartCanonDossier(
     chart.ascendant,
     chart.descendant,
     chart.midheaven,
+    chart.imumCoeli,
     chart.northNode,
     chart.southNode,
   ].filter(
@@ -165,7 +166,7 @@ export function retrieveChartCanonDossier(
     }
     if (p.decanRecord) {
       lines.push(
-        `  - [Decan ${p.decanRecord.index}/36: ${p.decanRecord.label} — "${p.decanRecord.traditionalTitle}"] Chaldean Face: ${p.decanRecord.chaldeanFaceRuler} | Triplicity Sub-ruler: ${p.decanRecord.triplicitySubRuler}. ${p.decanRecord.behavioralNuance}`
+        `  - [Primary elemental decan ${p.decanRecord.index}/36: ${elementalDecanTeaching(p.decanRecord).label}] ${elementalDecanTeaching(p.decanRecord).statement} Separate traditional dignity: Chaldean face ${p.decanRecord.chaldeanFaceRuler}.`
       );
     }
     if (p.manzilRecord) {
@@ -381,6 +382,7 @@ export function canonDossierToEvidenceItems(
       "Ascendant",
       "Descendant",
       "Midheaven",
+      "Imum Coeli",
       "North Node",
       "South Node",
       "Rahu",

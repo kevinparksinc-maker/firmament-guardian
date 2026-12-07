@@ -484,6 +484,7 @@ export function buildAstrologyEvidencePacket(
         chart.ascendant,
         chart.descendant,
         chart.midheaven,
+        chart.imumCoeli,
         chart.northNode,
         chart.southNode,
       ]
