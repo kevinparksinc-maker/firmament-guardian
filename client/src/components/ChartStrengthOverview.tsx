@@ -29,10 +29,10 @@ export function ChartStrengthOverview({
     <section
       aria-label="Planetary and house strength"
       id="planetary-house-strength"
-      className="space-y-5 rounded-2xl border border-white/10 bg-[#0B1120]/90 p-5 sm:p-6"
+      className="space-y-5 rounded-2xl border border-fuchsia-300/20 bg-[#140E24]/92 p-5 sm:p-6"
     >
-      <header className="space-y-1.5 border-b border-white/10 pb-4">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#D9B66F]">
+      <header className="space-y-1.5 border-b border-fuchsia-300/15 pb-4">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-rose-300">
           Calculated Strength Matrix
         </p>
         <h2 className="font-serif text-2xl font-semibold text-white">
@@ -88,7 +88,7 @@ export function ChartStrengthOverview({
                 {sortedPlanets.map(planet => {
                   const percentage = planet.adequacyRatio * 100;
                   return (
-                    <div key={planet.body} className="rounded-xl border border-white/10 bg-[#070A12]/70 p-3.5">
+                    <div key={planet.body} className="rounded-xl border border-fuchsia-300/15 bg-[#0D0819]/75 p-3.5">
                       <div className="flex items-center justify-between gap-2 text-sm">
                         <strong className="text-white">{planet.body}</strong>
                         <span className="font-mono text-xs tabular-nums text-[#FDE68A]">
@@ -151,7 +151,7 @@ export function ChartStrengthOverview({
                 {sortedHouses.map(house => {
                   const maximum = Math.max(1, ...sortedHouses.map(row => row.totalVirupas));
                   return (
-                    <div key={house.house} className="rounded-xl border border-white/10 bg-[#070A12]/70 p-3.5">
+                    <div key={house.house} className="rounded-xl border border-fuchsia-300/15 bg-[#0D0819]/75 p-3.5">
                       <div className="flex items-center justify-between gap-2 text-sm">
                         <strong className="text-white">House {house.house}</strong>
                         <span className="font-mono text-xs tabular-nums text-cyan-200">
@@ -191,7 +191,7 @@ export function ChartStrengthOverview({
       )}
 
       {(planetRows?.length || houseRows?.length) && (
-        <details className="rounded-xl border border-white/10 bg-[#070A12]/60 p-3.5">
+        <details className="rounded-xl border border-fuchsia-300/20 bg-[#0D0819]/70 p-3.5">
           <summary className="cursor-pointer text-sm font-medium text-cyan-200">
             Open full strength calculations and component tables
           </summary>

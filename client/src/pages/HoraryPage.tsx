@@ -314,22 +314,22 @@ export default function HoraryPage() {
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <Link
             href="/"
-            className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-white/15 bg-white/[0.03] px-3.5 text-xs font-medium text-slate-300 transition-colors hover:border-[#D9B66F]/45 hover:text-white"
+            className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-fuchsia-300/20 bg-white/[0.04] px-3.5 text-xs font-medium text-slate-300 transition-colors hover:border-rose-300/45 hover:text-white"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             Back to Observatory
           </Link>
           <Link
             href="/zodiac-readings"
-            className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-[#D9B66F]/35 bg-[#D9B66F]/10 px-3.5 text-xs font-semibold text-[#FDE68A] transition-colors hover:bg-[#D9B66F]/18"
+            className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-rose-300/35 bg-fuchsia-500/15 px-3.5 text-xs font-semibold text-rose-100 transition-colors hover:bg-fuchsia-500/25"
           >
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
             Twelve Zodiac Sign Readings
           </Link>
         </div>
 
-        <header className="mb-7 space-y-2 border-b border-white/10 pb-6">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D9B66F]">
+        <header className="mb-7 space-y-2 border-b border-fuchsia-300/15 pb-6">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-rose-300">
             The Absolute · Horary Chamber
           </p>
           <h1 className="max-w-3xl font-serif text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl">
@@ -341,7 +341,7 @@ export default function HoraryPage() {
         </header>
 
         <section className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(280px,.75fr)]">
-          <Card className="border-white/10 bg-[#0B1120]/90 text-slate-100">
+          <Card className="border-fuchsia-300/20 bg-[#140E24]/92 text-slate-100">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 font-serif text-2xl">
                 <Sparkles className="h-5 w-5 text-cyan-200" />
@@ -363,14 +363,14 @@ export default function HoraryPage() {
                   onChange={event => setQuestion(event.target.value)}
                   maxLength={1000}
                   placeholder="For example: What does this app need to make it complete?"
-                  className="min-h-32 w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-base leading-6 text-white outline-none placeholder:text-slate-500 focus:border-cyan-300/50"
+                  className="min-h-32 w-full rounded-xl border border-fuchsia-300/20 bg-[#0D0819]/80 px-4 py-3 text-base leading-6 text-white outline-none placeholder:text-slate-500 focus:border-rose-300/50"
                 />
                 {question.trim().length > 0 && question.trim().length < 10 && (
                   <p className="text-xs text-slate-400">Enter at least 10 characters so the chart question is clear.</p>
                 )}
               </div>
 
-              <div className="space-y-4 rounded-xl border border-white/10 bg-black/15 p-4">
+              <div className="space-y-4 rounded-xl border border-fuchsia-300/15 bg-[#0D0819]/75 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-200">
@@ -412,14 +412,14 @@ export default function HoraryPage() {
                       value={locationQuery}
                       onChange={event => setLocationQuery(event.target.value)}
                       placeholder="City, region, country"
-                      className="border-white/10 bg-black/20 text-white"
+                      className="border-fuchsia-300/20 bg-[#0D0819]/80 text-white"
                     />
                     <Button
                       type="button"
                       variant="outline"
                       onClick={() => void resolvePlace()}
                       disabled={geocode.isFetching || locationQuery.trim().length < 2}
-                      className="shrink-0 border-white/10 bg-white/[0.04] text-cyan-100 hover:bg-white/[0.08]"
+                      className="shrink-0 border-fuchsia-300/20 bg-white/[0.04] text-rose-100 hover:bg-fuchsia-500/15"
                     >
                       <MapPin className="mr-2 h-4 w-4" />
                       {geocode.isFetching ? "Resolving" : "Resolve"}
@@ -445,7 +445,7 @@ export default function HoraryPage() {
                       type="date"
                       value={date}
                       onChange={event => setDate(event.target.value)}
-                      className="border-white/10 bg-black/20 text-white"
+                      className="border-fuchsia-300/20 bg-[#0D0819]/80 text-white"
                     />
                   </div>
                   <div className="space-y-2">
@@ -457,13 +457,13 @@ export default function HoraryPage() {
                       type="time"
                       value={time}
                       onChange={event => setTime(event.target.value)}
-                      className="border-white/10 bg-black/20 text-white"
+                      className="border-fuchsia-300/20 bg-[#0D0819]/80 text-white"
                     />
                   </div>
                 </div>
               </div>
 
-              <details className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+              <details className="rounded-xl border border-fuchsia-300/15 bg-white/[0.02] p-4">
                 <summary className="flex cursor-pointer items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-300">
                   <SlidersHorizontal className="h-3.5 w-3.5 text-amber-200" />
                   Optional natal comparison & manual house overrides
@@ -491,14 +491,14 @@ export default function HoraryPage() {
                           value={birthLocationQuery}
                           onChange={event => setBirthLocationQuery(event.target.value)}
                           placeholder="Birth city, region, country"
-                          className="border-white/10 bg-black/20 text-white"
+                          className="border-fuchsia-300/20 bg-[#0D0819]/80 text-white"
                         />
                         <Button
                           type="button"
                           variant="outline"
                           onClick={() => void resolveBirthPlace()}
                           disabled={birthGeocode.isFetching || birthLocationQuery.trim().length < 2}
-                          className="shrink-0 border-white/10 bg-white/[0.04] text-amber-100 hover:bg-white/[0.08]"
+                          className="shrink-0 border-fuchsia-300/20 bg-white/[0.04] text-amber-100 hover:bg-fuchsia-500/15"
                         >
                           <MapPin className="mr-2 h-4 w-4" />
                           {birthGeocode.isFetching ? "Resolving" : "Resolve"}
@@ -515,14 +515,14 @@ export default function HoraryPage() {
                           type="date"
                           value={birthDate}
                           onChange={event => setBirthDate(event.target.value)}
-                          className="border-white/10 bg-black/20 text-white"
+                          className="border-fuchsia-300/20 bg-[#0D0819]/80 text-white"
                         />
                         <Input
                           aria-label="Birth time"
                           type="time"
                           value={birthTime}
                           onChange={event => setBirthTime(event.target.value)}
-                          className="border-white/10 bg-black/20 text-white"
+                          className="border-fuchsia-300/20 bg-[#0D0819]/80 text-white"
                         />
                       </div>
                       {includeNatal && !hasCompleteNatal && (
@@ -533,7 +533,7 @@ export default function HoraryPage() {
                     </fieldset>
                   </div>
 
-                  <div className="space-y-3 rounded-xl border border-white/10 bg-black/15 p-4">
+                  <div className="space-y-3 rounded-xl border border-fuchsia-300/15 bg-[#0D0819]/75 p-4">
                     <p className="text-xs uppercase tracking-[.18em] text-slate-300">
                       Manual house override (experienced astrologers)
                     </p>
@@ -549,7 +549,7 @@ export default function HoraryPage() {
                           id="horary-subject-override"
                           value={overrideSubject}
                           onChange={event => setOverrideSubject(event.target.value as "auto" | "querent" | "other")}
-                          className="h-10 w-full rounded-lg border border-white/10 bg-[#0b1020] px-3 text-xs text-slate-100 outline-none focus:border-cyan-300/50"
+                          className="h-10 w-full rounded-lg border border-fuchsia-300/20 bg-[#0D0819] px-3 text-xs text-slate-100 outline-none focus:border-rose-300/50"
                         >
                           <option value="auto">Auto-detect from question</option>
                           <option value="querent">Querent (House 1)</option>
@@ -565,7 +565,7 @@ export default function HoraryPage() {
                           id="horary-topic-override"
                           value={overrideTopicHouse}
                           onChange={event => setOverrideTopicHouse(event.target.value)}
-                          className="h-10 w-full rounded-lg border border-white/10 bg-[#0b1020] px-3 text-xs text-slate-100 outline-none focus:border-cyan-300/50"
+                          className="h-10 w-full rounded-lg border border-fuchsia-300/20 bg-[#0D0819] px-3 text-xs text-slate-100 outline-none focus:border-rose-300/50"
                         >
                           <option value="">Auto-detect from question</option>
                           {HORARY_TOPICS.map(topic => (
@@ -586,7 +586,7 @@ export default function HoraryPage() {
                           id="horary-subject-house-override"
                           value={overrideSubjectHouse}
                           onChange={event => setOverrideSubjectHouse(event.target.value)}
-                          className="h-10 w-full rounded-lg border border-white/10 bg-[#0b1020] px-3 text-xs text-slate-100 outline-none focus:border-cyan-300/50"
+                          className="h-10 w-full rounded-lg border border-fuchsia-300/20 bg-[#0D0819] px-3 text-xs text-slate-100 outline-none focus:border-rose-300/50"
                         >
                           <option value="">Infer from question</option>
                           <option value="3">Sibling — House 3</option>
@@ -613,7 +613,7 @@ export default function HoraryPage() {
                 type="button"
                 onClick={() => void castQuestion()}
                 disabled={!canSubmit}
-                className="h-11 w-full bg-[#D9B66F] font-semibold text-slate-950 hover:bg-[#e5c787] disabled:opacity-50"
+                className="h-11 w-full bg-gradient-to-r from-[#D9B66F] via-[#e4b97c] to-[#e9959e] font-semibold text-slate-950 hover:opacity-95 disabled:opacity-50"
               >
                 {cast.isPending || geocode.isFetching ? (
                   <>
@@ -630,10 +630,10 @@ export default function HoraryPage() {
             </CardContent>
           </Card>
 
-          <Card className="border-white/10 bg-[#0B1120]/90 text-slate-100">
+          <Card className="border-fuchsia-300/20 bg-[#140E24]/92 text-slate-100">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 font-serif text-xl">
-                <Clock3 className="h-5 w-5 text-cyan-200" />
+                <Clock3 className="h-5 w-5 text-rose-300" />
                 How the astrologer reads it
               </CardTitle>
             </CardHeader>
@@ -644,7 +644,7 @@ export default function HoraryPage() {
               <p>
                 Next, it calculates Swiss Ephemeris equatorial XYZ coordinates projected into the fixed firmament frame alongside sunrise-anchored Equal Houses, traditional dignities, reception, lunar applications, Lots, and fixed stars.
               </p>
-              <p className="rounded-xl border border-white/10 bg-black/15 p-3 text-xs leading-5 text-slate-500">
+              <p className="rounded-xl border border-fuchsia-300/15 bg-[#0D0819]/75 p-3 text-xs leading-5 text-slate-400">
                 Your answer is written in clear, everyday language first, while every planet, house, and degree remains available in the Evidence panel below.
               </p>
             </CardContent>
@@ -652,10 +652,10 @@ export default function HoraryPage() {
         </section>
 
         {savedReadings.length > 0 && (
-          <section className="mt-6 rounded-2xl border border-white/10 bg-white/[0.025] p-4 sm:p-5">
+          <section className="mt-6 rounded-2xl border border-fuchsia-300/20 bg-[#140E24]/75 p-4 sm:p-5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Bookmark className="h-4 w-4 text-amber-200" />
+                <Bookmark className="h-4 w-4 text-rose-300" />
                 <h2 className="text-sm font-semibold text-white">
                   Saved Horary readings ({savedReadings.length})
                 </h2>
@@ -668,7 +668,7 @@ export default function HoraryPage() {
               {savedReadings.map(item => (
                 <div
                   key={item.id}
-                  className="flex items-start justify-between gap-2 rounded-xl border border-white/10 bg-black/25 p-3"
+                  className="flex items-start justify-between gap-2 rounded-xl border border-fuchsia-300/15 bg-[#0D0819]/80 p-3"
                 >
                   <button
                     type="button"
@@ -718,10 +718,10 @@ export default function HoraryPage() {
               isSaved={savedCurrentKey === horary.inputKey}
             />
 
-            <Card id="horary-conversation" className="scroll-mt-6 overflow-hidden border-violet-200/15 bg-white/[0.035] text-slate-100">
-              <CardHeader className="border-b border-white/10">
+            <Card id="horary-conversation" className="scroll-mt-6 overflow-hidden border-fuchsia-300/20 bg-[#140E24]/92 text-slate-100">
+              <CardHeader className="border-b border-fuchsia-300/15">
                 <CardTitle className="flex items-center gap-2 font-serif text-2xl">
-                  <MessageCircle className="h-5 w-5 text-violet-200" />
+                  <MessageCircle className="h-5 w-5 text-rose-300" />
                   Continue with this chart
                 </CardTitle>
                 <p className="text-sm leading-6 text-slate-400">

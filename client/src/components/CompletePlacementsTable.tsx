@@ -157,12 +157,12 @@ export function CompletePlacementsTable({ chart }: { chart: ChartResult }) {
   return (
     <section
       aria-label="Complete Planetary Placements Table"
-      className="space-y-5 rounded-2xl border border-white/10 bg-[#0B1120]/90 p-5 sm:p-6"
+      className="space-y-5 rounded-2xl border border-fuchsia-300/20 bg-[#140E24]/92 p-5 sm:p-6"
     >
       {/* Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-4 sm:flex-row sm:items-end">
+      <div className="flex flex-col justify-between gap-4 border-b border-fuchsia-300/15 pb-4 sm:flex-row sm:items-end">
         <div className="space-y-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#D9B66F]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-rose-300">
             Astronomical Inventory
           </p>
           <h2 className="font-serif text-2xl font-semibold tracking-tight text-white">
@@ -174,7 +174,7 @@ export function CompletePlacementsTable({ chart }: { chart: ChartResult }) {
         </div>
 
         {/* Filter Tabs */}
-        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-[#070A12] p-1 text-xs">
+        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-fuchsia-300/20 bg-[#0D0819] p-1 text-xs">
           {[
             { id: "all", label: `All (${allRows.length})` },
             { id: "personal", label: "Personal" },
@@ -188,8 +188,8 @@ export function CompletePlacementsTable({ chart }: { chart: ChartResult }) {
               onClick={() => setFilter(tab.id as "all" | "personal" | "outer" | "minor" | "angles")}
               className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 font-medium transition-colors ${
                 filter === tab.id
-                  ? "bg-[#D9B66F] text-slate-950 font-semibold"
-                  : "text-slate-400 hover:text-white"
+                  ? "bg-gradient-to-r from-[#D9B66F] via-[#e4b97c] to-[#e9959e] text-slate-950 font-semibold"
+                  : "text-slate-300 hover:text-white"
               }`}
             >
               {tab.label}
@@ -199,10 +199,10 @@ export function CompletePlacementsTable({ chart }: { chart: ChartResult }) {
       </div>
 
       {/* Desktop & Tablet Table */}
-      <div className="hidden md:block overflow-x-auto rounded-xl border border-white/10 bg-[#070A12]/90">
+      <div className="hidden md:block overflow-x-auto rounded-xl border border-fuchsia-300/15 bg-[#0D0819]/90">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="border-b border-white/10 bg-white/[0.025] text-[11px] uppercase tracking-wider text-slate-400">
+            <tr className="border-b border-white/10 bg-fuchsia-500/[0.06] text-[11px] uppercase tracking-wider text-slate-300">
               <th className="py-3 pl-4 pr-3 font-semibold">Body</th>
               <th className="py-3 px-3 font-semibold">Sign &amp; Degree</th>
               <th className="py-3 px-3 font-semibold">House</th>
@@ -305,7 +305,7 @@ export function CompletePlacementsTable({ chart }: { chart: ChartResult }) {
                   {isExpanded && (
                     <tr className="bg-white/[0.03]">
                       <td colSpan={7} className="p-4 border-t border-b border-white/10">
-                        <div className="rounded-xl border border-white/10 bg-[#0B1120] p-4 space-y-3">
+                        <div className="rounded-xl border border-fuchsia-300/20 bg-[#140E24] p-4 space-y-3">
                           <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
                             <div>
                               <span className="text-[11px] uppercase font-semibold text-[#D9B66F] tracking-wider">
@@ -348,7 +348,7 @@ export function CompletePlacementsTable({ chart }: { chart: ChartResult }) {
             <div
               key={row.name}
               onClick={() => setExpandedPlanet(isExpanded ? null : row.name)}
-              className="rounded-xl border border-white/10 bg-[#070A12]/90 p-4 space-y-2.5 cursor-pointer"
+              className="rounded-xl border border-fuchsia-300/20 bg-[#0D0819]/90 p-4 space-y-2.5 cursor-pointer"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
@@ -396,7 +396,7 @@ export function CompletePlacementsTable({ chart }: { chart: ChartResult }) {
               {isExpanded && (
                 <div
                   onClick={e => e.stopPropagation()}
-                  className="rounded-xl border border-white/10 bg-[#0B1120] p-3 space-y-2.5 mt-2"
+                  className="rounded-xl border border-fuchsia-300/20 bg-[#140E24] p-3 space-y-2.5 mt-2"
                 >
                   <p className="text-xs text-slate-300 leading-relaxed">
                     {PLANET_DESCRIPTIONS[row.name] || ""} Governs {HOUSE_THEMES[row.agentHouse ?? row.house]?.toLowerCase()}.

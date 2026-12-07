@@ -16,10 +16,10 @@ export default function History() {
     return (
       <main className="mx-auto max-w-4xl px-2 py-8 text-slate-100">
         <div className="flex min-h-[55vh] items-center justify-center">
-          <Card className="max-w-lg border-white/10 bg-[#0B1120]/92 text-center text-slate-100">
+          <Card className="max-w-lg border-fuchsia-300/20 bg-[#140E24]/92 text-center text-slate-100">
             <CardContent className="p-8 sm:p-10">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#D9B66F]/30 bg-[#D9B66F]/10">
-                <LogIn className="h-5 w-5 text-[#D9B66F]" aria-hidden="true" />
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-rose-300/35 bg-fuchsia-500/15">
+                <LogIn className="h-5 w-5 text-rose-300" aria-hidden="true" />
               </div>
               <h1 className="mt-5 font-serif text-3xl font-semibold text-white">Your observatory is waiting</h1>
               <p className="mt-3 text-sm leading-6 text-slate-300">
@@ -28,7 +28,7 @@ export default function History() {
               <Button
                 type="button"
                 onClick={startLogin}
-                className="mt-6 bg-[#D9B66F] font-semibold text-slate-950 hover:bg-[#e5c787]"
+                className="mt-6 bg-gradient-to-r from-[#D9B66F] via-[#e4b97c] to-[#e9959e] font-semibold text-slate-950 hover:opacity-95"
               >
                 Sign in to continue
               </Button>
@@ -41,9 +41,9 @@ export default function History() {
 
   return (
     <main className="mx-auto max-w-5xl space-y-8 pb-16 pt-2 text-slate-100">
-      <header className="flex flex-col gap-5 border-b border-white/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex flex-col gap-5 border-b border-fuchsia-300/15 pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1.5">
-          <Link href="/" className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D9B66F] hover:underline">
+          <Link href="/" className="text-[11px] font-semibold uppercase tracking-[0.2em] text-rose-300 hover:underline">
             ← Back to the observatory
           </Link>
           <h1 className="font-serif text-3xl font-semibold text-white sm:text-4xl">Your private sky archive</h1>
@@ -55,8 +55,8 @@ export default function History() {
       </header>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="border-white/10 bg-[#0B1120]/90 text-slate-100">
-          <CardHeader className="border-b border-white/10">
+        <Card className="border-fuchsia-300/20 bg-[#140E24]/92 text-slate-100">
+          <CardHeader className="border-b border-fuchsia-300/15">
             <CardTitle className="flex items-center gap-2 font-serif text-2xl text-white">
               <ChartNoAxesCombined className="h-5 w-5 text-cyan-300" aria-hidden="true" /> Saved charts
             </CardTitle>
@@ -70,7 +70,7 @@ export default function History() {
               </p>
             ) : charts.data?.length ? (
               charts.data.map(chart => (
-                <div key={chart.id} className="rounded-xl border border-white/10 bg-[#070A12]/80 p-4">
+                <div key={chart.id} className="rounded-xl border border-fuchsia-300/15 bg-[#0D0819]/80 p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <div className="font-semibold text-white">{chart.title}</div>
@@ -90,10 +90,10 @@ export default function History() {
           </CardContent>
         </Card>
 
-        <Card className="border-white/10 bg-[#0B1120]/90 text-slate-100">
-          <CardHeader className="border-b border-white/10">
+        <Card className="border-fuchsia-300/20 bg-[#140E24]/92 text-slate-100">
+          <CardHeader className="border-b border-fuchsia-300/15">
             <CardTitle className="flex items-center gap-2 font-serif text-2xl text-white">
-              <BookMarked className="h-5 w-5 text-[#D9B66F]" aria-hidden="true" /> Saved readings
+              <BookMarked className="h-5 w-5 text-rose-300" aria-hidden="true" /> Saved readings
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 p-5">
@@ -105,7 +105,7 @@ export default function History() {
               </p>
             ) : readings.data?.length ? (
               readings.data.map(reading => (
-                <div key={reading.id} className="rounded-xl border border-white/10 bg-[#070A12]/80 p-4">
+                <div key={reading.id} className="rounded-xl border border-fuchsia-300/15 bg-[#0D0819]/80 p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <div className="font-semibold text-white">{reading.title}</div>

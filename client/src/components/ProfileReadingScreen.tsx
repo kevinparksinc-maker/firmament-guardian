@@ -113,8 +113,8 @@ export function ProfileReadingScreen({
 
   return (
     <section className="mx-auto max-w-5xl space-y-6 pb-12 pt-2 text-slate-100">
-      <header className="space-y-1.5 border-b border-white/10 pb-5">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D9B66F]">
+      <header className="space-y-1.5 border-b border-fuchsia-300/15 pb-5">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-rose-300">
           The Absolute · Reading
         </p>
         <h1 className="font-serif text-3xl font-semibold text-white sm:text-4xl">{currentHeading.title}</h1>
@@ -126,7 +126,7 @@ export function ProfileReadingScreen({
       <div
         role="tablist"
         aria-label="Reading sections"
-        className="inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-white/10 bg-[#070A12] p-1 scrollbar-none"
+        className="inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-fuchsia-300/20 bg-[#0D0819] p-1 scrollbar-none"
       >
         {TABS.map(tab => {
           const selected = activeTab === tab.id;
@@ -139,7 +139,7 @@ export function ProfileReadingScreen({
               onClick={() => handleSelectTab(tab.id)}
               className={`min-h-9 shrink-0 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                 selected
-                  ? "bg-[#D9B66F] text-slate-950"
+                  ? "bg-gradient-to-r from-[#D9B66F] via-[#e4b97c] to-[#e9959e] text-slate-950"
                   : "text-slate-300 hover:bg-white/[0.04] hover:text-white"
               }`}
             >
@@ -169,7 +169,7 @@ export function ProfileReadingScreen({
         {activeTab === "story-mode" && (
           <Suspense
             fallback={
-              <p role="status" className="rounded-2xl border border-white/10 bg-[#0B1120]/90 p-5 text-sm text-slate-300">
+              <p role="status" className="rounded-2xl border border-fuchsia-300/20 bg-[#140E24]/92 p-5 text-sm text-slate-300">
                 Loading Story Mode…
               </p>
             }

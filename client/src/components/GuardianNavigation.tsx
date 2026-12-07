@@ -73,7 +73,7 @@ export function GuardianNavigation() {
           <AccountControl />
           <button
             type="button"
-            className="inline-flex min-h-9 sm:min-h-10 shrink-0 items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.03] px-2.5 sm:px-3 text-xs sm:text-sm font-medium text-slate-200 hover:border-[#D9B66F]/45 hover:text-white"
+            className="inline-flex min-h-9 sm:min-h-10 shrink-0 items-center gap-1.5 rounded-lg border border-fuchsia-300/20 bg-white/[0.04] px-2.5 sm:px-3 text-xs sm:text-sm font-medium text-slate-200 hover:border-rose-300/45 hover:text-white"
             aria-controls="app-page-index"
             aria-expanded={open}
             aria-label={open ? "Close menu" : "Open menu"}
@@ -88,10 +88,10 @@ export function GuardianNavigation() {
         <nav
           id="app-page-index"
           aria-label="Explore menu"
-          className="max-h-[75dvh] space-y-5 overflow-y-auto border-t border-white/10 bg-[#0A101E]/98 p-5 shadow-2xl backdrop-blur-xl sm:p-7"
+          className="max-h-[75dvh] space-y-5 overflow-y-auto border-t border-fuchsia-300/20 bg-[#140E24]/98 p-5 shadow-2xl backdrop-blur-xl sm:p-7"
         >
           <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
-            <label className="block flex-1 min-w-[220px] text-xs font-medium uppercase tracking-wider text-slate-400">
+            <label className="block flex-1 min-w-[220px] text-xs font-medium uppercase tracking-wider text-slate-300">
               Find a page
               <input
                 autoFocus
@@ -99,7 +99,7 @@ export function GuardianNavigation() {
                 value={query}
                 onChange={e => setQuery(e.target.value)}
                 placeholder="Search profiles, timing, tools…"
-                className="mt-2 w-full rounded-xl border border-white/15 bg-[#070A12] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500"
+                className="mt-2 w-full rounded-xl border border-fuchsia-300/25 bg-[#0D0819] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-400"
               />
             </label>
           </div>
@@ -107,7 +107,7 @@ export function GuardianNavigation() {
             <Link
               href="/explore"
               onClick={() => setOpen(false)}
-              className="inline-flex min-h-9 items-center rounded-lg border border-[#D9B66F]/35 bg-[#D9B66F]/10 px-3.5 text-xs font-semibold text-[#FDE68A] hover:bg-[#D9B66F]/20"
+              className="inline-flex min-h-9 items-center rounded-lg border border-rose-300/35 bg-gradient-to-r from-fuchsia-500/15 to-rose-500/15 px-3.5 text-xs font-semibold text-rose-100 hover:brightness-110"
             >
               Explore all tools →
             </Link>
@@ -116,7 +116,7 @@ export function GuardianNavigation() {
                 href="/api/download-zip?force=1"
                 download="the-absolute-astrology.zip"
                 onClick={() => setOpen(false)}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#D9B66F]/35 bg-[#D9B66F]/10 px-3.5 text-xs font-semibold text-[#FDE68A] hover:border-[#D9B66F]/60 hover:bg-[#D9B66F]/20"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#D9B66F]/40 bg-[#D9B66F]/12 px-3.5 text-xs font-semibold text-[#FDE68A] hover:border-[#D9B66F]/65 hover:bg-[#D9B66F]/20"
               >
                 <Download size={14} aria-hidden="true" />
                 <span>Download latest ZIP</span>

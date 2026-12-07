@@ -45,9 +45,9 @@ export default function AccountPage() {
 
   return (
     <main className="mx-auto max-w-lg py-10 text-slate-100">
-      <div className="space-y-6 rounded-2xl border border-white/10 bg-[#0B1120]/92 p-6 shadow-xl sm:p-8">
-        <header className="space-y-2 border-b border-white/10 pb-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D9B66F]">
+      <div className="space-y-6 rounded-2xl border border-fuchsia-300/20 bg-[#140E24]/92 p-6 shadow-xl sm:p-8">
+        <header className="space-y-2 border-b border-fuchsia-300/15 pb-5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-rose-300">
             The Absolute · Account
           </p>
           <h1 className="font-serif text-3xl font-semibold text-white">
@@ -66,14 +66,14 @@ export default function AccountPage() {
 
         {user ? (
           <div className="space-y-4">
-            <p className="rounded-xl border border-white/10 bg-[#070A12]/80 px-4 py-3 text-sm text-slate-200">
+            <p className="rounded-xl border border-fuchsia-300/15 bg-[#0D0819]/85 px-4 py-3 text-sm text-slate-200">
               Signed in as <strong className="text-white">{user.name || user.email || "your account"}</strong>
             </p>
             {deviceProfilesCount > 0 && (
               <button
                 type="button"
                 onClick={importDeviceProfiles}
-                className="w-full rounded-xl border border-[#D9B66F]/40 bg-[#D9B66F]/10 px-4 py-3 text-sm font-medium text-[#FDE68A] hover:bg-[#D9B66F]/20"
+                className="w-full rounded-xl border border-rose-300/40 bg-fuchsia-500/15 px-4 py-3 text-sm font-medium text-rose-100 hover:bg-fuchsia-500/25"
               >
                 Import {deviceProfilesCount} existing device profile{deviceProfilesCount === 1 ? "" : "s"} into this account’s browser space
               </button>
@@ -91,12 +91,12 @@ export default function AccountPage() {
             {availability.isPending ? (
               <p role="status" className="text-sm text-slate-300">Checking the account connection…</p>
             ) : !availability.data?.available ? (
-              <div className="space-y-3 rounded-xl border border-[#D9B66F]/25 bg-[#070A12]/70 p-4 text-sm text-slate-200">
+              <div className="space-y-3 rounded-xl border border-fuchsia-300/25 bg-[#0D0819]/80 p-4 text-sm text-slate-200">
                 <p role="status">{availability.data?.message || "The account connection is unavailable. Your device profiles have been preserved."}</p>
                 <button
                   type="button"
                   onClick={() => { void availability.refetch(); void refresh(); }}
-                  className="rounded-lg border border-white/15 bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-white hover:border-[#D9B66F]/45"
+                  className="rounded-lg border border-fuchsia-300/20 bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-white hover:border-rose-300/45"
                 >
                   Check connection again
                 </button>
@@ -113,7 +113,7 @@ export default function AccountPage() {
                       maxLength={100}
                       value={name}
                       onChange={event => setName(event.target.value)}
-                      className="w-full rounded-xl border border-white/15 bg-[#070A12] px-3.5 py-2.5 text-sm text-white"
+                      className="w-full rounded-xl border border-fuchsia-300/20 bg-[#0D0819] px-3.5 py-2.5 text-sm text-white"
                     />
                   </label>
                 )}
@@ -127,7 +127,7 @@ export default function AccountPage() {
                     maxLength={320}
                     value={email}
                     onChange={event => setEmail(event.target.value)}
-                    className="w-full rounded-xl border border-white/15 bg-[#070A12] px-3.5 py-2.5 text-sm text-white"
+                    className="w-full rounded-xl border border-fuchsia-300/20 bg-[#0D0819] px-3.5 py-2.5 text-sm text-white"
                   />
                 </label>
                 <label className="block space-y-1.5 text-xs font-medium text-slate-300">
@@ -141,13 +141,13 @@ export default function AccountPage() {
                     maxLength={128}
                     value={password}
                     onChange={event => setPassword(event.target.value)}
-                    className="w-full rounded-xl border border-white/15 bg-[#070A12] px-3.5 py-2.5 text-sm text-white"
+                    className="w-full rounded-xl border border-fuchsia-300/20 bg-[#0D0819] px-3.5 py-2.5 text-sm text-white"
                   />
                 </label>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full rounded-xl bg-[#D9B66F] px-4 py-3 text-sm font-semibold text-slate-950 transition-colors hover:bg-[#e5c787] disabled:opacity-50"
+                  className="w-full rounded-xl bg-gradient-to-r from-[#D9B66F] via-[#e4b97c] to-[#e9959e] px-4 py-3 text-sm font-semibold text-slate-950 transition-opacity hover:opacity-95 disabled:opacity-50"
                 >
                   {submitting ? "Checking your account…" : mode === "register" ? "Create account" : "Sign in"}
                 </button>
@@ -174,10 +174,10 @@ export default function AccountPage() {
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-fuchsia-300/15 pt-5">
           <Link
             href="/"
-            className="inline-flex min-h-9 items-center rounded-lg border border-white/15 bg-white/[0.03] px-4 text-xs font-medium text-slate-200 hover:border-[#D9B66F]/45 hover:text-white"
+            className="inline-flex min-h-9 items-center rounded-lg border border-fuchsia-300/20 bg-white/[0.04] px-4 text-xs font-medium text-slate-200 hover:border-rose-300/45 hover:text-white"
           >
             Continue to the observatory
           </Link>

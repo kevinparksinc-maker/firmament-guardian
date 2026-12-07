@@ -269,11 +269,11 @@ export default function EnergyPage({
       {/* Header & Chart Anchors */}
       <section
         aria-label="Current Sky and Birth Anchor"
-        className="rounded-2xl border border-white/10 bg-[#0B1120]/90 p-5 sm:p-6"
+        className="rounded-2xl border border-fuchsia-300/20 bg-[#140E24]/92 p-5 sm:p-6"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-fuchsia-300/15 pb-4">
           <div className="space-y-1">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D9B66F]">Current Energy</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-rose-300">Current Energy</p>
             <h1 className="font-serif text-3xl font-semibold tracking-tight text-white sm:text-4xl">
               {pageTitle}
             </h1>
@@ -285,7 +285,7 @@ export default function EnergyPage({
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/chart"
-              className="inline-flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border border-white/15 bg-white/[0.03] px-3 text-xs font-medium text-slate-200 transition-colors hover:border-cyan-300/45 hover:text-cyan-200"
+              className="inline-flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border border-fuchsia-300/20 bg-white/[0.04] px-3 text-xs font-medium text-slate-200 transition-colors hover:border-rose-300/45 hover:text-rose-100"
             >
               <Orbit size={14} className="text-cyan-300" aria-hidden="true" />
               <span>Birth Chart</span>
@@ -294,7 +294,7 @@ export default function EnergyPage({
               type="button"
               disabled={calculating || !onRefresh}
               onClick={handleRefreshTransits}
-              className="inline-flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg bg-[#D9B66F] px-3.5 text-xs font-semibold text-slate-950 transition-colors hover:bg-[#e5c787] disabled:opacity-50"
+              className="inline-flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg bg-gradient-to-r from-[#D9B66F] via-[#e4b97c] to-[#e9959e] px-3.5 text-xs font-semibold text-slate-950 transition-opacity hover:opacity-95 disabled:opacity-50"
             >
               <RefreshCw size={14} className={calculating ? "animate-spin" : ""} aria-hidden="true" />
               <span>{calculating ? "Recalculating…" : "Refresh Sky"}</span>
@@ -303,9 +303,9 @@ export default function EnergyPage({
         </div>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2 text-xs">
-          <div className="flex items-start justify-between gap-3 border-b border-white/10 pb-3 sm:border-b-0 sm:border-r sm:pb-0 sm:pr-4">
+          <div className="flex items-start justify-between gap-3 border-b border-fuchsia-300/15 pb-3 sm:border-b-0 sm:border-r sm:pb-0 sm:pr-4">
             <div className="min-w-0">
-              <p className="text-[11px] font-medium text-[#D9B66F]">Birth Anchor</p>
+              <p className="text-[11px] font-medium text-rose-300">Birth Anchor</p>
               <p className="mt-1 truncate font-semibold text-white">
                 {profile?.location || "Birth Location"} · {profile?.date} {profile?.time}
               </p>
@@ -345,9 +345,9 @@ export default function EnergyPage({
       {/* Sub-Navigation */}
       <nav
         aria-label="Energy sections"
-        className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3 text-xs"
+        className="flex flex-wrap items-center justify-between gap-3 border-b border-fuchsia-300/15 pb-3 text-xs"
       >
-        <div className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-white/10 bg-[#070A12] p-1 scrollbar-none">
+        <div className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-fuchsia-300/20 bg-[#0D0819] p-1 scrollbar-none">
           {[
             { href: "/energy", label: "Overview" },
             { href: "/energy/contacts", label: "Contacts & Map" },
@@ -360,8 +360,8 @@ export default function EnergyPage({
               aria-current={path === item.href ? "page" : undefined}
               className={`min-h-9 inline-flex items-center whitespace-nowrap shrink-0 rounded-lg px-3.5 py-1.5 font-semibold transition-colors ${
                 path === item.href
-                  ? "bg-[#D9B66F] text-slate-950"
-                  : "text-slate-300 hover:bg-white/[0.04] hover:text-white"
+                  ? "bg-gradient-to-r from-[#D9B66F] via-[#e4b97c] to-[#e9959e] text-slate-950"
+                  : "text-slate-300 hover:bg-fuchsia-500/10 hover:text-white"
               }`}
             >
               {item.label}
@@ -456,9 +456,9 @@ export default function EnergyPage({
           {reading && (
             <section
               aria-label="Synthesized Current Energy"
-              className="space-y-4 rounded-2xl border border-[#D9B66F]/25 bg-[#0B1120]/90 p-6 sm:p-7"
+              className="space-y-4 rounded-2xl border border-fuchsia-300/25 bg-[#140E24]/92 p-6 sm:p-7"
             >
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#D9B66F]">Current Energy Synthesis</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-rose-300">Current Energy Synthesis</p>
               <h2 className="font-serif text-2xl font-semibold text-white sm:text-3xl text-balance">
                 {reading.headline}
               </h2>
@@ -505,7 +505,7 @@ export default function EnergyPage({
           {energyData && (
             <section
               aria-label="Harmony Index"
-              className="rounded-2xl border border-white/10 bg-[#0B1120]/90 p-6 sm:p-7"
+              className="rounded-2xl border border-fuchsia-300/20 bg-[#140E24]/92 p-6 sm:p-7"
             >
               <div className="flex flex-col lg:flex-row items-center justify-between gap-8">
                 <div className="flex flex-col items-center justify-center">
@@ -656,10 +656,10 @@ export default function EnergyPage({
         <section
           id="energy-master-interpreter"
           aria-label="Master Astrologer Consultation"
-          className="scroll-mt-24 space-y-4 rounded-2xl border border-white/10 bg-[#0B1120]/90 p-6 sm:p-7"
+          className="scroll-mt-24 space-y-4 rounded-2xl border border-fuchsia-300/20 bg-[#140E24]/92 p-6 sm:p-7"
         >
-          <div className="flex items-center gap-2 border-b border-white/10 pb-4">
-            <MessageSquare className="h-5 w-5 text-[#D9B66F]" />
+          <div className="flex items-center gap-2 border-b border-fuchsia-300/15 pb-4">
+            <MessageSquare className="h-5 w-5 text-rose-300" />
             <div>
               <h2 className="font-serif text-2xl font-bold text-white">
                 Consult the Master Interpreter on Current Transits

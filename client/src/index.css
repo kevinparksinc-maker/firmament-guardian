@@ -5,36 +5,38 @@
 :root {
   font-family: 'Manrope', 'DM Sans', system-ui, sans-serif;
   color-scheme: dark;
-  --background: 226 42% 5%;
-  --foreground: 220 28% 95%;
-  --card: 224 34% 9%;
-  --card-foreground: 220 28% 95%;
-  --popover: 224 34% 9%;
-  --popover-foreground: 220 28% 95%;
-  --primary: 188 86% 68%;
-  --primary-foreground: 226 42% 5%;
-  --muted: 224 24% 14%;
-  --muted-foreground: 218 16% 64%;
-  --border: 220 20% 20%;
-  --input: 220 20% 22%;
-  --ring: 188 86% 68%;
+  --background: 263 48% 5%;
+  --foreground: 270 25% 96%;
+  --card: 261 44% 10%;
+  --card-foreground: 270 25% 96%;
+  --popover: 261 44% 10%;
+  --popover-foreground: 270 25% 96%;
+  --primary: 318 82% 67%;
+  --primary-foreground: 263 48% 5%;
+  --muted: 262 32% 15%;
+  --muted-foreground: 265 18% 68%;
+  --border: 275 26% 24%;
+  --input: 275 26% 26%;
+  --ring: 318 82% 68%;
 
-  /* Unified Observatory Design Tokens */
-  --obsidian: #070A12;
-  --obsidian-elevated: #0D1424;
-  --midnight: #111A2E;
+  /* Amethyst-Crimson Observatory Design Tokens */
+  --obsidian: #0B0714;
+  --obsidian-elevated: #140E24;
+  --midnight: #1D1230;
   --celestial-gold: #D9B66F;
   --celestial-gold-soft: rgba(217, 182, 111, 0.24);
+  --violet-crimson: #E066A8;
+  --amethyst: #C084FC;
+  --crimson-rose: #FB7185;
   --electric-cyan: #67E8F9;
-  --electric-cyan-soft: rgba(103, 232, 249, 0.22);
-  --soft-platinum: #E8EDF7;
+  --soft-platinum: #F3EEF9;
   --harmony-teal: #2DD4BF;
   --friction-coral: #FB7185;
   --guardian-gold: #D9B66F;
   --guardian-cyan: #67E8F9;
-  --guardian-ivory: #F4F5F8;
-  --guardian-muted: #9EB0C7;
-  --guardian-surface: #0D1424;
+  --guardian-ivory: #F8F4FC;
+  --guardian-muted: #B6A9C9;
+  --guardian-surface: #140E24;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
@@ -55,9 +57,11 @@ body {
   overflow-x: hidden;
   overflow-wrap: break-word;
   background:
-    radial-gradient(ellipse 80% 45% at 50% 0%, rgba(103, 232, 249, 0.065) 0%, transparent 65%),
-    radial-gradient(ellipse 65% 40% at 85% 15%, rgba(217, 182, 111, 0.05) 0%, transparent 55%),
-    linear-gradient(180deg, rgba(7, 10, 18, 0.78) 0%, rgba(7, 10, 18, 0.94) 55%, var(--obsidian) 100%),
+    radial-gradient(ellipse 85% 52% at 50% -4%, rgba(168, 85, 247, 0.24) 0%, transparent 65%),
+    radial-gradient(ellipse 62% 45% at 88% 12%, rgba(225, 29, 72, 0.19) 0%, transparent 58%),
+    radial-gradient(ellipse 55% 45% at 12% 38%, rgba(139, 92, 246, 0.16) 0%, transparent 60%),
+    radial-gradient(ellipse 75% 42% at 55% 100%, rgba(190, 24, 93, 0.14) 0%, transparent 64%),
+    linear-gradient(180deg, rgba(11, 7, 20, 0.56) 0%, rgba(15, 9, 27, 0.80) 55%, rgba(11, 7, 20, 0.94) 100%),
     url('/assets/firmament-starfield.png') center top / cover fixed no-repeat,
     var(--obsidian);
 }
@@ -69,10 +73,10 @@ body::before {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  opacity: 0.08;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.7) 0.6px, transparent 0.7px);
+  opacity: 0.10;
+  background-image: radial-gradient(rgba(244, 212, 255, 0.72) 0.6px, transparent 0.7px);
   background-size: 48px 48px;
-  mask-image: linear-gradient(to bottom, black, transparent 78%);
+  mask-image: linear-gradient(to bottom, black, transparent 82%);
 }
 
 body::after {
@@ -83,10 +87,10 @@ body::after {
   pointer-events: none;
   opacity: 0.14;
   background:
-    linear-gradient(rgba(255, 255, 255, 0.016) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.016) 1px, transparent 1px);
+    linear-gradient(rgba(232, 121, 249, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(244, 63, 94, 0.02) 1px, transparent 1px);
   background-size: 72px 72px;
-  mask-image: linear-gradient(to bottom, black, transparent 86%);
+  mask-image: linear-gradient(to bottom, black, transparent 88%);
 }
 
 .font-serif {
@@ -119,7 +123,7 @@ button:active:not(:disabled) {
 }
 
 *:focus-visible {
-  outline: 2px solid var(--electric-cyan);
+  outline: 2px solid var(--violet-crimson);
   outline-offset: 2px;
 }
 
@@ -145,9 +149,9 @@ main.guardian-home-main input:not([type="checkbox"]):not([type="radio"]),
 main.guardian-home-main select,
 main.guardian-home-main textarea {
   min-height: 44px;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  background: rgba(7, 10, 18, 0.85);
-  color: #F4F5F8;
+  border: 1px solid rgba(216, 140, 224, 0.24);
+  background: rgba(13, 8, 25, 0.88);
+  color: #F8F4FC;
 }
 
 main.guardian-home-main input:not([type="checkbox"]):not([type="radio"]):hover,
@@ -156,16 +160,16 @@ main.guardian-home-main select:hover,
 main.guardian-home-main select:focus,
 main.guardian-home-main textarea:hover,
 main.guardian-home-main textarea:focus {
-  border-color: rgba(103, 232, 249, 0.55);
+  border-color: rgba(232, 121, 249, 0.58);
 }
 
 main.guardian-home-main input::placeholder,
 main.guardian-home-main textarea::placeholder {
-  color: #7D90AA;
+  color: #9A8AB2;
 }
 
 main.guardian-home-main table thead {
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(192, 132, 252, 0.06);
 }
 
 main.guardian-home-main table tbody tr {
@@ -173,31 +177,33 @@ main.guardian-home-main table tbody tr {
 }
 
 main.guardian-home-main table tbody tr:hover {
-  background: rgba(103, 232, 249, 0.045);
+  background: rgba(224, 102, 168, 0.065);
 }
 
 /* Chart wheel & spatial containers */
 .chart-wheel-shell {
-  background: radial-gradient(circle at 50% 42%, rgba(217, 182, 111, 0.06), transparent 58%),
-    linear-gradient(145deg, #0D1424, #070A12);
-  border: 1px solid rgba(217, 182, 111, 0.24);
-  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.38);
+  background:
+    radial-gradient(circle at 50% 40%, rgba(192, 132, 252, 0.10), transparent 58%),
+    radial-gradient(circle at 80% 20%, rgba(225, 29, 72, 0.07), transparent 52%),
+    linear-gradient(145deg, #17102A, #0C0818);
+  border: 1px solid rgba(224, 102, 168, 0.28);
+  box-shadow: 0 20px 52px rgba(10, 4, 24, 0.44);
 }
 
 .chart-wheel-shell > div > aside {
-  background: rgba(13, 20, 36, 0.94);
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: rgba(20, 14, 36, 0.94);
+  border: 1px solid rgba(216, 140, 224, 0.20);
 }
 
 .chart-wheel-shell svg {
-  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.34));
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.38));
 }
 
 .chart-wheel-shell svg text {
   user-select: none;
 }
 
-/* Legacy / Guide tabs & portal surfaces harmonized into the unified palette */
+/* Legacy / Guide tabs & portal surfaces harmonized into amethyst-crimson palette */
 .firmament-host {
   position: relative;
   isolation: isolate;
@@ -209,12 +215,13 @@ main.guardian-home-main table tbody tr:hover {
   isolation: isolate;
   gap: clamp(18px, 3vw, 36px);
   padding: clamp(20px, 3vw, 32px);
-  border: 1px solid rgba(217, 182, 111, 0.28);
+  border: 1px solid rgba(224, 102, 168, 0.30);
   border-radius: 20px;
   background:
-    radial-gradient(ellipse at 78% 12%, rgba(217, 182, 111, 0.09), transparent 50%),
-    linear-gradient(135deg, #0F172A, #080C17);
-  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.34);
+    radial-gradient(ellipse at 78% 12%, rgba(225, 29, 72, 0.16), transparent 52%),
+    radial-gradient(ellipse at 20% 85%, rgba(147, 51, 234, 0.15), transparent 55%),
+    linear-gradient(135deg, #1E1338, #140C26 55%, #1D0D20);
+  box-shadow: 0 20px 56px rgba(10, 4, 24, 0.42);
 }
 
 .guardian-home-main .fg-home-hero > div:first-child {
@@ -234,14 +241,14 @@ main.guardian-home-main table tbody tr:hover {
   justify-content: flex-start;
   align-content: center;
   padding: 14px;
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  border: 1px solid rgba(216, 140, 224, 0.22);
   border-radius: 16px;
-  background: rgba(7, 10, 18, 0.65);
+  background: rgba(13, 8, 25, 0.68);
 }
 
 .guardian-home-main .fg-celestial-tabs {
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  background: rgba(13, 20, 36, 0.9);
+  border: 1px solid rgba(216, 140, 224, 0.22);
+  background: rgba(18, 12, 34, 0.92);
   gap: 6px;
 }
 
@@ -253,41 +260,41 @@ main.guardian-home-main table tbody tr:hover {
 }
 
 .guardian-home-main .fg-celestial-tabs > button:hover {
-  border-color: rgba(217, 182, 111, 0.32);
-  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(224, 102, 168, 0.36);
+  background: rgba(224, 102, 168, 0.08);
 }
 
 .fg2050 .fg2050-portal {
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  background: linear-gradient(155deg, rgba(17, 26, 46, 0.92), rgba(7, 10, 18, 0.96));
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(216, 140, 224, 0.20);
+  background: linear-gradient(155deg, rgba(28, 18, 50, 0.92), rgba(15, 10, 28, 0.96));
+  box-shadow: 0 12px 32px rgba(10, 4, 24, 0.32);
 }
 
 .fg2050 .fg2050-portal:hover {
-  border-color: rgba(217, 182, 111, 0.42);
+  border-color: rgba(224, 102, 168, 0.45);
   transform: translateY(-2px);
 }
 
 .fg2050 .fg2050-portal-icon {
   color: var(--celestial-gold);
-  border-color: rgba(217, 182, 111, 0.3);
+  border-color: rgba(224, 102, 168, 0.32);
 }
 
 .fg2050 .fg2050-portal-cta {
-  color: var(--celestial-gold);
+  color: #F4A8D0;
 }
 
 .fg2050 .fg2050-education {
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  background: linear-gradient(125deg, rgba(17, 26, 46, 0.88), rgba(7, 10, 18, 0.94));
+  border: 1px solid rgba(216, 140, 224, 0.22);
+  background: linear-gradient(125deg, rgba(28, 18, 50, 0.90), rgba(18, 10, 28, 0.94));
   border-radius: 20px;
 }
 
 .guardian-home-main .fg-module-banner {
-  border: 1px solid rgba(217, 182, 111, 0.24);
+  border: 1px solid rgba(224, 102, 168, 0.28);
   border-radius: 20px;
   padding: 20px 24px;
-  background: linear-gradient(125deg, rgba(17, 26, 46, 0.92), rgba(7, 10, 18, 0.96));
+  background: linear-gradient(125deg, rgba(30, 18, 54, 0.92), rgba(22, 11, 32, 0.96));
 }
 
 .guardian-home-main .fg-module-title {
@@ -295,7 +302,7 @@ main.guardian-home-main table tbody tr:hover {
 }
 
 .guardian-home-main .fg-module-desc {
-  color: #CBD5E1;
+  color: #E2D8EE;
 }
 
 .guardian-home-main #chart-setup,
@@ -334,7 +341,7 @@ main.guardian-home-main table tbody tr:hover {
     background-attachment: scroll;
   }
   body::after {
-    opacity: 0.07;
+    opacity: 0.08;
   }
   main.guardian-home-main {
     padding-top: 0.75rem;

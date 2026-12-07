@@ -100,7 +100,7 @@ export function FloatingInterpreter() {
           type="button"
           aria-label="Open AI guide"
           title="Ask the AI guide"
-          className="fixed right-3 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-[#D9B66F]/45 bg-[#0D1424]/95 text-[#FDE68A] shadow-lg shadow-black/50 backdrop-blur-xl transition-colors hover:border-[#D9B66F]/75 hover:bg-[#16213B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300 md:bottom-5 md:right-5 md:h-11 md:w-11"
+          className="fixed right-3 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-fuchsia-300/45 bg-[linear-gradient(135deg,rgba(44,21,74,0.96),rgba(56,16,44,0.96))] text-rose-100 shadow-lg shadow-fuchsia-950/50 backdrop-blur-xl transition-colors hover:border-rose-300/70 hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-fuchsia-300 md:bottom-5 md:right-5 md:h-11 md:w-11"
           style={{
             bottom: profile
               ? "calc(4.35rem + env(safe-area-inset-bottom, 0px))"
@@ -110,7 +110,7 @@ export function FloatingInterpreter() {
           <Sparkles size={18} />
         </button>
       </DialogTrigger>
-      <DialogContent className="max-h-[85dvh] w-[calc(100vw-2rem)] overflow-y-auto border-white/15 bg-[#0A101E] p-5 text-slate-100 sm:max-w-xl">
+      <DialogContent className="max-h-[85dvh] w-[calc(100vw-2rem)] overflow-y-auto border-fuchsia-300/20 bg-[#140E24] p-5 text-slate-100 sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl text-white">
             Your AI guide

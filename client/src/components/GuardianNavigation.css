@@ -2,10 +2,10 @@
   position: sticky;
   top: 0;
   z-index: 50;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
-  background: rgba(7, 10, 18, 0.88);
+  border-bottom: 1px solid rgba(224, 102, 168, 0.22);
+  background: linear-gradient(90deg, rgba(16, 10, 31, 0.90), rgba(22, 11, 34, 0.90), rgba(16, 10, 31, 0.90));
   backdrop-filter: blur(16px);
-  color: #E8EDF7;
+  color: #F3EEF9;
 }
 
 .guardian-global-nav-inner {
@@ -24,17 +24,18 @@
   gap: 11px;
   align-items: center;
   text-decoration: none;
-  color: #D9B66F;
+  color: #E879F9;
   flex-shrink: 0;
 }
 
 .guardian-global-brand > svg {
-  border: 1px solid rgba(217, 182, 111, 0.35);
+  border: 1px solid rgba(224, 102, 168, 0.42);
   width: 36px;
   height: 36px;
   padding: 8px;
   border-radius: 50%;
-  background: rgba(217, 182, 111, 0.08);
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.16), rgba(225, 29, 72, 0.16));
+  color: #F4A8D0;
 }
 
 .guardian-global-brand strong {
@@ -50,7 +51,7 @@
   display: block;
   font-size: 10px;
   letter-spacing: 0.08em;
-  color: #9EB0C7;
+  color: #D1B8DE;
   margin-top: 1px;
 }
 
@@ -67,7 +68,7 @@
   align-items: center;
   gap: 6px;
   min-height: 38px;
-  color: #A3B3C8;
+  color: #C4B4D6;
   text-decoration: none;
   font-size: 13px;
   font-weight: 500;
@@ -81,15 +82,15 @@
 .guardian-global-desktop-links a:hover,
 .guardian-global-mobile-links a:hover {
   color: #FFFFFF;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(224, 102, 168, 0.09);
 }
 
 .guardian-global-desktop-links a.active,
 .guardian-global-mobile-links a.active {
-  color: #FDE68A;
+  color: #FDE7F3;
   font-weight: 600;
-  background: rgba(217, 182, 111, 0.1);
-  border-color: rgba(217, 182, 111, 0.25);
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.22), rgba(225, 29, 72, 0.20));
+  border-color: rgba(224, 102, 168, 0.38);
 }
 
 @media (max-width: 1320px) {

@@ -161,15 +161,15 @@ export function ObservatorySoundscape() {
       style={{ bottom: "calc(4.35rem + env(safe-area-inset-bottom, 0px))" }}
     >
       {expanded && (
-        <div className="flex items-center gap-2 rounded-xl border border-white/15 bg-[#0D1424]/95 px-3 py-2 shadow-xl shadow-black/50 backdrop-blur-xl">
+        <div className="flex items-center gap-2 rounded-xl border border-fuchsia-300/20 bg-[#140E24]/95 px-3 py-2 shadow-xl shadow-black/50 backdrop-blur-xl">
           <button
             type="button"
             onClick={togglePlayback}
             aria-pressed={playing}
             aria-label={playing ? "Pause background music" : "Play background music"}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-100 hover:bg-white/10"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-fuchsia-300/20 bg-white/5 text-slate-100 hover:bg-white/10"
           >
-            {playing ? <Pause className="h-3.5 w-3.5 text-cyan-300" /> : <Play className="h-3.5 w-3.5 text-[#D9B66F]" />}
+            {playing ? <Pause className="h-3.5 w-3.5 text-rose-300" /> : <Play className="h-3.5 w-3.5 text-fuchsia-300" />}
           </button>
           <input
             aria-label="Music volume"
@@ -179,13 +179,13 @@ export function ObservatorySoundscape() {
             step="0.01"
             value={volume}
             onChange={event => updateVolume(Number(event.target.value))}
-            className="w-20 accent-cyan-300"
+            className="w-20 accent-fuchsia-400"
           />
           <button
             type="button"
             onClick={toggleMute}
             aria-label={playing ? "Mute background music" : "Unmute background music"}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-200 hover:bg-white/10"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-fuchsia-300/20 bg-white/5 text-slate-200 hover:bg-white/10"
           >
             {playing ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
           </button>
@@ -197,12 +197,12 @@ export function ObservatorySoundscape() {
         aria-expanded={expanded}
         aria-label={playing ? "Audio controls (music playing)" : "Audio controls"}
         title="Background audio controls"
-        className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-[#0D1424]/95 text-slate-200 shadow-lg shadow-black/50 backdrop-blur-xl transition-colors hover:border-[#D9B66F]/50 hover:text-white md:h-11 md:w-11"
+        className="flex h-10 w-10 items-center justify-center rounded-full border border-fuchsia-300/25 bg-[#140E24]/95 text-slate-200 shadow-lg shadow-black/50 backdrop-blur-xl transition-colors hover:border-rose-300/55 hover:text-white md:h-11 md:w-11"
       >
         {playing ? (
-          <AudioLines className="h-4 w-4 text-cyan-300" aria-hidden="true" />
+          <AudioLines className="h-4 w-4 text-rose-300" aria-hidden="true" />
         ) : (
-          <VolumeX className="h-4 w-4 text-slate-400" aria-hidden="true" />
+          <VolumeX className="h-4 w-4 text-slate-300" aria-hidden="true" />
         )}
       </button>
     </div>

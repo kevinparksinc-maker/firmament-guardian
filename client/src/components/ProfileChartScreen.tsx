@@ -70,7 +70,7 @@ export function ProfileChartScreen({
 
   if (!chart) {
     return (
-      <section role="status" className="mx-auto max-w-4xl rounded-2xl border border-[#D9B66F]/25 bg-[#0B1120]/90 p-8 text-center text-slate-100">
+      <section role="status" className="mx-auto max-w-4xl rounded-2xl border border-fuchsia-300/25 bg-[#140E24]/92 p-8 text-center text-slate-100">
         <h1 className="font-serif text-2xl font-semibold text-white">Your Calculated Birth Chart</h1>
         <p className="mt-2 text-sm text-slate-300">
           {calculating ? "Calculating exact Swiss Ephemeris astronomical positions…" : "Chart data currently unavailable."}
@@ -84,9 +84,9 @@ export function ProfileChartScreen({
     <div className="mx-auto max-w-5xl space-y-6 pb-16 pt-2 text-slate-100">
       {/* Observatory Header & Quick Links */}
       <section aria-label="Chart Controls" className="space-y-4">
-        <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-5 sm:flex-row sm:items-end">
+        <div className="flex flex-col justify-between gap-4 border-b border-fuchsia-300/15 pb-5 sm:flex-row sm:items-end">
           <div className="space-y-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D9B66F]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-rose-300">
               Natal Celestial Observatory
             </p>
             <h1 className="font-serif text-3xl font-semibold text-white sm:text-4xl">
@@ -100,21 +100,21 @@ export function ProfileChartScreen({
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Link
               href="/profile"
-              className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/15 bg-white/[0.03] px-3 text-xs font-medium text-slate-200 hover:border-[#D9B66F]/45 hover:text-white"
+              className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-fuchsia-300/20 bg-white/[0.04] px-3 text-xs font-medium text-slate-200 hover:border-rose-300/45 hover:text-white"
             >
               <UserRound size={14} aria-hidden="true" />
               <span>Edit Birth Data</span>
             </Link>
             <Link
               href="/energy"
-              className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/15 bg-white/[0.03] px-3 text-xs font-medium text-slate-200 hover:border-cyan-300/45 hover:text-cyan-200"
+              className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-fuchsia-300/20 bg-white/[0.04] px-3 text-xs font-medium text-slate-200 hover:border-fuchsia-300/50 hover:text-fuchsia-200"
             >
               <Zap size={14} aria-hidden="true" />
               <span>Energy</span>
             </Link>
             <Link
               href="/reading"
-              className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#D9B66F]/40 bg-[#D9B66F]/12 px-3 text-xs font-semibold text-[#FDE68A] hover:bg-[#D9B66F]/20"
+              className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-rose-300/35 bg-gradient-to-r from-fuchsia-500/15 to-rose-500/15 px-3 text-xs font-semibold text-rose-100 hover:brightness-110"
             >
               <BookOpen size={14} aria-hidden="true" />
               <span>Reading</span>
@@ -123,16 +123,16 @@ export function ProfileChartScreen({
         </div>
 
         {/* Unified View Switcher Bar */}
-        <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-[#0B1120]/90 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-2xl border border-fuchsia-300/20 bg-[#140E24]/92 p-3.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-[#070A12] p-1">
+            <div className="inline-flex items-center gap-1 rounded-xl border border-fuchsia-300/20 bg-[#0D0819] p-1">
               <button
                 type="button"
                 onClick={() => setChartViewMode("wheel")}
                 className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                   chartViewMode === "wheel"
-                    ? "bg-cyan-400/15 text-cyan-200"
-                    : "text-slate-400 hover:text-white"
+                    ? "bg-gradient-to-r from-fuchsia-500/25 to-rose-500/20 text-rose-100"
+                    : "text-slate-300 hover:text-white"
                 }`}
               >
                 <Orbit size={14} aria-hidden="true" />
@@ -143,8 +143,8 @@ export function ProfileChartScreen({
                 onClick={() => setChartViewMode("diamond")}
                 className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                   chartViewMode === "diamond"
-                    ? "bg-[#D9B66F]/15 text-[#FDE68A]"
-                    : "text-slate-400 hover:text-white"
+                    ? "bg-[#D9B66F]/20 text-[#FDE68A]"
+                    : "text-slate-300 hover:text-white"
                 }`}
               >
                 <Diamond size={14} aria-hidden="true" />
@@ -152,8 +152,8 @@ export function ProfileChartScreen({
               </button>
             </div>
 
-            <div className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-[#070A12] p-1">
-              <span className="px-2 font-mono text-[10px] uppercase tracking-wider text-slate-500">Frame</span>
+            <div className="inline-flex items-center gap-1 rounded-xl border border-fuchsia-300/20 bg-[#0D0819] p-1">
+              <span className="px-2 font-mono text-[10px] uppercase tracking-wider text-slate-400">Frame</span>
               <button
                 type="button"
                 onClick={() => onWorldviewChange("agent")}
@@ -183,7 +183,7 @@ export function ProfileChartScreen({
           <div
             role="tablist"
             aria-label="Chart workspace layers"
-            className="inline-flex items-center gap-1 self-start rounded-xl border border-white/10 bg-[#070A12] p-1 sm:self-auto"
+            className="inline-flex items-center gap-1 self-start rounded-xl border border-fuchsia-300/20 bg-[#0D0819] p-1 sm:self-auto"
           >
             <button
               type="button"
@@ -192,7 +192,7 @@ export function ProfileChartScreen({
               onClick={() => setWorkspaceTab("overview")}
               className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                 workspaceTab === "overview"
-                  ? "bg-[#D9B66F] text-slate-950"
+                  ? "bg-gradient-to-r from-[#D9B66F] via-[#e4b97c] to-[#e9959e] text-slate-950"
                   : "text-slate-300 hover:text-white"
               }`}
             >
@@ -206,7 +206,7 @@ export function ProfileChartScreen({
               onClick={() => setWorkspaceTab("deep")}
               className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                 workspaceTab === "deep"
-                  ? "bg-[#D9B66F] text-slate-950"
+                  ? "bg-gradient-to-r from-[#D9B66F] via-[#e4b97c] to-[#e9959e] text-slate-950"
                   : "text-slate-300 hover:text-white"
               }`}
             >
@@ -234,7 +234,7 @@ export function ProfileChartScreen({
       ) : (
         <Suspense
           fallback={
-            <p role="status" className="rounded-2xl border border-white/10 bg-[#0B1120]/90 p-6 text-sm text-slate-300">
+            <p role="status" className="rounded-2xl border border-fuchsia-300/20 bg-[#140E24]/92 p-6 text-sm text-slate-300">
               Opening stars, lots, method outcomes, and deep chart analysis…
             </p>
           }
@@ -245,7 +245,7 @@ export function ProfileChartScreen({
             <SystematicDeconstruction chart={chart} mode="natal" onInterpretBody={setInterpretBody} />
 
             {interpretBody && (
-              <section className="space-y-4 rounded-2xl border border-[#D9B66F]/35 bg-[#0B1120]/95 p-5">
+              <section className="space-y-4 rounded-2xl border border-rose-300/35 bg-[#140E24]/95 p-5">
                 <div className="flex items-center justify-between border-b border-white/10 pb-3">
                   <div>
                     <h2 className="font-serif text-xl font-semibold text-white">{interpretBody} — Master Interpretation</h2>

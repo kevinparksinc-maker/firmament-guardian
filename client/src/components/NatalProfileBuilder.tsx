@@ -294,19 +294,19 @@ export function NatalProfileBuilder({
   const formBody = (
     <div className="space-y-6">
       {/* Step Indicators */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-fuchsia-300/15 pb-4">
         <div className="flex items-center gap-3">
           <div
             className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold transition-colors ${
               step === 1
-                ? "bg-[#D9B66F] text-slate-950"
+                ? "bg-gradient-to-r from-[#D9B66F] via-[#e4b97c] to-[#e9959e] text-slate-950"
                 : "bg-white/10 text-slate-300"
             }`}
           >
             1
           </div>
           <div>
-            <div className={`text-xs font-semibold uppercase tracking-wider ${step === 1 ? "text-[#D9B66F]" : "text-slate-300"}`}>
+            <div className={`text-xs font-semibold uppercase tracking-wider ${step === 1 ? "text-rose-200" : "text-slate-300"}`}>
               Identity &amp; Birth Coordinates
             </div>
             <div className="text-[11px] text-slate-400">Exact time &amp; space anchor</div>
@@ -317,14 +317,14 @@ export function NatalProfileBuilder({
           <div
             className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold transition-colors ${
               step === 2
-                ? "bg-[#D9B66F] text-slate-950"
+                ? "bg-gradient-to-r from-[#D9B66F] via-[#e4b97c] to-[#e9959e] text-slate-950"
                 : "bg-white/10 text-slate-300"
             }`}
           >
             2
           </div>
           <div>
-            <div className={`text-xs font-semibold uppercase tracking-wider ${step === 2 ? "text-[#D9B66F]" : "text-slate-300"}`}>
+            <div className={`text-xs font-semibold uppercase tracking-wider ${step === 2 ? "text-rose-200" : "text-slate-300"}`}>
               Cosmic Focus &amp; Horizon
             </div>
             <div className="text-[11px] text-slate-400">Primary inquiry</div>
@@ -529,7 +529,7 @@ export function NatalProfileBuilder({
               type="button"
               onClick={() => void handleNext()}
               disabled={isSearchingCity}
-              className="bg-[#D9B66F] font-semibold text-slate-950 hover:bg-[#e5c787]"
+              className="bg-gradient-to-r from-[#D9B66F] via-[#e4b97c] to-[#e9959e] font-semibold text-slate-950 hover:brightness-105"
             >
               <span>{isSearchingCity ? "Verifying birth city…" : "Next: Cosmic Focus"}</span>
               <ArrowRight className="h-4 w-4 ml-1.5" />
@@ -556,16 +556,16 @@ export function NatalProfileBuilder({
                     onClick={() => setFormData(prev => ({ ...prev, primaryFocus: area.id }))}
                     className={`rounded-xl border p-3.5 text-left transition-colors ${
                       isSelected
-                        ? "border-[#D9B66F]/55 bg-[#D9B66F]/10 text-white"
-                        : "border-white/10 bg-[#070A12]/70 text-slate-300 hover:border-white/20 hover:bg-white/[0.04]"
+                        ? "border-rose-300/50 bg-gradient-to-br from-fuchsia-500/20 to-rose-500/15 text-white"
+                        : "border-fuchsia-300/15 bg-[#0D0819]/75 text-slate-300 hover:border-fuchsia-300/35 hover:bg-white/[0.04]"
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2 font-semibold text-sm">
-                        <Icon className={`h-4 w-4 ${isSelected ? "text-[#D9B66F]" : "text-slate-400"}`} />
+                        <Icon className={`h-4 w-4 ${isSelected ? "text-rose-300" : "text-slate-400"}`} />
                         <span>{area.label}</span>
                       </div>
-                      {isSelected && <CheckCircle2 className="h-4 w-4 text-[#D9B66F]" />}
+                      {isSelected && <CheckCircle2 className="h-4 w-4 text-rose-300" />}
                     </div>
                     <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
                       {area.description}
@@ -628,7 +628,7 @@ export function NatalProfileBuilder({
               type="button"
               onClick={() => handleSubmit()}
               disabled={isCalculating}
-              className="bg-[#D9B66F] px-6 py-2.5 font-semibold text-slate-950 hover:bg-[#e5c787]"
+              className="bg-gradient-to-r from-[#D9B66F] via-[#e4b97c] to-[#e9959e] px-6 py-2.5 font-semibold text-slate-950 hover:brightness-105"
             >
               {isCalculating ? (
                 <>
@@ -651,9 +651,9 @@ export function NatalProfileBuilder({
   if (mode === "dialog") {
     return (
       <Dialog open={isOpen} onOpenChange={open => !open && onClose && onClose()}>
-        <DialogContent className="max-w-2xl border-white/15 bg-[#0A101E] text-slate-100 max-h-[92vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl border-fuchsia-300/20 bg-[#140E24] text-slate-100 max-h-[92vh] overflow-y-auto">
           <DialogHeader>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D9B66F]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-rose-300">
               Cosmic Natal Profile Configuration
             </p>
             <DialogTitle className="font-serif text-2xl text-white">
@@ -672,11 +672,11 @@ export function NatalProfileBuilder({
 
   // Inline Hero Gate
   return (
-    <div className="relative mb-10 rounded-2xl border border-white/10 bg-[#0B1120]/92 p-6 shadow-xl sm:p-8">
+    <div className="relative mb-10 rounded-2xl border border-fuchsia-300/20 bg-[#140E24]/92 p-6 shadow-xl sm:p-8">
       <div className="relative z-10">
-        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-white/10 pb-5">
+        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-fuchsia-300/15 pb-5">
           <div className="space-y-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D9B66F]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-rose-300">
               Profile Onboarding
             </p>
             <h2 className="font-serif text-2xl font-semibold tracking-tight text-white sm:text-3xl">

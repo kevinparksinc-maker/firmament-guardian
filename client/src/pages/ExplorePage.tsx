@@ -14,8 +14,8 @@ export default function ExplorePage() {
 
   return (
     <main className="mx-auto max-w-5xl space-y-8 pb-20 pt-2 text-slate-100">
-      <header className="space-y-1.5 border-b border-white/10 pb-5">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D9B66F]">
+      <header className="space-y-1.5 border-b border-fuchsia-300/15 pb-5">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-rose-300">
           The Absolute · Directory
         </p>
         <h1 className="font-serif text-3xl font-semibold text-white sm:text-4xl">Explore Observatory Tools</h1>
@@ -33,7 +33,7 @@ export default function ExplorePage() {
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Search profiles, timing, synastry, horary…"
-            className="w-full rounded-xl border border-white/15 bg-[#070A12] py-3 pl-10 pr-4 text-sm text-white placeholder:text-slate-500"
+            className="w-full rounded-xl border border-fuchsia-300/25 bg-[#0D0819] py-3 pl-10 pr-4 text-sm text-white placeholder:text-slate-500"
           />
         </div>
       </label>
@@ -49,12 +49,12 @@ export default function ExplorePage() {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="group flex flex-col justify-between gap-2 rounded-2xl border border-white/10 bg-[#0B1120]/90 p-5 transition-colors hover:border-[#D9B66F]/40"
+                    className="group flex flex-col justify-between gap-2 rounded-2xl border border-fuchsia-300/20 bg-[#140E24]/92 p-5 transition-colors hover:border-rose-300/45"
                   >
                     <div className="space-y-1.5">
                       <h3 className="flex items-center justify-between gap-2 font-semibold text-white group-hover:text-[#FDE68A]">
                         <span>{item.title}</span>
-                        <ArrowRight className="h-4 w-4 shrink-0 text-slate-500 transition-transform group-hover:translate-x-0.5 group-hover:text-[#D9B66F]" aria-hidden="true" />
+                        <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-rose-300" aria-hidden="true" />
                       </h3>
                       <p className="text-sm leading-6 text-slate-400">
                         {item.description}
@@ -68,7 +68,7 @@ export default function ExplorePage() {
       </div>
 
       {!results.length && (
-        <p role="status" className="rounded-xl border border-white/10 bg-[#0B1120]/70 p-4 text-sm text-slate-400">
+        <p role="status" className="rounded-xl border border-fuchsia-300/20 bg-[#140E24]/85 p-4 text-sm text-slate-400">
           No matching pages. Try another keyword such as chart, energy, synastry, or horary.
         </p>
       )}

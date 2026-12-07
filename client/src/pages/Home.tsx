@@ -344,7 +344,7 @@ export default function Home({ section = "home" }: { section?: ProfileSection })
       <ObservatorySoundscape />
 
       <main className="guardian-home-main relative z-10 mx-auto max-w-[1520px] px-4 py-4 md:px-8 md:py-6">
-        <Suspense fallback={<p role="status" className="rounded-xl border border-cyan-200/20 bg-slate-950/70 p-5 text-sm text-cyan-100">Opening your celestial workspace…</p>}>
+        <Suspense fallback={<p role="status" className="rounded-xl border border-fuchsia-300/20 bg-[#140E24]/85 p-5 text-sm text-rose-100">Opening your celestial workspace…</p>}>
         {activeProfile && section === "chart" && (
           <ProfileChartScreen
             chart={result}
@@ -363,13 +363,13 @@ export default function Home({ section = "home" }: { section?: ProfileSection })
             {!showCreateProfileForm ? (
               <>
                 {deviceProfilesCount > 0 && (
-                  <section className="mx-auto max-w-3xl space-y-3 rounded-2xl border border-cyan-300/25 bg-slate-950/65 p-5 text-slate-200">
+                  <section className="mx-auto max-w-3xl space-y-3 rounded-2xl border border-fuchsia-300/25 bg-[#140E24]/85 p-5 text-slate-200">
                     <h2 className="font-serif text-xl">Your existing device profiles are safe</h2>
                     <p className="text-sm">Bring the profiles previously saved on this device into this account.</p>
                     <button
                       type="button"
                       onClick={importDeviceProfiles}
-                      className="rounded-xl border border-cyan-300/40 px-4 py-2.5 text-sm text-cyan-100"
+                      className="rounded-xl border border-rose-300/40 bg-fuchsia-500/15 px-4 py-2.5 text-sm text-rose-100 hover:bg-fuchsia-500/25"
                     >
                       Import existing device profiles
                     </button>
@@ -407,9 +407,9 @@ export default function Home({ section = "home" }: { section?: ProfileSection })
         {/* Dedicated Profile Screen / Route (/profile) */}
         {activeProfile && section === "profile" && (
           <div className="mx-auto max-w-4xl space-y-6">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#0B1120]/90 p-5 sm:p-6">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl border border-fuchsia-300/20 bg-[#140E24]/92 p-5 sm:p-6">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D9B66F]">Celestial Seeker Profile</p>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-rose-300">Celestial Seeker Profile</p>
                 <h1 className="text-2xl font-serif font-semibold text-white mt-1 sm:text-3xl">
                   {activeProfile.name}'s Natal Coordinates
                 </h1>
@@ -420,21 +420,21 @@ export default function Home({ section = "home" }: { section?: ProfileSection })
               <div className="flex flex-wrap items-center gap-2">
                 <Link
                   href="/chart"
-                  className="inline-flex min-h-9 items-center gap-1.5 px-3 rounded-lg text-xs font-semibold border border-[#D9B66F]/35 bg-[#D9B66F]/12 text-[#FDE68A] hover:bg-[#D9B66F]/20 transition-colors"
+                  className="inline-flex min-h-9 items-center gap-1.5 px-3.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-[#D9B66F] via-[#e4b97c] to-[#e9959e] text-slate-950 hover:opacity-95 transition-opacity"
                 >
                   <Diamond className="w-3.5 h-3.5" aria-hidden="true" />
                   View Chart
                 </Link>
                 <Link
                   href="/life-story"
-                  className="inline-flex min-h-9 items-center gap-1.5 px-3 rounded-lg text-xs font-medium border border-white/15 bg-white/[0.03] text-slate-200 hover:border-cyan-300/45 hover:text-cyan-200 transition-colors"
+                  className="inline-flex min-h-9 items-center gap-1.5 px-3 rounded-lg text-xs font-medium border border-fuchsia-300/20 bg-white/[0.04] text-slate-200 hover:border-rose-300/45 hover:text-rose-100 transition-colors"
                 >
-                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                  <Sparkles className="w-3.5 h-3.5 text-rose-300" aria-hidden="true" />
                   Life Story
                 </Link>
                 <Link
                   href="/"
-                  className="inline-flex min-h-9 items-center gap-1.5 px-3 rounded-lg text-xs font-medium border border-white/15 bg-white/[0.03] text-slate-300 hover:border-white/30 hover:text-white transition-colors"
+                  className="inline-flex min-h-9 items-center gap-1.5 px-3 rounded-lg text-xs font-medium border border-fuchsia-300/20 bg-white/[0.04] text-slate-300 hover:border-fuchsia-300/35 hover:text-white transition-colors"
                 >
                   <House className="w-3.5 h-3.5" aria-hidden="true" />
                   Home
@@ -444,7 +444,7 @@ export default function Home({ section = "home" }: { section?: ProfileSection })
 
             <SavedProfilePicker onLoad={handleSaveProfile} />
 
-            {deviceProfilesCount > 0 && <section className="mx-auto mb-8 max-w-2xl space-y-3 rounded-2xl border border-cyan-300/25 p-5 text-slate-200"><h2 className="font-serif text-xl">Your existing device profiles are safe</h2><p className="text-sm">Bring the profiles previously saved on this device into this account.</p><button type="button" onClick={importDeviceProfiles} className="rounded-xl border border-cyan-300/40 px-4 py-3 text-cyan-100">Import existing device profiles</button></section>}
+            {deviceProfilesCount > 0 && <section className="mx-auto mb-8 max-w-2xl space-y-3 rounded-2xl border border-fuchsia-300/25 bg-[#140E24]/85 p-5 text-slate-200"><h2 className="font-serif text-xl">Your existing device profiles are safe</h2><p className="text-sm">Bring the profiles previously saved on this device into this account.</p><button type="button" onClick={importDeviceProfiles} className="rounded-xl border border-rose-300/40 bg-fuchsia-500/15 px-4 py-3 text-rose-100 hover:bg-fuchsia-500/25">Import existing device profiles</button></section>}
             <NatalProfileBuilder
               mode="inline-gate"
               currentProfile={activeProfile}
@@ -480,10 +480,10 @@ export default function Home({ section = "home" }: { section?: ProfileSection })
           />
         )}
         {activeProfile && !result && (section === "reading" || section === "guide") && (
-          <section role="status" className="mx-auto max-w-3xl rounded-2xl border border-cyan-200/20 bg-slate-950/75 p-6 text-slate-200">
+          <section role="status" className="mx-auto max-w-3xl rounded-2xl border border-fuchsia-300/20 bg-[#140E24]/85 p-6 text-slate-200">
             <h1 className="font-serif text-xl text-white">{section === "reading" ? "Preparing your personal reading" : "Preparing your celestial guide"}</h1>
             <p className="mt-3 text-sm">{calculate.isPending ? "Loading your calculated chart evidence…" : formError || calculate.error?.message || "Chart evidence is not yet available."}</p>
-            <Link href="/chart" className="mt-4 inline-flex min-h-11 items-center rounded-xl border border-cyan-300/30 px-4 text-sm text-cyan-100">View chart status →</Link>
+            <Link href="/chart" className="mt-4 inline-flex min-h-11 items-center rounded-xl border border-rose-300/35 bg-fuchsia-500/15 px-4 text-sm text-rose-100 hover:bg-fuchsia-500/25">View chart status →</Link>
           </section>
         )}
         {result && (section === "reading" || section === "guide") && (
