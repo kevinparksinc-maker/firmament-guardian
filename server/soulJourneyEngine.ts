@@ -24,6 +24,7 @@ import {
   interpretationEvidence,
   parseLlmJsonObject,
   runInterpretation,
+  reviewGenesisNarrative,
   type ReadingGenerationAudit,
 } from "./astrologyKnowledge/synthesis/interpretationPipeline";
 import { stringifyEvidence } from "./astrologyKnowledge/synthesis/evidenceTransport";
@@ -2486,6 +2487,14 @@ export async function generateSoulJourneyReading(
   }
 
   if (bestGenesisTrace?.missing.length) lastStructured.gaps.push(`Genesis interpretation trace incomplete: ${bestGenesisTrace.traced}/${bestGenesisTrace.expected} applicable layers linked to reader-facing prose; missing ${bestGenesisTrace.missing.join(", ")}.`);
+  if (bestGenesisTrace) {
+    bestGenesisTrace.semanticReview = await reviewGenesisNarrative(
+      synthesis, genesisLayers, bestGenesisTrace, lastStructured.sections.map(s => s.prose).join("\n"), markdown
+    );
+    if (bestGenesisTrace.semanticReview.status !== "passed") {
+      lastStructured.gaps.push("Genesis semantic coverage has not passed: " + bestGenesisTrace.semanticReview.status + ". The structural validation and interpretation coverage are separate checks.");
+    }
+  }
   const finalValidation: SoulJourneyValidationResult = {
     ...lastValidation,
     attempts,
