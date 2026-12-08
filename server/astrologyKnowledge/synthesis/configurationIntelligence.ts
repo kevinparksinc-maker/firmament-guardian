@@ -1323,16 +1323,16 @@ export function buildConfigurationIntelligence(
       const lordHouse = pSignal?.house ?? trait?.house ?? 0;
       const lordRules = ruledMap.get(period.lord) ?? [];
 
-      // Match ranked natal configurations activated by this Mahadasha lord
-      const matchedConfigs = rankedConfigurations.filter(
-        cfg =>
-          cfg.bodies.includes(period.lord) ||
-          cfg.bodies.includes(lordBodyName) ||
-          (lordHouse > 0 && cfg.houses.includes(lordHouse)) ||
-          lordRules.some(h => cfg.houses.includes(h))
-      );
+      // Timing-specific priority: the period lord's direct participation outranks
+      // incidental house overlap. Retain every match, including indirect ones.
+      const activationWeight = (cfg: (typeof rankedConfigurations)[number]) =>
+        (cfg.bodies.includes(period.lord) || cfg.bodies.includes(lordBodyName) ? 100 : 0) +
+        (lordRules.some(h => cfg.houses.includes(h)) ? 20 : 0) +
+        (lordHouse > 0 && cfg.houses.includes(lordHouse) ? 10 : 0);
+      const matchedConfigs = rankedConfigurations.filter(cfg => activationWeight(cfg) > 0)
+        .sort((a, b) => activationWeight(b) - activationWeight(a));
 
-      // Select pivotal Antardashas within this Mahadasha (prioritizing active, top-config triggers, and evenly spaced milestones)
+      // Retain every eligible Antardasha, with activation reasons; no top-N sampling.
       const eligibleAds = period.antardashas.filter(ad => {
         const adStartMs = Date.parse(ad.start);
         const adEndMs = Date.parse(ad.end);
@@ -1387,8 +1387,6 @@ export function buildConfigurationIntelligence(
       });
 
       const pivotalAntardashas = scoredAds
-        .sort((a, b) => b.adScore - a.adScore)
-        .slice(0, 4)
         .sort((a, b) => a.adStartAge - b.adStartAge)
         .map(item => ({
           evidenceId: `vedic-dasha:ad:${period.lord.toLowerCase()}-${item.ad.lord.toLowerCase()}:${item.ad.start}`,
@@ -1423,7 +1421,7 @@ export function buildConfigurationIntelligence(
         withinRecordedLifespan,
         natalSummary,
         activatedConfigurationIds: matchedConfigs.map(c => c.id),
-        activatedConfigurationTitles: matchedConfigs.slice(0, 3).map(c => c.title),
+        activatedConfigurationTitles: matchedConfigs.map(c => c.title),
         pivotalAntardashas,
       });
     }

@@ -473,6 +473,12 @@ Before writing a single reader-facing sentence, test every conclusion against th
 - **AUTOMATIC KILL LIST (FORBIDDEN IN READER PROSE)**: Never use empty horoscope filler or personality clichés including "a sharp, probing mind", "never satisfied with surface-level", "surface-level", "deeply invested in your convictions", "gifted at naming the unspoken", "naming the unspoken", "quiet strength", "complex inner world", "rare intensity", "natural magnetism", "crucible", "tapestry", "symphony", "probing motives", "unspoken dynamics", or generic life-coach platitudes.
 - **NEVER FABRICATE BIOGRAPHY OR MEDICAL DIAGNOSES**: Do not invent specific events, professions, relationships, medical diagnoses, or death dates not grounded in the supplied packet.
 
+## COMPLETE CANON SUBSTANCE (takes precedence over brevity and ranking)
+- The Canon work order, calculation tables, per-finding judgments and matched rules are the authoritative chart interpretation. Use all independently meaningful applicable findings, not just the ranked highlights. Ranking determines emphasis, never inclusion. Do not redo chart calculations or substitute generic personality language for the supplied traditional outcomes.
+- Cover concrete traditional indications for education, vocation, material resources, family, partnership, obstacles, support and spiritual development wherever supported; explain favorable and difficult indications and qualifications together. Do not predict guaranteed events, fabricate biography or omit uncomfortable testimony.
+- Chapter 5 must independently interpret EACH supplied major-period date range, in chronological order, from its own lord's natal placement, rulership, condition, relationships and actual activated configurations. Give each period a substantial separate paragraph with its exact year range in the format YYYY–YYYY and its age range. Do not substitute the strongest lifetime configuration for the period lord's own testimony. Chapter 6 must identify the actual active major and subperiod and use the supplied dates rather than vague relative timing.
+- Keep the human-readable narrative coherent: translate each method's unique actual meaning into concrete lived possibilities, not a glossary or repeated coaching language.
+
 ## 2. GENUINE VEDIC-LED SYNTHESIS (~70% VEDIC KARMIC ARCHITECTURE / ~30% WESTERN ARCHETYPAL INTEGRATION)
 - Apply the 70% Vedic / 30% Western balance strictly at the **interpretive conclusion level** without excluding any calculated evidence:
   - ~70% of the reading's substance investigates concrete karmic life architecture: innate creative/vocational gifts, Dharma (calling and rightful direction), Artha/Karma (craft, material building, public scale and accomplishment), Kama (alliances, relationships, audiences, fulfillment), Moksha (inner sanctuary, shedding, spiritual evolution, legacy), and chronological Vimshottari life chapters.
@@ -528,7 +534,7 @@ Return ONE valid JSON object (no Markdown wrapper outside the JSON object) match
       "supportingLayers": ["exact layer keys from the supplied matrix"],
       "soulShift": "One sharp sentence naming the karmic shift or practical clarity in this chapter (ZERO astrology terms)",
       "findingIds": ["exact verbatim IDs copied ONLY from the supplied matrix & evidence dossier"],
-      "prose": "2-4 rich, connected second-person paragraphs (~260-360 words) translating the interconnected configuration into vivid, unmistakable everyday human life — written in warm, soulful, honest plain English anyone can understand (ZERO planet, sign, house, or fixed-star jargon in prose; KEEP readable calendar years and age ranges in Chapter 5!)"
+      "prose": "As many developed, connected second-person paragraphs as the evidence requires (no arbitrary length cap; Chapter 5 needs a substantial passage for EACH supplied major period) translating the interconnected configuration into vivid, unmistakable everyday human life — written in warm, soulful, honest plain English anyone can understand (ZERO planet, sign, house, or fixed-star jargon in prose; KEEP readable calendar years and age ranges in Chapter 5!)"
     }
   ],
   "gaps": ["genuine birth-time, uncalibrated-layer, historical-scope, or data limitations"]
@@ -1182,7 +1188,7 @@ export function buildSoulJourneyDossier(
       evidenceIds: Array.from(
         new Set([
           "matrix:planetary-placements",
-          ...idsMatching(e => /placement|sign|house/i.test(e.technique)).slice(0, 8),
+          ...idsMatching(e => /placement|sign|house/i.test(e.technique)),
         ])
       ),
       note: `${personaMatrix.length} bodies mapped across Agent & God frames (fixed-firmament Equal Houses).`,
@@ -1243,7 +1249,7 @@ export function buildSoulJourneyDossier(
       evidenceIds: Array.from(
         new Set([
           "matrix:nakshatras-padas",
-          ...idsMatching(e => /nakshatra/i.test(e.technique)).slice(0, 6),
+          ...idsMatching(e => /nakshatra/i.test(e.technique)),
         ])
       ),
       note: "27 Nakshatras, 108 Padas, deities, and animating shaktis calculated across all planets & nodes.",
@@ -1414,7 +1420,7 @@ export function buildSoulJourneyDossier(
       evidenceIds: Array.from(
         new Set([
           "matrix:dignities-receptions",
-          ...idsMatching(e => /dignit|sect|reception/i.test(e.technique)).slice(0, 6),
+          ...idsMatching(e => /dignit|sect|reception/i.test(e.technique)),
         ])
       ),
       note: "Essential dignity, diurnal/nocturnal sect, dispositor hospitality, and mutual receptions evaluated.",
@@ -1449,7 +1455,7 @@ export function buildSoulJourneyDossier(
       evidenceIds: Array.from(
         new Set([
           "matrix:arabic-manazil",
-          ...idsMatching(e => /manzil/i.test(e.technique)).slice(0, 6),
+          ...idsMatching(e => /manzil/i.test(e.technique)),
         ])
       ),
       note: "28 Arabic Manazil calculated deterministically per natal planet in the fixed-firmament frame.",
@@ -1476,7 +1482,7 @@ export function buildSoulJourneyDossier(
       evidenceIds: Array.from(
         new Set([
           "matrix:hellenistic-lots",
-          ...idsMatching(e => /lot/i.test(e.technique)).slice(0, 6),
+          ...idsMatching(e => /lot/i.test(e.technique)),
         ])
       ),
       note:
@@ -1517,7 +1523,7 @@ export function buildSoulJourneyDossier(
         ? Array.from(
             new Set([
               "matrix:current-transits",
-              ...transitEvidenceItems.map(e => e.id).slice(0, 8),
+              ...transitEvidenceItems.map(e => e.id),
             ])
           )
         : [],
@@ -1967,6 +1973,7 @@ export function validateSoulJourneyDraft(
     isHistoricalProfile: boolean;
     endOfLifeDate?: string;
     fixedStarSynthesisPlan?: FixedStarSynthesisPlan;
+    expectedMajorPeriods?: ReadonlyArray<{ lord: string; startYear: number; endYear: number; evidenceId: string }>;
   }
 ): Omit<SoulJourneyValidationResult, "attempts"> {
   const hasActiveStars = Boolean(
@@ -1978,7 +1985,7 @@ export function validateSoulJourneyDraft(
     "no-automatic-kill-list-cliches",
     "no-textbook-definition-or-jargon-leak",
     "six-chapter-three-level-completeness",
-    ...(context.dashaAvailable ? ["chapter-5-chronological-years-or-ages"] : []),
+    ...(context.dashaAvailable ? ["chapter-5-chronological-years-or-ages", ...(context.expectedMajorPeriods?.length ? ["chapter-5-every-major-period"] : [])] : []),
     ...(context.isHistoricalProfile && context.endOfLifeDate
       ? ["historical-end-of-life-boundary"]
       : []),
@@ -2044,7 +2051,13 @@ export function validateSoulJourneyDraft(
     const ch5Prose = ch5?.prose ?? "";
     const years = Array.from(new Set(ch5Prose.match(/\b(?:18|19|20)\d{2}\b/g) ?? []));
     const ages = ch5Prose.match(/\bage(?:s)?\s+\d+(?:\s*(?:to|–|-)\s*\d+)?|\b(?:in\s+your\s+)?(?:twenties|thirties|forties|fifties|sixties|seventies)\b/gi) ?? [];
-    if (years.length < 2 && ages.length < 2) {
+    if (context.expectedMajorPeriods?.length) {
+      const missing = context.expectedMajorPeriods.filter(period => {
+        const range = new RegExp("\\b" + period.startYear + "\\s*(?:[-–—]|to|through)\\s*" + period.endYear + "\\b");
+        return !range.test(ch5Prose) || !ch5?.findingIds.includes(period.evidenceId);
+      });
+      if (missing.length) failures.push("Chapter 5 must interpret every supplied major period, with a distinct dated passage and its evidence ID. Missing: " + missing.map(p => p.lord + " " + p.startYear + "–" + p.endYear).join("; "));
+    } else if (years.length < 2 && ages.length < 2) {
       failures.push(
         "Chapter 5 (lifetime-dasha-arc) lacks concrete chronological windows: include at least 2 specific readable calendar year ranges or numeric age ranges from the supplied Dasha timeline."
       );
@@ -2286,7 +2299,7 @@ export async function generateSoulJourneyReading(
       ...anchors.verifiedFixedStars.map(s => s.evidenceId),
       ...evidenceLedger.matrixLayers.flatMap(l => l.evidenceIds),
       ...anchors.dasha.evidenceIds,
-      ...synthesis.methodOutcomes.flatMap(m => m.findingJudgments.flatMap(f => f.evidenceIds)),
+      ...synthesis.methodOutcomes.flatMap(m => m.findingJudgments.flatMap(f => [f.id, ...f.evidenceIds])),
     ])
   );
 
@@ -2452,12 +2465,14 @@ export async function generateSoulJourneyReading(
       isHistoricalProfile: anchors.dasha.isHistoricalProfile,
       endOfLifeDate: anchors.dasha.endOfLifeDate,
       fixedStarSynthesisPlan: anchors.configurationIntelligence.fixedStarSynthesisPlan,
+      expectedMajorPeriods: anchors.configurationIntelligence.dashaConfigurationMap,
     });
     // Reader-facing prose stays free of fixed-star glossary dumps; only retry on real structural,
     // cliché, jargon, chronological, end-of-life, or bare-bridge failures.
     const actionableFailures = validation.failures.filter(
       f => !/^Active fixed-star narrative coverage incomplete/i.test(f)
     );
+    if (genesisTrace.missing.length) actionableFailures.push("Missing chart-specific narrative contributions: " + genesisTrace.missing.join(", "));
     const runtimeValidation: Omit<SoulJourneyValidationResult, "attempts"> = {
       ...validation,
       failures: actionableFailures,
@@ -2505,6 +2520,8 @@ export async function generateSoulJourneyReading(
   }
   const finalValidation: SoulJourneyValidationResult = {
     ...lastValidation,
+    passed: lastValidation.passed && bestGenesisTrace?.missing.length === 0 && bestGenesisTrace?.semanticReview?.status === "passed",
+    failures: Array.from(new Set([...lastValidation.failures, ...(bestGenesisTrace?.missing.length ? ["Unresolved Genesis contributions: " + bestGenesisTrace.missing.join(", ")] : []), ...(bestGenesisTrace?.semanticReview?.status !== "passed" ? ["Semantic interpretation coverage not verified: " + (bestGenesisTrace?.semanticReview?.status ?? "not-run")] : [])])),
     attempts,
   };
 

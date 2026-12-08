@@ -617,7 +617,7 @@ export function SoulJourneyPanel({
                                 </div>
                                 {ch.activatedConfigurationTitles.length > 0 && (
                                   <div className="text-[10px] text-slate-400 line-clamp-2">
-                                    {ch.activatedConfigurationTitles[0]}
+                                    {ch.natalSummary || ch.activatedConfigurationTitles[0]}
                                   </div>
                                 )}
                               </div>

@@ -46,6 +46,7 @@ export function prepareCanonWorkOrder(synthesis: SynthesisResult, canon: readonl
       allCalculationIds: Array.from(rawIds), findingIds: findings.map(f => f.findingId),
       canonRefs: Array.from(refs), findings,
       missingJudgmentIds: layer.status === "computed-with-result" ? Array.from(rawIds).filter(id => !interpretedIds.has(id)) : [],
+      interpretationRoute: "Use every actual judgment and explicitly applied rule; retain favorable, difficult and mixed contributions. Missing judgments are limitations, not license to invent meaning.",
       limitations: outcome?.strengthAndLimitations ?? (layer.notes ? [layer.notes] : []),
     };
   });
