@@ -9,7 +9,7 @@ import { buildHoraryEvidenceMap } from "../shared/horaryEvidenceMap";
 import { calculateLookahead } from "./horaryLookahead";
 import { calculateTraditionalHorary } from "./horaryTraditional";
 import { HORARY_SYSTEM as HORARY_SPECIALIZED_SYSTEM } from "./horary-instructions";
-import { FIRMAMENT_CARE_DELIVERY_STANDARD, FIRMAMENT_MASTER_INTERPRETATION_PROMPT } from "./firmament-master";
+import { FIRMAMENT_CARE_DELIVERY_STANDARD } from "./firmament-master";
 import { FIRMAMENT_VISIBLE_INTERPRETATION_FORMAT } from "./firmament-output";
 import { retrieveChartCanonDossier } from "./astrologyKnowledge/canon/retriever";
 import { getPlanetInHouseKnowledge } from "./astrologyKnowledge/canon/planetInHouseInterpretations";
@@ -433,10 +433,6 @@ export const HORARY_SYSTEM = `${HORARY_FULL_SYNTHESIS_STYLE}
 ${READING_BEHAVIOR_DIRECTIVE}
 
 HORARY OVERRIDE: Keep the question-moment chart as the primary authority for Horary judgment; treat natal and transit-to-natal evidence as supplemental context that never overrides the question chart. Independently weigh all applicable evidence (radicality, houses, significators, dignity, reception, applying/separating aspects, Moon sequence, translation/collection, prohibition/frustration/refranation, fixed stars, and timing), answer in clear direct second-person language, and never force a yes or no when testimony is mixed or inconclusive.
-
----
-
-${FIRMAMENT_MASTER_INTERPRETATION_PROMPT}
 
 ---
 
