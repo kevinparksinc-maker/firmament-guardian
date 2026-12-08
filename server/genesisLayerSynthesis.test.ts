@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MASTER_METHOD_IDS } from "./masterChart/registry";
 import { GENESIS_QUESTIONS } from "./genesisLifeStoryInquiry";
 import { buildGenesisStoryInquiry, genesisStorySystem } from "./genesisStoryMode";
-import { GENESIS_LAYER_ROLES, buildGenesisLayerSynthesis, auditGenesisLayerTrace, splitGenesisProseTrace, mergeGenesisLayers, assessGenesisLayers, buildGenesisCoverageRepair } from "./genesisLayerSynthesis";
+import { GENESIS_LAYER_ROLES, buildGenesisLayerSynthesis, auditGenesisLayerTrace, splitGenesisProseTrace, mergeGenesisLayers, assessGenesisLayers, buildGenesisCoverageRepair, buildGenesisContributionIndex, GENESIS_SHARED_COMPOSITION, auditGenesisSemanticReview } from "./genesisLayerSynthesis";
 
 describe("Genesis all-layer narrative composition", () => {
   const layers = [
@@ -46,6 +46,27 @@ describe("Genesis all-layer narrative composition", () => {
     expect(repair).toContain("vedic-yogas");
     expect(repair).not.toContain("shadbala");
     expect(repair).not.toContain("current-transits");
+  });
+  it("builds a compact cross-method domain index without claiming shared domains prove agreement", () => {
+    const index = buildGenesisContributionIndex([
+      { methodId: "shadbala", status: "calculated", evidenceIds: ["strength:1"], findingJudgments: [{id:"strength:1", subject:"Moon", domain:"family_home", valence:"supportive"}] },
+      { methodId: "vedic-yogas", status: "calculated", evidenceIds: ["yoga:1"], findingJudgments: [{id:"yoga:1", subject:"Moon", domain:"family_home", valence:"challenging"}] },
+      { methodId: "current-transits", status: "unavailable", evidenceIds: [], findingJudgments: [] },
+    ]);
+    expect(index).toContain("family_home / supportive");
+    expect(index).toContain("family_home / challenging");
+    expect(index).toContain("no eligible personal result");
+    expect(index).toContain("candidates for synthesis, not proof of agreement");
+    expect(GENESIS_SHARED_COMPOSITION).toContain("never which relevant traditions");
+    expect(GENESIS_SHARED_COMPOSITION).toContain("Horary");
+  });
+  it("does not accept an author's complete trace as a semantic review and rejects partial, duplicate or unsupported review rows", () => {
+    const supported = { ...row, status:"supported" };
+    const yoga = { ...row, layerId:"vedic-yogas", evidenceId:"yoga:1", status:"supported" };
+    expect(auditGenesisSemanticReview(layers, [supported, { ...yoga, status:"partial" }], quote).status).toBe("incomplete");
+    expect(auditGenesisSemanticReview(layers, [supported, supported, yoga], quote).missing).toEqual(["shadbala"]);
+    expect(auditGenesisSemanticReview(layers, [supported, {...yoga, evidenceId:"wrong"}], quote).supported).toBe(1);
+    expect(auditGenesisSemanticReview(layers, [supported, yoga], quote).status).toBe("passed");
   });
   it("separates internal trace metadata from the Western human story", () => {
     const split = splitGenesisProseTrace(`${quote}\n\nGENESIS_LAYER_TRACE_JSON: ${JSON.stringify([row])}`);
