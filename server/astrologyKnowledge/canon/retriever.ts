@@ -567,5 +567,63 @@ export function canonDossierToEvidenceItems(
     });
   }
 
+
+  // Deliver every matched record as structured, attributable testimony. These are
+  // not additional astronomical calculations and must not be counted as independent
+  // witnesses when they describe the same placement.
+  const addMatched = (id: string, tradition: EvidenceItem["tradition"], technique: string, subject: string, statement: string, concepts: string[], sourceTitle: string, confidence: SourceTrace["confidence"] = "reference-only") => {
+    items.push({
+      id, tradition, category: "source-correspondence", technique, subject,
+      statement, concepts, polarity: "mixed", strength: 0.7,
+      ruleId: "firmament-matched-" + technique, sourceId: "firmament-canon-knowledge",
+      sourceTrace: makeTrace(tradition, technique, sourceTitle, "firmament-matched-" + technique, confidence),
+    });
+  };
+  addMatched("canon-sect", "western", "sect", "Chart sect", dossier.sectExplanation, ["sect"], "Traditional sect doctrine");
+  for (const p of dossier.placements) {
+    const body = p.body.toLowerCase().replace(/\s+/g, "-");
+    const concepts = [body, "house-" + p.displayedHouse, p.sign.toLowerCase()];
+    const planet = p.planetDoctrine;
+    const sign = p.signDoctrine;
+    const house = p.houseDoctrine;
+    const condition = p.dignityAndCondition;
+    if (planet || sign || house) addMatched("canon-matched-placement-detail-" + body, "firmament", "placement-doctrine", p.body,
+      [
+        planet ? "Planet functions: " + planet.coreMeanings.join("; ") + ". Natural significations: " + planet.naturalSignifications.join("; ") + ". Need: " + planet.psychologicalFunctions.coreNeed + ". Healthy expression: " + planet.psychologicalFunctions.healthyExpression + ". Defensive expression: " + planet.psychologicalFunctions.defensiveStrategy + ". Shadow: " + planet.psychologicalFunctions.shadowExpression : "",
+        sign ? "Sign: " + sign.name + "; " + sign.element + "; " + sign.modality + "; " + sign.traditionalQualities.join("; ") + ". " + sign.psychologicalTheme : "",
+        house ? "House " + house.house + ": " + house.coreTopics.join("; ") + ". " + house.psychologicalField + "; " + house.angularity : "",
+        "Condition: " + condition.conditionSummary + "; " + condition.accidentalCondition + "; " + condition.sectAlignment + "; solar condition " + condition.solarCondition + "; Egyptian term " + (condition.egyptianTermRuler ?? "unavailable") + "; Ptolemaic term " + (condition.ptolemaicTermRuler ?? "unavailable") + "; face " + (condition.chaldeanFaceRuler ?? "unavailable"),
+        p.godToAgentNote ?? "",
+      ].filter(Boolean).join("\n"), concepts, "Firmament chart-matched planet, sign, house and condition Canon");
+    if (p.decanRecord) {
+      const d = p.decanRecord;
+      addMatched("canon-matched-decan-detail-" + body, "firmament", "elemental-decan", p.body, d.traditionalTitle + ": " + d.coreThemes.join("; ") + ". " + d.behavioralNuance + ". Chaldean face: " + d.chaldeanFaceRuler + "; triplicity sub-ruler: " + d.triplicitySubRuler, [...concepts, "decan-" + body + "-" + d.index], d.provenance.sourceTitle);
+    }
+    if (p.nakshatraRecord && p.activePada) {
+      const n = p.nakshatraRecord;
+      addMatched("canon-matched-nakshatra-detail-" + body, "vedic", "nakshatra-pada", p.body, n.name + ": symbol " + n.symbol + "; guna " + n.guna + "; gana " + n.gana + "; motivation " + n.motivationPuruSharthas + ". Active pada " + p.activePada.pada + ": " + p.activePada.emphasis, [...concepts, "nakshatra-" + body + "-" + n.index], n.provenance.sourceTitle);
+    }
+    if (p.manzilRecord) {
+      const m = p.manzilRecord;
+      addMatched("canon-matched-manzil-detail-" + body, "arabic", "arabic-manzil", p.body, m.name + ": " + m.traditionalThemes.join("; "), [...concepts, "manzil-" + body + "-" + m.index], m.provenance.sourceTitle);
+    }
+  }
+  for (const d of dossier.dispositorChains ?? []) addMatched("canon-dispositor-" + d.planet.toLowerCase(), "western", "dispositor-chain", d.planet,
+    d.conditionVsDeliveryNote + ". Chain: " + d.chainToFinalDispositor.join(" → ") + "; reception: " + d.receptionWithLord, [d.planet, d.domicileLord, "dispositor-chain"], "Traditional dispositorship and reception Canon");
+  for (const r of dossier.relationalChains ?? []) addMatched("canon-relational-detail-house-" + r.house, "western", "relational-house-chain", "house-" + r.house,
+    [r.houseTopic, r.inherentDignityVsDelivery, r.timingActivationStatus, ...r.supportedConclusions, ...r.contradictionsOrQualifications, ...r.uncertainties].filter(Boolean).join(" | "), ["house-" + r.house, r.ruler], "Traditional relational-house Canon");
+  for (const t of dossier.westernTimingActivations ?? []) addMatched("canon-western-timing-" + t.techniqueId, "western", t.techniqueId, t.timeLordOrActivatedBody ?? t.name,
+    t.calculatedOrDoctrineStatus + ": " + t.natalPromiseExplanation + " " + t.interactionWithNatalChart, [t.techniqueId, ...(t.timeLordOrActivatedBody ? [t.timeLordOrActivatedBody] : [])], t.provenance.sourceTitle);
+  const v = dossier.vedicJyotishSystem;
+  if (v) {
+    for (const [key, value] of Object.entries(v.panchanga)) addMatched("canon-panchanga-" + key, "vedic", "panchanga", value.name, value.meaning, ["panchanga", key], "Jyotish Panchanga Canon");
+    for (const k of v.charaKarakas) addMatched("canon-karaka-" + k.planet.toLowerCase(), "vedic", "jaimini-karakas", k.planet, k.karaka + ": " + k.signification, [k.planet, "jaimini-karakas"], "Jaimini Chara Karaka Canon");
+    addMatched("canon-arudha-lagna", "vedic", "arudha-padas", "Arudha Lagna", v.arudhaLagnaview.interpretation, ["arudha-padas"], "Jyotish Arudha Canon");
+    addMatched("canon-vimshottari", "vedic", "vimshottari-dasha", v.vimshottariDasha.currentActiveMahadasha ?? v.vimshottariDasha.startingMahadashaLord, v.vimshottariDasha.interpretation, ["vimshottari-dasha"], "Jyotish Vimshottari Canon");
+    for (const d of v.navamshaD9Placements) addMatched("canon-navamsha-" + d.body.toLowerCase().replace(/\s+/g, "-"), "vedic", "navamsha", d.body, d.d1Sign + " → " + d.d9Sign + "; " + d.synthesis, [d.body, "navamsha"], "Jyotish Navamsha Canon");
+  }
+  for (const l of dossier.arabicLotsSummary) addMatched("canon-hermetic-lot-" + l.lot.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), "arabic", "hermetic-lots", l.lot.name, l.display + " in House " + l.house + ": " + l.houseInterpretation, ["hermetic-lots", "house-" + l.house], "Hermetic Lots Canon");
+  for (const l of dossier.arabicPersianSystem?.extendedLots ?? []) addMatched("canon-extended-lot-" + l.lot.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), "arabic", "arabic-lots", l.lot.name, l.display + " in House " + l.house + "; lord " + l.lord + " in House " + l.lordHouse + ". " + l.houseInterpretation + (l.variantNote ? " " + l.variantNote : ""), ["arabic-lots", "house-" + l.house, l.lord], "Arabic and Persian Lots Canon");
+
   return items;
 }
