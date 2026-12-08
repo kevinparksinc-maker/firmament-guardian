@@ -1,4 +1,4 @@
-import { buildGenesisLayerSynthesis, auditGenesisLayerTrace, type GenesisLayerTraceAudit } from "./genesisLayerSynthesis";
+import { buildGenesisLayerSynthesis, auditGenesisLayerTrace, mergeGenesisLayers, buildGenesisCoverageRepair, type GenesisLayerTraceAudit } from "./genesisLayerSynthesis";
 import { buildGenesisStoryInquiry, genesisStorySystem, formatGenesisPlacementKnowledge } from "./genesisStoryMode";
 import type { ChartResult } from "./astronomy";
 import { normalizeLongitude, formatLongitude, ZODIAC_SIGNS } from "../shared/hybrid";
@@ -2287,10 +2287,10 @@ export async function generateSoulJourneyReading(
       : `6. FIXED-STAR DISCIPLINE: 0 active fixed-star planetary contacts formed; do NOT inject passive fixed-star placements into the reading.`;
 
   const methodDossier = stringifyEvidence(interpretationEvidence(synthesis));
-  const genesisLayers = Array.from(new Map([
-    ...synthesis.methodOutcomes.map(m => ({ id: m.methodId, label: m.methodName, status: m.status as string, evidenceIds: m.evidenceIds })),
+  const genesisLayers = mergeGenesisLayers([
+    ...synthesis.methodOutcomes.map(m => ({ id: m.methodId, label: m.methodName, status: m.status as string, evidenceIds: Array.from(new Set([...m.evidenceIds, ...m.findingJudgments.map(f => f.id)])) })),
     ...evidenceLedger.matrixLayers.map(l => ({ id: l.layerKey, label: l.label, status: l.status as string, evidenceIds: l.evidenceIds })),
-  ].map(l => [l.id, l] as const)).values());
+  ]);
   const genesisLayerContract = buildGenesisLayerSynthesis(genesisLayers, "json");
   const baseUserPrompt = [
     `# AUTHORITATIVE SINGLE-PACKET SOUL JOURNEY EVIDENCE BRIEF`,
@@ -2456,7 +2456,10 @@ export async function generateSoulJourneyReading(
       (runtimeValidation.passed ? 100_000 : 0) -
       actionableFailures.length * 500 + genesisTrace.traced;
 
-    if (attemptScore >= bestScore || !lastStructured) {
+    const preservesCoverage = !bestGenesisTrace || bestGenesisTrace.rows.every(row => genesisTrace.rows.some(next => next.layerId === row.layerId));
+    // Prefer a structurally valid reading, but do not replace a passing draft with
+    // another passing draft that drops previously verified layer contributions.
+    if (!lastStructured || (attemptScore > bestScore && (!lastValidation.passed || preservesCoverage))) {
       bestScore = attemptScore;
       lastResponse = response;
       generation.selectedAttempt = attempts;
@@ -2465,13 +2468,13 @@ export async function generateSoulJourneyReading(
       lastValidation = runtimeValidation;
     }
 
-    if (runtimeValidation.passed) {
+    if (runtimeValidation.passed && genesisTrace.missing.length === 0) {
       break;
     }
 
     if (attempts < MAX_ATTEMPTS) {
       previousDraftJson = rawText;
-      correctionFeedback = [...actionableFailures, ...(genesisTrace.missing.length ? [`Genesis trace missing these applicable layers: ${genesisTrace.missing.join(", ")}. Add their distinct human meanings to prose and supply valid trace rows.`] : [])].map((f, i) => `${i + 1}. ${f}`).join("\n");
+      correctionFeedback = [...actionableFailures, ...(genesisTrace.missing.length ? [buildGenesisCoverageRepair(genesisLayers, genesisTrace)] : [])].map((f, i) => `${i + 1}. ${f}`).join("\n");
     }
   }
 
