@@ -46,12 +46,51 @@ export const GENESIS_LAYER_ROLES: Readonly<Record<string, string>> = {
 
 export interface GenesisLayerInput { id: string; label: string; status: string; evidenceIds: readonly string[] }
 export interface GenesisLayerTraceRow { layerId: string; evidenceId: string; quote: string; contribution: string }
-export interface GenesisLayerTraceAudit { expected: number; traced: number; missing: string[]; rows: GenesisLayerTraceRow[]; verification: "model-attributed-verbatim-prose" }
+export interface GenesisLayerTraceAudit { expected: number; traced: number; missing: string[]; rows: GenesisLayerTraceRow[]; verification: "model-attributed-verbatim-prose"; registered?: number; assessed?: number; nonApplicable?: number; applicability?: GenesisLayerAssessment[] }
+export interface GenesisLayerAssessment {
+  id: string;
+  status: string;
+  applicable: boolean;
+  reason: string;
+  evidenceIds: readonly string[];
+  role: string;
+}
 export function genesisLayerRole(id: string): string {
   return GENESIS_LAYER_ROLES[id] ?? GENESIS_LAYER_ROLES[id.replace(/^transit:/, "")] ?? "Use this method's supplied traditional interpretation, calculation and limitations to identify its distinct human contribution; do not invent a meaning from its label.";
 }
+function hasApplicableEvidence(l: GenesisLayerInput): boolean {
+  return ["interpreted", "calculated", "computed-with-result"].includes(l.status) && l.evidenceIds.length > 0;
+}
+/** Preserve independent method evidence when two registries describe the same layer. */
+export function mergeGenesisLayers(layers: readonly GenesisLayerInput[]): GenesisLayerInput[] {
+  const merged = new Map<string, GenesisLayerInput>();
+  for (const layer of layers) {
+    const existing = merged.get(layer.id);
+    if (!existing) { merged.set(layer.id, layer); continue; }
+    const eligible = [existing, layer].filter(hasApplicableEvidence);
+    const chosen = eligible[0] ?? layer;
+    merged.set(layer.id, { ...chosen, evidenceIds: Array.from(new Set((eligible.length ? eligible : [chosen]).flatMap(l => [...l.evidenceIds]))) });
+  }
+  return Array.from(merged.values());
+}
+export function assessGenesisLayers(layers: readonly GenesisLayerInput[]): GenesisLayerAssessment[] {
+  return mergeGenesisLayers(layers).map(l => ({
+    id: l.id, status: l.status, applicable: hasApplicableEvidence(l),
+    reason: hasApplicableEvidence(l) ? "Chart-specific eligible evidence supplied." : "No eligible personal evidence: " + l.status,
+    evidenceIds: l.evidenceIds, role: genesisLayerRole(l.id),
+  }));
+}
 export function genesisApplicableLayers(layers: readonly GenesisLayerInput[]) {
-  return layers.filter(l => ["interpreted", "calculated", "computed-with-result"].includes(l.status) && l.evidenceIds.length > 0);
+  return mergeGenesisLayers(layers).filter(hasApplicableEvidence);
+}
+/** The audit is evidence-linked attribution, not independent semantic verification. */
+export function buildGenesisCoverageRepair(layers: readonly GenesisLayerInput[], audit: GenesisLayerTraceAudit): string {
+  const missing = new Set(audit.missing);
+  return [
+    "GENESIS COVERAGE REPAIR: preserve all existing supported human meanings, dates, chapter structure and valid trace rows. Correct only missing contributions. If a contribution is already expressed, trace its actual meaningful clause; otherwise integrate the distinct traditional meaning in the most relevant existing chapter. Do not invent evidence or merely attach an ID to unrelated prose.",
+    ...genesisApplicableLayers(layers).filter(l => missing.has(l.id)).map(l => l.id + " | " + genesisLayerRole(l.id) + " | eligible evidence: " + l.evidenceIds.join(", ")),
+    "Return the complete corrected reading in the original format with all valid and new trace rows. Do not expose the repair instructions or evidence identifiers to the reader."
+  ].join("\n");
 }
 export function buildGenesisLayerSynthesis(layers: readonly GenesisLayerInput[], format: "json" | "prose"): string {
   const applicable = genesisApplicableLayers(layers);
@@ -59,7 +98,7 @@ export function buildGenesisLayerSynthesis(layers: readonly GenesisLayerInput[],
     "## GENESIS CROSS-LAYER COMPOSITION CONTRACT — EVERY APPLICABLE LAYER MUST BE EXPRESSED",
     "Before drafting, build a private contribution ledger for EACH listed layer and ALL material independent findings within it: actual chart evidence → unique traditional meaning → affected real-life domain → age-appropriate concrete expression → convergence or contradiction → Genesis question(s) answered → chapter. Do not merely mention the method in metadata. Every material independent contribution must appear as readable human meaning in the narrative. Related witnesses may share a paragraph, but explain what each adds; do not let repeated 8th-house or top-ranked configurations suppress other layers. A strength method modifies capacity, a timing method modifies when, a mansion/face modifies manner, a lordship or aspect connects life arenas, a Yoga or Lot adds distinct potential/circumstance. Combine them in a causal sentence or paragraph instead of listing terms. Give favorable and difficult testimonies comparable depth. Do not double-count the same underlying placement as independent proof. Apply the lens weighting to final conclusions, NEVER to whether an applicable layer gets heard.",
     "Example of composition, not a claim about this chart: a nurturing function in the identity arena may make belonging central to self-image; its mansion may add a specific way of seeking security; its ruler and aspects may connect this to schooling or family; strength can qualify ease of expression; an active childhood period makes these experiences particularly relevant then. Explain all supported differences as one human experience, not five disconnected claims.",
-    ...layers.map(l => `${l.id} | ${l.label} | ${l.status} | ${genesisLayerRole(l.id)}${l.evidenceIds.length ? ` | trace example evidence ID: ${l.evidenceIds[0]}` : ""}`),
+    ...assessGenesisLayers(layers).map(l => `${l.id} | ${l.status} | ${l.reason} | ${l.role}${l.applicable ? ` | eligible evidence IDs: ${l.evidenceIds.join(", ")}` : ""}`),
     "Do not fabricate meaning for unavailable, failed, reference-only or no-result calculations. Use chart-matched traditional reference knowledge where available, clearly as interpretation rather than independent proof. A no-result is a limitation, not a fabricated personal indication.",
     `REQUIRED TRACE (internal metadata, never printed in the human story): one row for each of these applicable layer IDs: ${applicable.map(l => l.id).join(", ")}. Each row must contain layerId, one exact supplied evidenceId belonging to that layer, quote (a verbatim meaningful clause of at least 35 characters from the finished reader-facing story), and contribution (what THIS layer adds to that quoted passage). A label, vague adjective or generic same-for-every-layer explanation is not sufficient. Multiple layers may share prose only if their distinct contributions are explained.`,
     format === "json" ? 'Return the rows as top-level "genesisLayerTrace": [{"layerId":"...","evidenceId":"...","quote":"...","contribution":"..."}] alongside the existing JSON fields.' : 'After the complete human narrative append exactly one final line beginning GENESIS_LAYER_TRACE_JSON: followed by a compact JSON array of those rows. No other text after that line. The server removes this metadata before display.',
@@ -80,7 +119,8 @@ export function auditGenesisLayerTrace(layers: readonly GenesisLayerInput[], raw
     if (!byId.get(layerId)?.evidenceIds.includes(evidenceId) || normalize(quote).length < 35 || !text.includes(normalize(quote)) || contribution.trim().length < 20) continue;
     rows.set(layerId, { layerId, evidenceId, quote, contribution });
   }
-  return { expected: applicable.length, traced: rows.size, missing: applicable.filter(l => !rows.has(l.id)).map(l => l.id), rows: [...rows.values()], verification: "model-attributed-verbatim-prose" };
+  const applicability = assessGenesisLayers(layers);
+  return { expected: applicable.length, traced: rows.size, missing: applicable.filter(l => !rows.has(l.id)).map(l => l.id), rows: Array.from(rows.values()), verification: "model-attributed-verbatim-prose", registered: applicability.length, assessed: applicability.length, nonApplicable: applicability.filter(l => !l.applicable).length, applicability };
 }
 export function splitGenesisProseTrace(raw: string): { prose: string; trace: unknown } {
   const marker = /^\s*GENESIS_LAYER_TRACE_JSON:\s*/m;
