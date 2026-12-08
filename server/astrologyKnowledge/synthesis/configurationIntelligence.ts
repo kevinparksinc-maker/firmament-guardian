@@ -183,6 +183,7 @@ export interface ConfigurationIntelligenceOptions {
   asOf?: Date;
   endOfLifeDate?: string;
   birthName?: string;
+  canonDossier?: ReturnType<typeof retrieveChartCanonDossier>;
 }
 
 const SIGN_RULERS_CLASSICAL: Record<string, string> = {
@@ -314,7 +315,7 @@ export function buildConfigurationIntelligence(
   const traitByBody = new Map<string, PlanetPersonaTrait>(
     personaMatrix.map(t => [t.planet, t])
   );
-  const dossier = retrieveChartCanonDossier(chart);
+  const dossier = options.canonDossier ?? retrieveChartCanonDossier(chart);
   const ruledMap = getHousesRuledByPlanet(chart);
   const ashtakavarga = getAshtakavargaVisual(chart);
   const detectedYogas = dossier.vedicJyotishSystem?.detectedYogas ?? [];
