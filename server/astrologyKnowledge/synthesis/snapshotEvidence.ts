@@ -12,6 +12,7 @@ export async function synthesizeSnapshotEvidence(
 ): Promise<{
   canonicalChart: ChartResult;
   synthesis: SynthesisResult;
+  evidencePacket: ReturnType<typeof buildAstrologyEvidencePacket>;
 }> {
   const canonicalChart = snapshot.natal;
   if (!canonicalChart) {
@@ -30,5 +31,5 @@ export async function synthesizeSnapshotEvidence(
     userQuestion: question,
     canonApplications,
   });
-  return { canonicalChart, synthesis };
+  return { canonicalChart, synthesis, evidencePacket: packet };
 }
