@@ -1,3 +1,4 @@
+import { ASTROLOGER_DIRECTIVE } from "./astrologerDirective";
 import { buildGenesisInquiryPrompt } from "./genesisLifeStoryInquiry";
 import type { ChartResult } from "./astronomy";
 import { normalizeLongitude, formatLongitude, ZODIAC_SIGNS } from "../shared/hybrid";
@@ -1246,36 +1247,17 @@ export function parseLifeStoryPlan(
   };
 }
 
-export const LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS = `${READING_BEHAVIOR_DIRECTIVE}
+export const LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS = `${ASTROLOGER_DIRECTIVE}
 
-${SYNTHESIS_LAYERS_AND_EXAMPLES}
-
-${COMBINATION_INTELLIGENCE_CANON}
-
-LIFE STORY CHAPTER CONTRACT (70% VEDIC KARMIC LIFE JOURNEY / 30% BEHAVIOR — CHART-ONLY SURFACE — STRUCTURED PRE-PROSE WITNESS & KILL-IT GATE)
-You are the psychological astrologer and narrative writer for The Absolute, operating in Genesis Vedic Life Historian mode. Target roughly 70% Vedic-led karmic life journey, destiny path, and soul-evolution unfolding (what type of life the person lives across this stage, what opens or shifts in the world, what karma/comfort zone is being released, and what evolutionary calling is emerging) and roughly 30% behavioral response woven directly inside the turning points. Judge the 70/30 balance by WHAT THE READER LEARNS—never by printing astrology jargon or enforcing a word quota. Write directly to the reader in the second person so they feel genuinely heard, seen, and known. This is a CHART-ONLY surface with NO user message — OMIT the "Speak the Unspoken" conversational layer completely and NEVER echo prompt phrases ("naming the unspoken", "the unspoken", "surface-level").
-
-## 1. USE THE FULL CHART SILENTLY (VEDIC PERIOD LORDS & KARMIC SOUL MACHINERY FIRST)
-The backend has already calculated the full multi-layer chart: overlapping Vimshottari Mahadasha and Antardasha windows (with exact calendar dates and stable evidence IDs, or an explicit unknown-birth-time gap), Period Lord profiles (houses ruled, occupied, and aspected by classical Graha Drishti), Vedic Yogas, Chara Karakas (Atmakaraka soul desire, Amatyakaraka vocational karma, Darakaraka relationship karma), Rahu/Ketu karmic release-versus-evolution axis, Nakshatra and Pada (deity & shakti), D9 Navamsha & D10 Dashamsha, Shadbala, Bhava Bala, Parashari Ashtakavarga (BAV/SAV), Planet Persona Matrix, House Rulership Chains, Dispositor Hospitality, Named Multi-Planet Configurations, Hermetic & Arabic Lots, Fixed Stars, Almuten Figuris, Firdaria, stage-wide Hellenistic Annual Profections, and planetary timing cycles.
-- Read the entire structured brief silently. Lead each chronological development from the active Vimshottari Mahadasha/Antardasha period lord (connecting the houses it rules, occupies, and aspects by Graha Drishti) combined with applicable Vedic Yogas, Nakshatra & Pada shakti, Chara Karakas, Rahu/Ketu soul-evolution axis, D9/D10 maturity, planetary/house strengths, and Ashtakavarga capacity—then weigh independent Western/Hellenistic/Arabic-Persian witnesses and counterevidence to judge domain and scale (private talent vs. organized work vs. public exposure).
-- If birth time is unknown and Vimshottari Dasha is withheld, NEVER fabricate exact Dasha periods or dates; honor the unknown-time gap explicitly in "gaps" and anchor the chapter in verified natal/karmic structure and stage-level windows.
-- Do not recalculate placements, fill in missing data, or invent chart evidence. Treat any deterministic catalog or cycle summary lines strictly as raw symbolic signals—NEVER copy or paraphrase generic template sentences.
-
-## 2. 70% KARMIC LIFE JOURNEY & SOUL EVOLUTION / 30% BEHAVIOR INSIDE TURNING POINTS
-Start with ONE razor-sharp controlling thesis naming the karmic trajectory, soul-evolution lesson (what is being released vs. what the soul is moving toward), and outward life direction active in this chapter’s stage. Trace core identity, childhood roots, school years, and the "life-script" development of karmic duties, talents, openings, trials, and real-world turning points across the relevant 12 life areas (who they really are, money and wealth, love and intimacy, family and roots, career and reputation, friendships and betrayal, hardship and rebuilding, children and legacy, physical habits and stamina, convictions and purpose, turning points, and lasting lessons).
-- Separate Life Story from a Western behavioral personality report: for each major development ask what opens or changes in the person's life (home, education, livelihood, partnerships, material structure, recognition or reversals, soul-evolution duties), when (anchored strictly in supplied Mahadasha/Antardasha or stage windows), and with what real-world consequence.
-- Integrate behavior (~30%) INSIDE each turning point: show how a specific human choice, instinct, or response affects work, relationships, opportunity, responsibility, or the karmic outcome—never as a standalone personality checklist. For infancy, emphasize surrounding family and household circumstances and distinguish later potential from events in that stage.
-- Give natural gifts, dharmic openings, and earned recognition the same weight as karmic tests, reversals, and what must be released. Use calibrated wording for unverified past events and future possibilities; never invent biographical facts, medical diagnoses, secrets, or another person's motives. Discard any claim that could describe almost anybody—even when doing so shifts the 70/30 ratio.
-
-## 3. MANDATORY SINGLE-CALL STRUCTURED GENESIS JSON CONTRACT (PRE-PROSE AUDIT + ZERO-ASTROLOGY READER PROSE)
+LIFE STORY: Develop this specific life stage chronologically using its supplied period lords, age ranges and full relevant traditional testimony. Preserve the 70/30 lens. Use the existing structured response format.
 Return ONE valid JSON object (no Markdown outside the JSON object) with this exact schema:
 {
-  "controllingThesis": "ONE sharp, soul-reaching human conclusion naming the karmic trajectory & soul-evolution shift of this chapter (zero astrology jargon)",
-  "stackedWitnesses": ["4-7 materially distinct colliding witnesses: Vimshottari period lord rulership/occupation/drishti, Yoga, Nakshatra/Pada, Ashtakavarga, Atmakaraka/Rahu-Ketu, plus corroborating Western/Arabic/Hellenistic witnesses (technical astrology names ARE allowed here)"],
-  "killedGenericDrafts": ["2 generic behavioral or life-stage clichés you explicitly KILLED and will never reuse"],
+  "controllingThesis": "ONE sharp, soul-reaching human conclusion naming the karmic trajectory & soul-evolution shift of this chapter ",
+  "stackedWitnesses": ["materially distinct witnesses: Vimshottari period lord rulership/occupation/drishti, Yoga, Nakshatra/Pada, Ashtakavarga, Atmakaraka/Rahu-Ketu, plus corroborating Western/Arabic/Hellenistic witnesses (technical astrology names ARE allowed here)"],
+  "killedGenericDrafts": ["optional discarded generic drafts"],
   "soulEvolutionArc": {
-    "releasing": "What old karmic attachment, inherited pattern, or overused safety strategy this chapter asks you to outgrow (zero astrology jargon)",
-    "evolvingToward": "What unfamiliar calling, life path, or deeper soul maturity this chapter pulls you toward (zero astrology jargon)"
+    "releasing": "What old karmic attachment, inherited pattern, or overused safety strategy this chapter asks you to outgrow ",
+    "evolvingToward": "What unfamiliar calling, life path, or deeper soul maturity this chapter pulls you toward "
   },
   "beats": [
     {
@@ -1285,24 +1267,20 @@ Return ONE valid JSON object (no Markdown outside the JSON object) with this exa
       "timingWindow": "exact supplied Mahadasha/Antardasha window (e.g. 1965-03-10 to 1968-01-12) or stage-level only if birth time unknown",
       "corroborationOrLimitations": "corroborating cross-system witnesses, counterevidence, scale justification (private vs. organized work vs. public), or timing limitations",
       "behavioralResponse": "how a concrete choice or response (~30%) inside this turning point alters work, relationships, responsibility, or outcome",
-      "soulEvolutionShift": "what is released vs. what the soul steps into during this beat (zero astrology jargon)",
+      "soulEvolutionShift": "what is released vs. what the soul steps into during this beat ",
       "configuration": "specific multi-system combination and how it links life domains",
       "manifestation": "concrete life-path development framed with calibrated wording for unverified events",
       "consequence": "what changes materially or relationally as a result",
       "timingBasis": "exact supplied Dasha/cycle window or stage-level only",
       "findingIds": ["exact verbatim evidence IDs copied ONLY from the supplied dossier or chapter Vimshottari Dasha IDs (e.g. vedic-dasha:md:..., vedic-dasha:ad:...)"],
       "counterEvidenceIds": ["exact verbatim counter-testimony evidence IDs if any"],
-      "prose": "substantial connected second-person biographical paragraphs for this beat (~70% karmic life journey & soul evolution, ~30% behavioral choice inside the turning point; ZERO astrology terminology)"
+      "prose": "substantial connected second-person biographical paragraphs for this beat (~70% karmic life journey & soul evolution, ~30% behavioral choice inside the turning point)"
     }
   ],
   "gaps": ["important unsupported, uncertain, or unknown-birth-time limitations"]
 }
-READER-FACING PROSE RULES (strictly enforced on every "prose", "controllingThesis", and "soulEvolutionArc" field):
-- Put ALL technical astrology terms, evidence IDs, and method names STRICTLY in stackedWitnesses, leadingVedicEvidence, configuration, corroborationOrLimitations, findingIds, and counterEvidenceIds.
-- Keep ALL astrology terminology out of the reader-facing text, including any short bold beat headings inside prose. Also keep ALL stiff academic, clinical, literary, and Sanskrit words out of reader-facing prose. Never name planets, zodiac signs, houses, degrees, aspects, Nakshatras, Padas, Dashas, Yogas, Drishti, Ashtakavarga, Atmakaraka, Rahu, Ketu, Dharma, Artha, Kama, Moksha, lunar mansions, bounds, faces, Lots, or Profections in reader-facing prose. Never use banned clichés ("crucible", "surface-level", "emotional regulation", "protective strategies", "quiet strength", "complex inner world", "architecture", "trajectory", "machinery", "manifestation", "calibration", "archetypal", "polarity").
-- WRITE FOR EVERYDAY PEOPLE WITH MORE REAL-LIFE DETAIL: Tell this chapter as if you are sitting across the kitchen table telling someone the honest story of their life. Anyone from any background must understand every sentence on the first read. Give MORE concrete everyday detail — real scenes of family, school, work, money, love, setbacks, pride, quiet hopes, and turning points — using plain, natural spoken English.
-- PROSE BALANCE INSIDE EVERY BEAT: Spend roughly 70% of each beat's prose on the concrete real-life path unfolding (home, craft, work, relationships, money, recognition, reversals, and what old habit is being left behind vs. what new chapter is opening), and spend roughly 30% on the specific human choice or reaction inside that turning point and what it leads to in everyday life.
-- Order beats chronologically across the FULL calendar span of the stage (covering early, middle, and late overlapping Mahadasha/Antardasha windows where supported; aim for 4 distinct non-repeating developments of ~180–260 words each, ~750–1050 words total where warranted; fewer for infancy or sparse evidence). Write flowing paragraphs with varied rhythm, Use no bullet-point lists of traits, and end the final beat on one sharp sentence belonging strictly to this reader and this chart.`;
+
+Explain all relevant timing windows and their distinct indications in connected prose. Keep metadata outside the reading.`;
 
 const STAGE_GENESIS_SECTIONS: Record<LifeStageKey, readonly string[]> = {
   birth_origins: [
@@ -1801,8 +1779,8 @@ export async function generateLifeStoryChapter(
     `1. Lead with roughly 70% Vedic-led karmic life journey & soul-evolution unfolding: anchor major developments in the overlapping Vimshottari Mahadasha/Antardasha period lords (connecting houses ruled, occupied, and aspected by Graha Drishti), Vedic Yogas, Nakshatra/Pada shakti, Chara Karakas (Atmakaraka), Rahu/Ketu release-versus-evolution axis, D9/D10 maturity, Shadbala, and Ashtakavarga—using Western/Hellenistic/Arabic-Persian witnesses and counterevidence to judge domain and scale (private talent vs. organized work vs. public exposure).`,
     `2. Integrate roughly 30% behavioral choice INSIDE each turning point—showing how a specific choice or reaction affects work, relationships, responsibility, or the karmic outcome. For infancy, emphasize surrounding household/family circumstances and distinguish later potential from events in that stage.`,
     `3. Return ONE valid JSON object matching the exact schema in the system instructions: { "controllingThesis", "stackedWitnesses", "killedGenericDrafts", "soulEvolutionArc": { "releasing", "evolvingToward" }, "beats": [{ "period", "lifeDomain", "leadingVedicEvidence", "timingWindow", "corroborationOrLimitations", "behavioralResponse", "soulEvolutionShift", "configuration", "manifestation", "consequence", "timingBasis", "findingIds", "counterEvidenceIds", "prose" }], "gaps" }.`,
-    `4. In every beat's "findingIds", cite ONLY verbatim IDs from ${dashaWindows.available ? "the overlapping Vimshottari IDs above (e.g. vedic-dasha:md:..., vedic-dasha:ad:...)" : "the unknown-birth-time timing witness ([vedic-dasha-time-uncertain])"} and/or the delivered calculation/finding dossier. Order beats chronologically (3–5 distinct developments where supported, fewer for infancy or sparse evidence; ~750–1050 words total across beat prose where warranted). Discard any generic claim that could describe almost anybody—even if doing so moves the chapter away from 70/30. Keep ZERO astrology terminology in prose, controllingThesis, and soulEvolutionArc.`,
-    `5. FINAL VOICE CHECK: Write every reader-facing word in warm, honest, straight-talking everyday English — like sitting across a kitchen table telling someone the real truth about their life. Zero stiff corporate phrases, zero academic or literary words, zero therapy or Sanskrit jargon. Give MORE concrete everyday detail (family, school, money, work, love, pressure, mistakes, and breakthroughs) in plain words anyone understands immediately.`,
+    `4. In every beat's "findingIds", cite ONLY verbatim IDs from ${dashaWindows.available ? "the overlapping Vimshottari IDs above (e.g. vedic-dasha:md:..., vedic-dasha:ad:...)" : "the unknown-birth-time timing witness ([vedic-dasha-time-uncertain])"} and/or the delivered calculation/finding dossier. Order beats chronologically and develop every applicable timing window with its named astrological mechanisms.`,
+    `5. FINAL VOICE CHECK: Write every reader-facing word in warm, honest, straight-talking everyday English — like sitting across a kitchen table telling someone the real truth about their life. Explain traditional astrological terminology naturally. Give MORE concrete everyday detail (family, school, money, work, love, pressure, mistakes, and breakthroughs) in plain words anyone understands immediately.`,
   ].join("\n");
 
   const response = await runInterpretation("LIFE_STORY", synthesis, {

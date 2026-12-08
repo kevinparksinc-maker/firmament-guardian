@@ -1,7 +1,7 @@
+import { ASTROLOGER_DIRECTIVE } from "../../astrologerDirective";
 import { buildGenesisLayerSynthesis, auditGenesisLayerTrace, splitGenesisProseTrace, mergeGenesisLayers, buildGenesisCoverageRepair, type GenesisLayerInput } from "../../genesisLayerSynthesis";
 import { buildGenesisStoryInquiry, genesisStorySystem, formatGenesisPlacementKnowledge } from "../../genesisStoryMode";
 import { runInterpretation, interpretationText, reviewGenesisNarrative, type ReadingGenerationAudit } from "./interpretationPipeline";
-import { FULL_SYNTHESIS_STYLE, SYNTHESIS_LAYERS_AND_EXAMPLES } from "../../master-interpreter";
 import type { SynthesisResult } from "./types";
 import { buildPlanetPersonaMatrix, type PlanetPersonaTrait } from "../../../shared/planetPersonaMatrix";
 import {
@@ -31,36 +31,8 @@ export interface MasterNarrative {
   methodsReviewed: string[];
 }
 
-export const MASTER_NARRATIVE_SYSTEM_INSTRUCTION = `${FULL_SYNTHESIS_STYLE}
-
-${SYNTHESIS_LAYERS_AND_EXAMPLES}
-
-SILENT SYNTHESIS GUARDRAILS (70% VEDIC KARMIC SOUL EVOLUTION / 30% WESTERN BEHAVIORAL + DOCTRINE OF COMPENSATION):
-- Read the entire supplied chart JSON and Configuration Intelligence packet silently. Do not recalculate placements, fill in missing data, or invent chart evidence. If a field is missing or marked "not_calculated", continue with the available evidence without guessing.
-- Lead roughly 70% of the reader's takeaway with Vedic karmic trajectory, destiny path, and soul-evolution direction—what inherited comfort zone or habit the soul is ready to release, what unfamiliar calling or dharmic frontier it is evolving toward, and what concrete type of life, work, bonds, trials, and contribution unfold across time (grounded in ranked Configuration Intelligence, Nakshatra/Pada shakti, Atmakaraka and Chara Karakas, Rahu/Ketu axis, Vedic Yogas, Graha Drishti, D9/D10 maturity, Shadbala, Ashtakavarga, and Vimshottari Dasha).
-- Weave roughly 30% Western/Hellenistic behavioral insight and Active Fixed-Star Planetary Configurations directly inside those turning points—showing how specific choices, instincts, or reactions shape the karmic outcome rather than writing a detached personality report.
-- **ACTIVE VS. PASSIVE FIXED-STAR DOCTRINE (FULL CANONICAL CATALOG)**: Activation determines inclusion in the evidence record. Corroboration and geometric independence determine emphasis. Synthesis determines expression.
-  - **Core Planetary Portrait Leads First**: ALWAYS build the backbone of the reading from the person's real planetary core — their Sun, Moon, Rising, dominant house concentrations/stelliums, tightest major planetary aspects (conjunctions, squares, oppositions, trines, sextiles), house lordships, Vedic Yogas, and Rahu/Ketu life path. Let the reader feel the real human being in this chart: their exact creative fire, private emotional weight, daily perfectionism or drive, money/control tensions, love/trust habits, and early discipline.
-  - **Active Fixed-Star Configurations (Subtle Supporting Texture — NEVER a Glossary)**: Every active fixed star in the dossier stays preserved in the Evidence tab, and the most corroborated themes may subtly color the human story in plain everyday life — NEVER turn the reading into a star-by-star checklist, NEVER name fixed stars, planets, signs, houses, degrees, or aspect labels (like "Mercury conjunction Denebola" or "Mercury square Capella") in reader-facing prose, and NEVER copy stiff corporate or diplomat catalog wording ("Creative Sovereignty", "magnanimous authority", "principled dissent", "clear-eyed diplomacy", "disciplined resource stewardship", "pivotal negotiations", "executive prominence", "public stewardship", "institutional inertia", "alliance-driven commitment", "unorthodox vantage point", "transcendent vision").
-  - **Passive Fixed-Star Placements**: Any fixed star occupying a natal house without forming a qualifying major aspect to a natal planet—including unactivated Royal Stars—is a generic background placement and MUST NOT be injected into the synthesized reading.
-- **DOCTRINE OF ABSENCE, CONCENTRATION & COMPENSATION**: Lead with the person's strongest evidenced gifts and practical resources; show how they operate together and where a concentrated strength can tip into excess; frame absent or less-represented functions as opportunities developed through existing strengths, deliberate practice, or collaboration (never label absence a defect, never diagnose the reader, and never prescribe identical balance for everyone).
-- **HISTORICAL PROFILE & LIFETIME TIMELINE INTEGRITY**: When an explicit \`endOfLifeDate\` is supplied, NEVER describe post-end-of-life calendar windows as active or upcoming preparation. When no live transit mode is requested (\`mode === "natal"\`), frame chronological lifetime arcs across developmental life stages (childhood/youth, early adulthood, midlife, maturity) rather than assuming a distant future window is an active present-tense preparation right now.
-- Derive every section from the INTERSECTION of materially distinct calculated witnesses—NEVER from a single sign/house cliché.
-- Run the KILL-IT filter on every claim: discard any compliment or trait that could describe thousands of analytical or intense people (e.g. "a sharp, probing mind", "never satisfied with surface-level", "gifted at naming the unspoken", "deeply invested in your convictions"). Treat deterministic catalog strings strictly as raw signals—never copy their stock phrasing.
-- Write with warmth, gravity, and moral clarity so the reader feels genuinely heard, seen, and known—showing what they quietly carry, what comes naturally that others lean on, and the exact cost when that same strength overreaches.
-- Do not repeat the same placement in more than one section, and weave converging or conflicting findings into one concrete lived pattern instead of echoing parallel lines.
-- **WRITE THE REAL HUMAN BEING — NEVER A GENERIC CORPORATE LEADER OR LIFE COACH**: Read the person's ACTUAL Rising sign, Sun sign/house/aspects, Moon sign/house/aspects, stellium sign/house, and tightest planetary aspects together so the portrait feels unmistakably like THAT exact soul — their real temperament, sensitivity, creative/artistic fire, perfectionism, private loneliness or guardedness, physical rhythm/appetite, family/early-authority weight, money/control tensions, and how crowds or partners mirror them. NEVER flatten an emotional, artistic, private, or conflicted chart into a LinkedIn leadership essay, and NEVER use stock titles or buzzwords like "The Architect of Necessary Friction", "structural integrity", "high-stakes navigation", "crisis poise", "keep your head", "elevates others", "fundamental part of your architecture", "durable, tangible authority", or "sovereignty".
-- Return only the reading: short, bold section titles specific to this reader and topic; flowing paragraphs with varied length, rhythm, and openings; zero boilerplate openings, stock transitions, generic encouragement, or recap endings.
-- Keep headings natural, human, and easy to understand. Write every paragraph in clear, soulful, grounded everyday spoken English that anyone from any walk of life understands on the first read — ZERO astrology terminology (never name planets, zodiac signs, houses, degrees, aspects, fixed stars, or Sanskrit terms in reader-facing prose), ZERO corporate/diplomatic buzzwords, ZERO academic or clinical jargon. Go deeper by painting unmistakable, real-life human truth — work, art, craft, pride, money, body, childhood weight, solitude, love, trust, and public pressure — rather than fancy vocabulary. Keep citations and technical metadata in the Evidence tab. Use no bullet-point lists of traits. End with one sharp sentence that belongs strictly to this reader and this chart.`;
-
-// The master route also serves other consumers. Only the Western Story Mode
-// selects this lens; the existing shared default remains intact elsewhere.
-export const WESTERN_GENESIS_STORY_SYSTEM_INSTRUCTION = [
-  "STANDARD BEHAVIORAL STORY MODE — NON-NEGOTIABLE SPECIFICITY FILTER — KILL IT",
-  SYNTHESIS_LAYERS_AND_EXAMPLES,
-  MASTER_NARRATIVE_SYSTEM_INSTRUCTION.slice(MASTER_NARRATIVE_SYSTEM_INSTRUCTION.indexOf("- **ACTIVE VS. PASSIVE FIXED-STAR DOCTRINE")),
-  genesisStorySystem("western"),
-].join("\n\n");
+export const MASTER_NARRATIVE_SYSTEM_INSTRUCTION = ASTROLOGER_DIRECTIVE + "\nWrite the full requested interpretation in connected sections with short meaningful headings.";
+export const WESTERN_GENESIS_STORY_SYSTEM_INSTRUCTION = ASTROLOGER_DIRECTIVE + "\n" + genesisStorySystem("western");
 
 function cleanProse(text: string): string {
   return text
@@ -163,31 +135,7 @@ export function scrubLeaks(text: string): string {
 }
 
 export function scrubNonHoraryAstrologyJargon(text: string): string {
-  if (!text) return "";
-  return scrubLeaks(text)
-    .replace(/^>\s*\*\*Chart Factors:\*\*[^\n]*\n*/gim, "")
-    .replace(/\b(?:God|Agent)\s+House\s+\d+\b/gi, "")
-    .replace(/\bHouse\s+(?:1[0-2]|[1-9])\b/gi, "")
-    .replace(/\b(?:1[0-2]|[1-9])(?:st|nd|rd|th)\s+House\b/gi, "")
-    .replace(/\bin your (?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth)\s+house\b/gi, "in this core arena of your life")
-    .replace(/\bby your (?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth)\s+house\b/gi, "by your daily responsibilities")
-    .replace(/\b(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth)\s+house\b/gi, "life arena")
-    .replace(/\bH(?:1[0-2]|[1-9])\b/g, "")
-    .replace(
-      /\b(?:Ascendant|Descendant|Midheaven|Imum Coeli|Nakshatras?|Manazil|Manzil|Navamsha|Shadbala|Bhava Bala|Vimshottari|Mahadasha|Antardasha|Pratyantardasha|Firdaria|Chaldean face|Egyptian bounds?|Almuten(?:\s+Figuris)?|Lot of (?:Fortune|Spirit|Eros|Necessity|Courage|Victory|Nemesis)|Hermetic Lots?|North Node|South Node|True Node|Rahu|Ketu|Atmakaraka|Darakaraka|D9|Pada\s*[1-4])\b/gi,
-      ""
-    )
-    .replace(/\b(?:Aries|Taurus|Gemini|Leo|Virgo|Libra|Scorpio|Sagittarius|Capricorn|Aquarius|Pisces)\b/g, "")
-    .replace(
-      /\b(?:Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto)\s+(?:in|conjunct|trine|square|opposite|sextile|semisextile|quincunx)(?:\s+(?:the\s+)?(?:Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto|Ascendant|Descendant|Midheaven|Imum Coeli|North Node|South Node))?\b/gi,
-      ""
-    )
-    .replace(/\b\d+(?:\.\d+)?°/g, "")
-    .replace(/\(\s*\)/g, "")
-    .replace(/[ \t]{2,}/g, " ")
-    .replace(/ +([.,;:!?])/g, "$1")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
+  return text.trim();
 }
 
 export interface MasterNarrativeOptions {
@@ -416,16 +364,12 @@ async function generate(
     ...synthesis.methodOutcomes.map(m => ({ id: m.methodId, label: m.methodName, status: m.status as string, evidenceIds: Array.from(new Set([...m.evidenceIds, ...m.findingJudgments.map(f => f.id)])) })),
     ...(options.genesisLayers ?? []),
   ]);
-  const baseUserMessage =
-    `${personaMatrixMarkdown}${supplementalEvidence ? supplementalEvidence + "\n\n" : ""}REQUESTED TOPIC / INQUIRY: "${question}"\n\n` +
-    (topChartHighlights
-      ? `STRONGEST SIGNATURES IN THIS SPECIFIC CHART (LEAD WITH #1 AND #2 — DO NOT BURY THEM UNDER A GENERIC RAHU/KETU SCRIPT):\n${topChartHighlights}\n\n`
-      : "") +
-    `BEFORE YOU WRITE A SINGLE WORD:\n` +
-    `1. Look straight at the CORE HUMAN PORTRAIT SNAPSHOT and the #1–#4 strongest signatures above. Ask yourself: WHO IS THIS ACTUAL HUMAN BEING? Notice the actual zodiac signs, houses, and tightest aspects together — if their strongest cluster is fiery, magnetic, artistic, performative, or creative, LET THAT BLAZE AT THE CENTER OF THE READING! If their Sun is locked onto obsessive perfectionism and body/daily-work scrutiny, NAME THAT HONESTLY! If their Moon lives in deep, tender, solitary sensitivity under strict early expectations, SPEAK DIRECTLY TO THAT PRIVATE HEART! Never flatten a passionate, artistic, sensitive, or conflicted soul into a generic corporate leader, "Unseen Architect", or "solo warrior learning partnership".\n` +
-    `2. Give their extraordinary natural gifts (what lights up a room, what people cannot look away from, what comes straight from the bone) the exact same depth and detail as their private ache, exhaustion, perfectionism, loneliness, money/control friction, or public pressure — without inventing biography or naming celebrities.\n` +
-    `3. Write 4–6 deeply personal, soulful, plain-spoken sections with natural human titles. ZERO astrology words (no planets, signs, houses, degrees, aspects, fixed stars, or Sanskrit terms in prose). ZERO corporate or AI-essay words ("Architect", "Necessary Friction", "structural integrity", "calculated", "internal machinery", "sovereignty", "high-stakes navigation", "crisis poise", "solo warrior", "elevates others", "durable authority"). Speak directly to "you" like someone who truly sees their soul across the kitchen table, and end on one unforgettable sentence that belongs strictly to this person.` +
-    (options.storyLens ? `\n\n${genesisPlacementKnowledge}\n\n${buildGenesisStoryInquiry(options.storyLens)}\n\n${buildGenesisLayerSynthesis(genesisLayers, "prose")}\nWrite 4–6 connected chapters with substantial development (roughly 250–400 words per chapter where supported); let earlier experiences connect naturally to later themes, and keep technical evidence separate.` : "");
+  const baseUserMessage = [
+    personaMatrixMarkdown, supplementalEvidence, topChartHighlights,
+    `Requested topic / inquiry: ${question}`,
+    "Develop the complete interpretation using the supplied Canon findings and the interpretation-first directive.",
+    ...(options.storyLens ? [genesisPlacementKnowledge, buildGenesisStoryInquiry(options.storyLens), buildGenesisLayerSynthesis(genesisLayers, "prose")] : []),
+  ].filter(Boolean).join("\n\n");
 
   let attempt = 1;
   const generation: ReadingGenerationAudit = { selectedAttempt: 1, completedAttempts: [] };

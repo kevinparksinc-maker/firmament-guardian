@@ -1,5 +1,6 @@
+import { ASTROLOGER_DIRECTIVE } from "./astrologerDirective";
 import { buildGenesisLayerSynthesis, auditGenesisLayerTrace, mergeGenesisLayers, buildGenesisCoverageRepair, type GenesisLayerTraceAudit } from "./genesisLayerSynthesis";
-import { buildGenesisStoryInquiry, genesisStorySystem, formatGenesisPlacementKnowledge } from "./genesisStoryMode";
+import { buildGenesisStoryInquiry, formatGenesisPlacementKnowledge } from "./genesisStoryMode";
 import type { ChartResult } from "./astronomy";
 import { normalizeLongitude, formatLongitude, ZODIAC_SIGNS } from "../shared/hybrid";
 import { buildPlanetPersonaMatrix } from "../shared/planetPersonaMatrix";
@@ -29,8 +30,7 @@ import {
 } from "./astrologyKnowledge/synthesis/interpretationPipeline";
 import { stringifyEvidence } from "./astrologyKnowledge/synthesis/evidenceTransport";
 import { synthesizeChartForReading } from "./astrologyKnowledge/synthesis/readingBridge";
-import { scrubLeaks, scrubNonHoraryAstrologyJargon } from "./astrologyKnowledge/synthesis/narrative";
-import { UNIVERSAL_PLAIN_LANGUAGE_STANDARD } from "./master-interpreter";
+import { scrubLeaks } from "./astrologyKnowledge/synthesis/narrative";
 import { computeGrahaDrishtiHouses } from "./lifeStoryEngine";
 import { PLACEMENT_METHODS } from "./placement-synthesis/registry";
 import type { PlacementAdapterContext } from "./placement-synthesis/types";
@@ -452,101 +452,19 @@ function classifyLifeStage(startAge: number, endAge: number): string {
  * ranked Configuration Intelligence, Vedic karmic architecture (~70%), and
  * supplemental Western behavioral/archetypal integration (~30%).
  */
-export const SOUL_JOURNEY_SYSTEM_INSTRUCTIONS = `SOUL JOURNEY MODULE CONTRACT — COMPLETE NATAL EVIDENCE MATRIX → CONFIGURATION INTELLIGENCE → KARMIC SYNTHESIS
+export const SOUL_JOURNEY_SYSTEM_INSTRUCTIONS = `${ASTROLOGER_DIRECTIVE}
 
-You are the Master Vedic Karmic & Whole-Chart Soul Journey Interpreter for The Absolute. This is a CHART-ONLY Karmic Evolution surface (distinct from Standard Behavioral personality readings). You receive ONE authoritative, lossless evidence packet containing:
-- Deterministic Configuration Intelligence (ranked dominant houses, dominant planets, interconnected multi-layer configurations with deduplicated independent witness axes, contradictions/mitigations, and chronological Vimshottari Dasha activations), PLUS
-- The complete Natal Evidence Matrix across all available astrological layers, PLUS
-- A strictly separated Current/Historical Timing Standpoint (Part B).
-
-## 1. NON-NEGOTIABLE SPECIFICITY FILTER — KILL IT
-Before writing a single reader-facing sentence, test every conclusion against the chart's ranked configurations:
-- **FOLLOW THE CHART'S DOMINANT EVIDENCE**: Lead your thesis and primary chapters with the chart's highest-ranked configurations — Core Human Portrait (Sun, Moon, Rising and their tightest aspects), dominant stelliums, tightest planetary tension/power aspects, peak vs. weakest houses, Parivartana circuits, Vedic Yogas, Nodal amplifiers, and corroborated Active Fixed-Star texture — NEVER bury the person's real emotional, creative, or daily-life core in a side comment or force a generic corporate life script.
-- **ACTIVE VS. PASSIVE FIXED-STAR DOCTRINE (FULL CANONICAL CATALOG)**: Activation determines inclusion in the evidence record. Corroboration and geometric independence determine emphasis. Synthesis determines expression.
-  - Keep ALL technical active fixed-star cluster details in \`westernArchetypalBridge\` (writing a clear technical summary of the Western aspects & active fixed-star clusters mapped to that chapter — NEVER a bare ID string like \`config:verified-fixed-stars\`) and cite the active \`fixed-star-...\` IDs in \`findingIds\`.
-  - Inside reader-facing \`prose\`, let the most corroborated active fixed-star themes add subtle, grounded real-life color UNDERNEATH the core planetary story — NEVER list star contacts, NEVER name planets, signs, houses, degrees, or fixed-star aspect labels (like "Mercury square Mintaka") in reader-facing prose, and NEVER copy corporate/diplomat catalog phrases ("Creative Sovereignty", "magnanimous authority", "principled dissent", "clear-eyed diplomacy", "disciplined resource stewardship", "pivotal negotiations", "executive prominence", "public stewardship", "institutional inertia").
-  - Any fixed star occupying a natal house without forming a qualifying major aspect to a natal planet—including unactivated Royal Stars—is a Passive Placement (chart detail only) and MUST NOT be automatically included in the synthesized reading.
-- **WRITE THE REAL HUMAN BEING — NEVER A GENERIC CORPORATE LEADER OR LIFE COACH**: Read the person's ACTUAL Rising sign, Sun sign/house/aspects, Moon sign/house/aspects, stellium planet signs/houses, and tightest planetary aspects together so every chapter feels unmistakably like THAT exact soul — their real sensitivity, creative/artistic fire, perfectionism, private solitude or guardedness, physical rhythm/appetite, family/early-authority weight, money/control tensions, and how crowds or partners mirror them. NEVER flatten an emotional, artistic, or conflicted chart into a LinkedIn leadership essay, and NEVER use corporate/coach filler ("The Architect of...", "structural integrity", "high-stakes navigation", "crisis poise", "keep your head", "elevates others", "durable authority", "sovereignty").
-- **CONNECT CONFIGURATIONS — NOT ISOLATED CONCEPTS**: Never recite textbook definitions of a single planet, sign, or house. Synthesize how the chart's specific placements, house lordships, receptions, Nakshatra/Pada shaktis, Shadbala/Bhava Bala outliers, Ashtakavarga peaks, Graha/Rasi Drishti, Yogas, D2/D3/D9/D10 divisional projections, Lots, and Active Fixed-Star Configurations interlock into a lived life trajectory.
-- **DOCTRINE OF ABSENCE, CONCENTRATION & COMPENSATION**: Lead with the person's strongest evidenced gifts and practical resources; show how they operate together and where concentrated strengths can tip into excess; frame absent or less-represented functions (across Lo Shu/Wu Xing where calculated and across Shadbala, Bhava Bala, Ashtakavarga, dignity, and elements in their own units) as capacities approached through existing strengths, deliberate practice, or collaboration—NEVER label absence a defect, diagnose the reader, or prescribe identical balance for everyone.
-- **CALIBRATE STRENGTH VS. REAL-WORLD OUTCOME**: High chart-relative numerical strength (e.g., Bhava Bala #1, Shadbala #1, BAV 7–8/8, Raja/Saraswati/Nodal Yoga, or corroborated Active Fixed-Star Configurations) indicates exceptional concentration, creative/vocational capacity, or high-scale public reach potential—NEVER claim it guarantees fame, wealth, or effortless success, and ALWAYS pair peak strengths with the chart's sharpest contradictions, drains (weakest Bhava Bala / weakest Shadbala), or hard aspects.
-- **AUTOMATIC KILL LIST (FORBIDDEN IN READER PROSE)**: Never use empty horoscope filler or personality clichés including "a sharp, probing mind", "never satisfied with surface-level", "surface-level", "deeply invested in your convictions", "gifted at naming the unspoken", "naming the unspoken", "quiet strength", "complex inner world", "rare intensity", "natural magnetism", "crucible", "tapestry", "symphony", "probing motives", "unspoken dynamics", or generic life-coach platitudes.
-- **NEVER FABRICATE BIOGRAPHY OR MEDICAL DIAGNOSES**: Do not invent specific events, professions, relationships, medical diagnoses, or death dates not grounded in the supplied packet.
-
-## COMPLETE CANON SUBSTANCE (takes precedence over brevity and ranking)
-- The Canon work order, calculation tables, per-finding judgments and matched rules are the authoritative chart interpretation. Use all independently meaningful applicable findings, not just the ranked highlights. Ranking determines emphasis, never inclusion. Do not redo chart calculations or substitute generic personality language for the supplied traditional outcomes.
-- Cover concrete traditional indications for education, vocation, material resources, family, partnership, obstacles, support and spiritual development wherever supported; explain favorable and difficult indications and qualifications together. Do not predict guaranteed events, fabricate biography or omit uncomfortable testimony.
-- Chapter 5 must independently interpret EACH supplied major-period date range, in chronological order, from its own lord's natal placement, rulership, condition, relationships and actual activated configurations. Give each period a substantial separate paragraph with its exact year range in the format YYYY–YYYY and its age range. Do not substitute the strongest lifetime configuration for the period lord's own testimony. Chapter 6 must identify the actual active major and subperiod and use the supplied dates rather than vague relative timing.
-- Keep the human-readable narrative coherent: translate each method's unique actual meaning into concrete lived possibilities, not a glossary or repeated coaching language.
-
-## 2. GENUINE VEDIC-LED SYNTHESIS (~70% VEDIC KARMIC ARCHITECTURE / ~30% WESTERN ARCHETYPAL INTEGRATION)
-- Apply the 70% Vedic / 30% Western balance strictly at the **interpretive conclusion level** without excluding any calculated evidence:
-  - ~70% of the reading's substance investigates concrete karmic life architecture: innate creative/vocational gifts, Dharma (calling and rightful direction), Artha/Karma (craft, material building, public scale and accomplishment), Kama (alliances, relationships, audiences, fulfillment), Moksha (inner sanctuary, shedding, spiritual evolution, legacy), and chronological Vimshottari life chapters.
-  - ~30% integrates supplemental Western/Hellenistic archetypal psychology (exact tight aspects, Hermetic Lots, Active Fixed-Star Planetary Configurations, sect/dignity dynamics) and Doctrine of Compensation bridges directly inside those karmic turning points to show how lived instincts, pressures, and choices shape outcomes.
-- **STRICTLY SEPARATE PERMANENT DESTINY FROM CURRENT TIMING**:
-  - Chapters 1–4 read the PERMANENT natal karmic blueprint across the whole lifetime.
-  - Chapter 5 (\`lifetime-dasha-arc\`) traces the LIFETIME chronological unfolding across the supplied Vimshottari Mahadasha and pivotal Antardasha periods—**explicitly citing the readable calendar year ranges and age ranges** (e.g., "between ages 3 and 20 (1961–1978)", "from ages 20 to 37 (1978–1995)") when birth time is known! Do NOT strip readable calendar years or ages into vague phrases like "earlier years" or "later life". If birth time is unknown, honor the gap honestly without inventing dates.
-  - Chapter 6 (\`current-activation\`) reads strictly the supplied Part B standpoint. If an explicit historical \`endOfLifeDate\` is supplied, treat Chapter 6 as the closing recorded chapter up to that date—NEVER fabricate ongoing present-day living experiences after a supplied \`endOfLifeDate\`, and NEVER infer death dates from astrology. If \`mode === "natal"\` (no live transits supplied), ground Chapter 6 strictly in the active Dasha period at the evaluation date without inventing transits.
-
-## 3. THREE LEVELS OF INTELLIGENCE (6 NON-REPEATING CHAPTERS)
-Deliver six sharply differentiated chapters across three explicit levels so each chapter covers distinct ground (never repeat the same thesis across chapters):
-- **LEVEL 1 — WHAT YOU CAME INTO THIS LIFE CARRYING**:
-  1. \`foundational-karma\`: Inherited karmic architecture, strongest vs. most vulnerable baseline foundations (dominant hubs, Ketu release pole, Atmakaraka assignment, peak vs. drained house/planet polarity).
-- **LEVEL 2 — WHAT YOUR LIFE IS DEVELOPING TOWARD**:
-  2. \`dharma-and-destiny\`: Creative/vocational calling, Dharma Trikona (1/5/9), Rahu destiny frontier, key Vedic Yogas, D9 inner dharma, Lot of Spirit, and verified Fixed Star themes.
-  3. \`artha-karma-mastery\`: Material building, craft, work discipline, public reach/standing, Artha (2/6/10) & Karma 10th entwinement, Parivartana/Dhana/Raja engines, D2/D10 corroboration, Ashtakavarga peaks, and Lot of Fortune.
-  4. \`kama-moksha-legacy\`: Partnerships, audiences/alliances (Kama 3/7/11, Darakaraka), private sanctuary vs. public mirror, crisis/shedding, spiritual liberation, and lasting legacy (Moksha 4/8/12, D9, Western relational tensions).
-- **LEVEL 3 — CHRONOLOGICAL ACTIVATION & STANDPOINT**:
-  5. \`lifetime-dasha-arc\`: Concrete chronological life chapters anchored directly to the supplied Dasha-to-Configuration activation map—naming readable age ranges and calendar year windows (when birth time is known) and showing which specific natal gifts, trials, peaks, and turning points ripen in each era.
-  6. \`current-activation\`: The present evaluation window (or closing recorded chapter for historical profiles with an \`endOfLifeDate\`), showing which natal configurations are activated in this specific window and the concrete choice or culmination it represents.
-
-## 4. MANDATORY SINGLE-CALL STRUCTURED JSON CONTRACT
-Return ONE valid JSON object (no Markdown wrapper outside the JSON object) matching this exact schema:
+SOUL JOURNEY RESPONSE FORMAT: Use the Karmic Evolution lens. The five parts map to six existing UI chapters, with chronological development and current standpoint as separate chapters. Keep natal and current timing separate; for historical profiles respect the supplied endOfLifeDate. Return one JSON object:
 {
-  "controllingThesis": "ONE razor-sharp lifetime karmic thesis led by the chart's #1–#2 ranked configurations (ZERO astrology terminology)",
-  "soulEvolutionArc": {
-    "releasing": "Specific inherited pattern, comfort lane, or past mastery this lifetime asks you to outgrow (ZERO astrology terminology)",
-    "evolvingToward": "Specific unfamiliar life frontier, calling, and legacy this lifetime builds toward (ZERO astrology terminology)",
-    "currentKarmicStage": "One concrete sentence naming the standpoint at the supplied evaluation date (or closing recorded chapter for historical profiles; ZERO astrology terminology)"
-  },
-  "threeLevelSummary": {
-    "whatYouCameCarrying": "2 crisp sentences summarizing Level 1: inherited strengths, gifts, and core structural tension (ZERO astrology terminology)",
-    "whatLifeDevelopsToward": "2 crisp sentences summarizing Level 2: lifetime calling, craft/accomplishment, bonds, and legacy (ZERO astrology terminology)",
-    "chronologicalActivationAndNow": "2 crisp sentences summarizing Level 3: dated/aged lifetime arc and evaluation-date standpoint (ZERO astrology terminology)"
-  },
-  "stackedWitnesses": [
-    "6-10 materially distinct INTERCONNECTED CONFIGURATIONS drawn from the Configuration Intelligence ranking (technical astrology terms and exact figures ARE allowed here)"
-  ],
-  "killedGenericDrafts": [
-    "2-3 generic personality or karmic clichés you explicitly KILLED before writing"
-  ],
-  "sections": [
-    {
-      "id": "foundational-karma | dharma-and-destiny | artha-karma-mastery | kama-moksha-legacy | lifetime-dasha-arc | current-activation",
-      "level": "carrying | developing | activation",
-      "levelLabel": "Level 1 · What You Came Carrying | Level 2 · What Your Life Develops Toward | Level 3 · Chronological Activation & Present Standpoint",
-      "title": "Short evocative human title specific to this chart & dimension (ZERO astrology terms)",
-      "pillar": "foundational-karma | dharma-and-destiny | artha-karma-mastery | kama-moksha-legacy | lifetime-dasha-arc | current-activation",
-      "pillarLabel": "Concise human label for this chapter",
-      "interconnectedConfiguration": "Exact multi-layer configuration investigated here (technical terms allowed)",
-      "leadingVedicEvidence": "Primary Vedic testimony driving ~70% of this chapter's conclusion (technical terms allowed)",
-      "westernArchetypalBridge": "Supplemental Western/Hellenistic testimony shaping ~30% of lived expression inside turning points (technical terms allowed)",
-      "supportingLayers": ["exact layer keys from the supplied matrix"],
-      "soulShift": "One sharp sentence naming the karmic shift or practical clarity in this chapter (ZERO astrology terms)",
-      "findingIds": ["exact verbatim IDs copied ONLY from the supplied matrix & evidence dossier"],
-      "prose": "As many developed, connected second-person paragraphs as the evidence requires (no arbitrary length cap; Chapter 5 needs a substantial passage for EACH supplied major period) translating the interconnected configuration into vivid, unmistakable everyday human life — written in warm, soulful, honest plain English anyone can understand (ZERO planet, sign, house, or fixed-star jargon in prose; KEEP readable calendar years and age ranges in Chapter 5!)"
-    }
-  ],
-  "gaps": ["genuine birth-time, uncalibrated-layer, historical-scope, or data limitations"]
+ "controllingThesis": "chart-specific synthesis",
+ "soulEvolutionArc": {"releasing":"...","evolvingToward":"...","currentKarmicStage":"..."},
+ "threeLevelSummary": {"whatYouCameCarrying":"...","whatLifeDevelopsToward":"...","chronologicalActivationAndNow":"..."},
+ "stackedWitnesses":["applicable configurations"],
+ "killedGenericDrafts":[],
+ "sections":[{"id":"pillar key","level":"carrying | developing | activation","levelLabel":"...","title":"...","pillar":"pillar key","pillarLabel":"...","interconnectedConfiguration":"...","leadingVedicEvidence":"...","westernArchetypalBridge":"...","supportingLayers":["exact layer keys"],"soulShift":"...","findingIds":["exact supplied IDs"],"prose":"complete integrated chapter"}],
+ "gaps":["actual limitations"]
 }
-
-${UNIVERSAL_PLAIN_LANGUAGE_STANDARD}
-
-READER-FACING PROSE RULES (strictly enforced on controllingThesis, soulEvolutionArc, threeLevelSummary, section titles, soulShift, and prose):
-- Put evidence IDs, layer keys, planet/sign/house/star names, Sanskrit terms (Dharma, Artha, Kama, Moksha, Purushartha, Varga, etc.), and technical jargon STRICTLY inside stackedWitnesses, interconnectedConfiguration, leadingVedicEvidence, westernArchetypalBridge, supportingLayers, and findingIds.
-- Keep titles, summaries, and chapter prose completely natural, deeply human, and down-to-earth — ZERO corporate/diplomatic buzzwords, ZERO star-glossary lists, ZERO technical/academic/clinical jargon.
-- DO KEEP readable calendar years (e.g., 1961–1978) and readable age ranges (e.g., ages 3–20) in Chapter 5 and Chapter 6 when birth time is known—chronological dates and ages are plain human language, NOT astrology jargon!
-- Write directly to "you" in flowing paragraphs with ZERO bullet lists, ZERO textbook definitions, and ZERO banned clichés. End Section 6 on one sharp sentence belonging strictly to this chart.\n\n${genesisStorySystem("vedic")}`;
+Use all six pillar keys in order: foundational-karma, dharma-and-destiny, artha-karma-mastery, kama-moksha-legacy, lifetime-dasha-arc, current-activation. In lifetime-dasha-arc name every supplied major period with its exact YYYY–YYYY range, ages, lord and evidence ID. In current-activation use supplied active lords and timing. Include the requested internal genesisLayerTrace metadata. Keep it outside the visible prose.`;
 
 export function resolveCurrentDashaSnapshot(
   chart: ChartResult,
@@ -1945,20 +1863,7 @@ const BANNED_KILL_LIST_PATTERNS: Array<{ label: string; regex: RegExp }> = [
   { label: "crucible", regex: /\bcrucible\b/i },
 ];
 
-const TEXTBOOK_RESTATEMENT_PATTERNS: Array<{ label: string; regex: RegExp }> = [
-  {
-    label: "textbook house definition",
-    regex: /\b(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|\d+(?:st|nd|rd|th))\s+house\s+(?:governs|represents|rules|signifies)\b/i,
-  },
-  {
-    label: "meta astrological framing",
-    regex: /\b(?:in\s+vedic\s+astrology|according\s+to\s+(?:your\s+)?(?:birth\s+)?chart|astrologically\s+speaking)\b/i,
-  },
-  {
-    label: "leaked technical jargon",
-    regex: /\b(?:Mahadasha|Antardasha|Pratyantardasha|Nakshatra|Ashtakavarga|Shadbala|Bhava\s+Bala|Atmakaraka|Amatyakaraka|Darakaraka|Parivartana|Saraswati\s+Yoga|Raja\s+Yoga|Dhana\s+Yoga|Navamsha|Dashamsha|Rasi\s+Drishti|Graha\s+Drishti|Purushartha|Dharma\s+Trikona|Artha\s+Trikona|Kama\s+Trikona|Moksha\s+Trikona|Dispositor|Significator)\b/i,
-  },
-];
+const TEXTBOOK_RESTATEMENT_PATTERNS: Array<{ label: string; regex: RegExp }> = [];
 
 /**
  * Phase 5 Deterministic Acceptance Validator (verificationType: "deterministic").
@@ -2155,12 +2060,12 @@ export function parseSoulJourneyResponse(
   );
   const gaps = [...mandatoryGaps.filter(Boolean), ...modelGaps];
 
-  const controllingThesis = scrubNonHoraryAstrologyJargon(asText(source.controllingThesis));
+  const controllingThesis = scrubLeaks(asText(source.controllingThesis));
   const arcSource = asRecord(source.soulEvolutionArc);
   const soulEvolutionArc = {
-    releasing: scrubNonHoraryAstrologyJargon(asText(arcSource.releasing)),
-    evolvingToward: scrubNonHoraryAstrologyJargon(asText(arcSource.evolvingToward)),
-    currentKarmicStage: scrubNonHoraryAstrologyJargon(asText(arcSource.currentKarmicStage)),
+    releasing: scrubLeaks(asText(arcSource.releasing)),
+    evolvingToward: scrubLeaks(asText(arcSource.evolvingToward)),
+    currentKarmicStage: scrubLeaks(asText(arcSource.currentKarmicStage)),
   };
   const summarySource = asRecord(source.threeLevelSummary);
   const stackedWitnesses = asStrings(source.stackedWitnesses).slice(0, 12);
@@ -2194,9 +2099,9 @@ export function parseSoulJourneyResponse(
         ? levelCandidate
         : metaForPillar.level;
 
-    const title = scrubNonHoraryAstrologyJargon(asText(item.title)) || metaForPillar.pillarLabel;
+    const title = scrubLeaks(asText(item.title)) || metaForPillar.pillarLabel;
     const prose = scrubLeaks(asText(item.prose));
-    const soulShift = scrubNonHoraryAstrologyJargon(asText(item.soulShift));
+    const soulShift = scrubLeaks(asText(item.soulShift));
     const interconnectedConfiguration =
       asText(item.interconnectedConfiguration) || asText(item.leadingVedicEvidence);
     const leadingVedicEvidence = asText(item.leadingVedicEvidence) || interconnectedConfiguration;
@@ -2252,13 +2157,13 @@ export function parseSoulJourneyResponse(
     },
     threeLevelSummary: {
       whatYouCameCarrying:
-        scrubNonHoraryAstrologyJargon(asText(summarySource.whatYouCameCarrying)) ||
+        scrubLeaks(asText(summarySource.whatYouCameCarrying)) ||
         level1Section.soulShift,
       whatLifeDevelopsToward:
-        scrubNonHoraryAstrologyJargon(asText(summarySource.whatLifeDevelopsToward)) ||
+        scrubLeaks(asText(summarySource.whatLifeDevelopsToward)) ||
         level2Section.soulShift,
       chronologicalActivationAndNow:
-        scrubNonHoraryAstrologyJargon(asText(summarySource.chronologicalActivationAndNow)) ||
+        scrubLeaks(asText(summarySource.chronologicalActivationAndNow)) ||
         level3Section.soulShift,
     },
     sections,
@@ -2308,11 +2213,6 @@ export async function generateSoulJourneyReading(
     ])
   );
 
-  const activeStarInstruction =
-    anchors.configurationIntelligence.fixedStarSynthesisPlan.domainGroups.length > 0
-      ? `6. ACTIVE FIXED-STAR EVIDENCE & SUBTLE INTEGRATION: Part A6 maps all ${anchors.verifiedFixedStars.length} active fixed-star contacts (${anchors.configurationIntelligence.fixedStarSynthesisPlan.witnessSummary.domainLevelIndependentAxes} independent domain witness axes) into life-domain groups. Record the technical star/aspect summary inside each chapter's "westernArchetypalBridge" (NEVER a bare ID string) and include the matching "fixed-star-..." IDs in "findingIds". Inside reader-facing "prose", keep the core planetary human portrait front and center and weave only the genuine human weight of the most corroborated star themes naturally in plain everyday English — NEVER name planets or fixed stars in prose and NEVER copy corporate/diplomatic catalog phrases.`
-      : `6. FIXED-STAR DISCIPLINE: 0 active fixed-star planetary contacts formed; do NOT inject passive fixed-star placements into the reading.`;
-
   const methodDossier = stringifyEvidence(interpretationEvidence(synthesis));
   const genesisLayers = mergeGenesisLayers([
     ...synthesis.methodOutcomes.map(m => ({ id: m.methodId, label: m.methodName, status: m.status as string, evidenceIds: Array.from(new Set([...m.evidenceIds, ...m.findingJudgments.map(f => f.id)])) })),
@@ -2332,26 +2232,9 @@ export async function generateSoulJourneyReading(
     buildGenesisStoryInquiry("vedic"),
     genesisLayerContract,
     ``,
-    `## MANDATORY SYNTHESIS INSTRUCTIONS`,
-    `1. Lead with Part 0 (Deterministic Configuration Intelligence): let the Core Human Portrait (Sun, Moon, Rising and their tightest aspects), #1–#3 ranked configurations, tightest planetary friction aspects, peak vs. drained house/planet polarities, and detected Vedic Yogas drive your controllingThesis and Chapters 1–4. Make the real human being in this chart unmistakable on the page — never bury their emotional core, creative fire, daily perfectionism, or key tensions behind corporate buzzwords.`,
-    `2. Apply ~70% Vedic karmic architecture / ~30% Western archetypal integration at the interpretive conclusion level. Calibrate chart-relative strength honestly: explain exceptional creative/vocational capacity or public-scale potential without claiming guaranteed fame or ease, and always pair peak strengths with the contradictions in Part 0C.`,
-    `3. Deliver all 6 non-repeating chapters across the 3 explicit levels: Level 1 (foundational-karma), Level 2 (dharma-and-destiny, artha-karma-mastery, kama-moksha-legacy), and Level 3 (lifetime-dasha-arc + current-activation).`,
-    `4. CHRONOLOGICAL REQUIREMENT FOR CHAPTER 5 (lifetime-dasha-arc): ${
-      anchors.dasha.available
-        ? "Explicitly cite readable calendar year ranges and age ranges from Part A7 (e.g., 'between ages 3 and 20 (1961–1978)', 'from ages 20 to 37 (1978–1995)') connecting each chapter directly to the natal configurations activated in that period. Do NOT hide dates behind vague phrases like 'earlier years' or 'middle period'."
-        : "Birth time is unknown; do NOT fabricate exact Dasha dates or ages, and note this honestly in gaps."
-    }`,
-    `5. STANDPOINT REQUIREMENT FOR CHAPTER 6 (current-activation): ${
-      anchors.dasha.isHistoricalProfile
-        ? `Historical profile capped at endOfLifeDate ${anchors.dasha.endOfLifeDate}. Treat Chapter 6 strictly as the closing recorded life chapter up to ${anchors.dasha.endOfLifeDate}. Do NOT write about ongoing present-day living experiences after ${anchors.dasha.endOfLifeDate}, and NEVER infer death dates from astrology.`
-        : mode === "natal"
-          ? `Natal-only scope at evaluation date ${anchors.dasha.asOfDate}: ground Chapter 6 strictly in the active Dasha period and natal blueprint without inventing live sky transits.`
-          : `Active timing standpoint at ${anchors.dasha.asOfDate}: connect the active Dasha and Part B transits to natal configurations without letting current timing redefine lifetime destiny.`
-    }`,
-    `GENESIS TIMING DEPTH: In Chapter 5 give each supplied eligible major period a distinct connected paragraph or developed passage, including its actual ages/years, traditional significance, natal lord-specific condition, and ordinary age-appropriate human expression. Do not skip later periods or present future events as facts. In Chapter 6 explain both active lords, their interaction and the specific developmental stage, without generic debt or crisis assumptions. Allow Chapter 5 extra space beyond other chapters.`,
-    activeStarInstruction,
-    `7. In "findingIds", copy ONLY verbatim IDs from this complete lossless allowed list: ${allowedFindingIds.join(", ")}.`,
-    `8. Return ONE valid JSON object matching the exact schema. FINAL VOICE CHECK: Write ALL reader-facing text in warm, soulful, honest, straight-talking everyday English — like sitting across a kitchen table telling a real person the truth about their life. Zero stiff corporate phrases ("Creative Sovereignty", "strategic friction", "professional arena", "clear-eyed diplomacy", "disciplined resource stewardship", "pivotal negotiations", "principled dissent", "magnanimous authority", "institutional inertia"), zero big academic words, zero Sanskrit terms, zero clinical jargon, zero planet/sign/house/star names in prose, and zero banned clichés. Give MORE concrete real-life detail in simple words anyone immediately understands, while preserving readable calendar years and age ranges in Chapter 5.`,
+    `Scope: ${mode}; evaluation date: ${anchors.dasha.asOfDate}; historical end date: ${anchors.dasha.endOfLifeDate ?? "not supplied"}. Use only calculated timing and contacts.`,
+    `Allowed findingIds: ${allowedFindingIds.join(", ")}`,
+    "Write the complete six chapters with the interpretation-first directive and the existing JSON schema.",
   ].join("\n");
 
   const mandatoryGaps = [
@@ -2411,7 +2294,7 @@ export async function generateSoulJourneyReading(
           ``,
           `## CRITICAL SURGICAL EDIT RULES`,
           `1. Keep ALL 6 chapters and ALL already-covered themes, calendar year ranges, and age ranges from the previous draft JSON intact—fix the specific flagged items above without dropping the Genesis-derived human meaning.`,
-          `2. Replace any flagged kill-list cliché or astrology jargon verbatim in reader-facing prose (never name planets, zodiac signs, houses, degrees, or fixed stars in reader-facing paragraphs; keep technical summaries inside "westernArchetypalBridge" and verbatim IDs in "findingIds").`,
+          "2. Restore specific missing traditional meanings and correct unsupported claims; retain meaningful astrological names in the prose.",
           `3. Keep the core planetary human portrait primary; let corroborated fixed-star themes support the reading naturally in plain everyday English rather than dominating it. Return ONE valid JSON object matching the exact schema.`,
         ].join("\n")
       : baseUserPrompt;

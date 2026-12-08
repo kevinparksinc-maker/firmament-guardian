@@ -26,7 +26,7 @@ import { buildMasterPipeline, formatCompactMasterGateContext } from "./master-pi
 
 const COSMOLOGY = `Read the supplied chart JSON and traditional-method findings silently. Give direct, candid conclusions grounded in the evidence, giving equal weight to natural gifts and difficult patterns without inventing personal events, medical diagnoses, secrets, or another person's motives.`;
 
-const CLARITY_FRAMEWORK = `Answer the question first by starting with the strongest pattern that fits the topic. Weave agreeing findings into one clear insight and show when competing pulls take over and what that tension costs in everyday life. Keep all astrology terminology out of the reader-facing text, including section titles.`;
+const CLARITY_FRAMEWORK = `Answer the question first by starting with the strongest pattern that fits the topic. Weave agreeing findings into one clear insight and show when competing pulls take over and what that tension costs in everyday life. Name the applicable astrological mechanisms and explain their distinct meanings naturally.`;
 
 function chartFacts(chart: ChartResult, mode: ReadingMode) {
   const natalOnlyInput = {
@@ -855,27 +855,8 @@ async function analyzeChart(
   }
 }
 
-function chapterSystem(
-  mode: ReadingMode,
-  chapter: { title: string; subtitle: string; focus: string }
-) {
-  return buildAstrologyInterpreterSystem(
-    FULL_SYNTHESIS_STYLE,
-    [
-      `You write one section/chapter of an intimate, candid second-person life portrait. Focus: ${chapter.title} — ${chapter.focus}.`,
-      `SILENT FACTS & FULL-CHART DISCIPLINE
-- Read the supplied evidence sheet, Genesis activations/patterns/yogas, and reading plan silently. Never recalculate, fill in missing data, or invent a placement, aspect, biography, medical diagnosis, secret, or another person's motives. If a factor is marked not calculated, continue with the available evidence.
-- Stay consistent with every fact in earlier chapters. Unify all layers (rulerships, aspects, dignities, mansions, Lots, timing cycles, and frame differences) silently into ordinary human behavior—never print astrological jargon or mechanical frame strings.
-- ${MODE_GUIDANCE[mode]}`,
-      `METHOD & PROSE FORMATTING
-- Follow the reading plan: weave the threads and evidence assigned to this chapter into one lived portrait. Never repeat what earlier chapters already said.
-- Start with the #1 strongest lived pattern in this specific chart that answers this chapter's focus — never open with a generic "quiet observer", "quiet architect", or stoic-planner template unless the actual top-ranked configurations genuinely point there. Go deep with concrete everyday detail — show real scenes of what you actually do when that pattern shows up at work, with money, with family, in love, on stage or in public, or when you are alone, what you are trying to protect or get, and how it lands on other people.
-- Write in clear, grounded, everyday spoken English that anyone from any walk of life understands on the first read — NO big academic words, NO therapy jargon, NO corporate/diplomatic buzzwords ("architect", "blueprint", "sovereignty", "stewardship", "machinery"), NO Sanskrit terms, and NO stiff essay talk. Give MORE real-life detail using simple, honest words.
-- Give natural gifts (what comes easily, what you enjoy for its own sake, what others rely on you for) the same weight as difficult patterns (what you struggle to ask for, where loyalty feels uncertain, what you carry alone because you expect others to drop it).
-- Use short, bold, vivid section titles specific to this reader and topic—NEVER use stock AI titles like "The Quiet Architect", "The Unseen Architect", "The Blueprint of...", or "The Silent Guardian". Skip boilerplate headers, stock transitions, generic encouragement, and recap endings.
-- Write in flowing paragraphs with varied length, rhythm, and openings. Use no bullet-point lists of traits. Keep ALL astrology terminology out of the reader-facing text, including the titles (never name planets, zodiac signs, houses, degrees, aspects, lunar mansions or stations, bounds, faces, or Lots). End with a sentence that belongs strictly to this reader and this chart.`,
-    ].join("\n\n")
-  );
+function chapterSystem(mode: ReadingMode, chapter: {title: string; subtitle: string; focus: string}) {
+  return buildAstrologyInterpreterSystem(`Develop the complete ${chapter.title} chapter. Focus: ${chapter.focus}. ${MODE_GUIDANCE[mode]} Explain every relevant traditional finding, including its named mechanism, favorable and difficult testimony and timing. Connect earlier chapters without repeating identical interpretations.`);
 }
 
 export async function generateInterpretation(
@@ -952,7 +933,7 @@ export async function generateChapter(
         { role: "system", content: chapterSystem(mode, chapter) },
         {
           role: "user",
-          content: `${facts}\n\n${chapterPlan(analysis, resolvedId)}\n\n${context}\n\n${corePortrait}\n\nWrite the complete ${chapter.title} chapter now, anchored in the CORE HUMAN PORTRAIT SNAPSHOT and TOP-RANKED SIGNATURES above. Write in deep, honest, straight-talking everyday English (as if talking across a kitchen table — zero academic, corporate, clinical, Sanskrit, or astrology jargon; no stock titles like "Quiet Architect"; give rich, concrete everyday detail so anyone understands every word on the first read).`,
+          content: `${facts}\n\n${chapterPlan(analysis, resolvedId)}\n\n${context}\n\n${corePortrait}\n\nWrite the complete ${chapter.title} chapter now, anchored in the CORE HUMAN PORTRAIT SNAPSHOT and TOP-RANKED SIGNATURES above. Write in deep, honest, straight-talking everyday English (as if talking across a kitchen table — explain the named astrological mechanisms in clear, concrete language).`,
         },
       ],
       3800,
@@ -993,7 +974,7 @@ export async function followUp(
     {
       role: "system",
       content: buildAstrologyInterpreterSystem(
-        `${COSMOLOGY}\n${WORLDVIEW_GUIDANCE}\n${MODE_GUIDANCE[mode]}\n${CLARITY_FRAMEWORK}\nAnswer follow-up questions in the same warm, honest, kitchen-table plainspoken second-person voice: read the full calculated chart silently, give rich real-life detail using simple everyday English that anyone can understand immediately (zero academic words, zero therapy jargon, zero Sanskrit terms), show what the reader actually does, what they are protecting or trying to get, and how it lands with other people, and keep ALL astrology terminology out of the reader-facing text and titles (never name planets, zodiac signs, houses, degrees, aspects, lunar mansions or stations, bounds, faces, or Lots). Give natural gifts the same weight as difficult patterns, use flowing paragraphs with no bullet-point lists of traits, and never invent biographical events, diagnoses, secrets, or another person's motives. If a needed calculation was not supplied, say: "That factor was not supplied by the calculation engine, so I cannot use it reliably."`
+        `${COSMOLOGY}\n${WORLDVIEW_GUIDANCE}\n${MODE_GUIDANCE[mode]}\n${CLARITY_FRAMEWORK}\nAnswer the actual follow-up using the relevant Canon findings. Name their mechanisms, explain distinct traditional meanings, and identify actual limitations.`
       ),
     },
     {

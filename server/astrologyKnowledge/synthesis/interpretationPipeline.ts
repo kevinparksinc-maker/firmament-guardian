@@ -330,46 +330,9 @@ export async function runInterpretation(
     const index = firstUser < 0 ? messages.length : firstUser + 1;
     messages.splice(index, 0, dossier);
   }
-  // Apply the behavior contract to standard routes while avoiding duplicate or
-  // conflicting instructions on dedicated Karmic Evolution (SOUL_JOURNEY) and LIFE_STORY routes.
-  const alreadyUsesReadingBehavior = messages.some(
-    message =>
-      message.role === "system" &&
-      typeof message.content === "string" &&
-      message.content.includes("NON-NEGOTIABLE SPECIFICITY FILTER — KILL IT")
-  );
-  const alreadyUsesCombinationCanon = messages.some(
-    message =>
-      message.role === "system" &&
-      typeof message.content === "string" &&
-      message.content.includes("COMBINATION INTELLIGENCE — TRADITIONAL RULES AND OPEN DISCOVERY")
-  );
-  // Life Story and Soul Journey have dedicated architectural system contracts;
-  // never overwrite them with the Standard Behavioral WHO ARE YOU directive.
   const isLifeStory = route === "LIFE_STORY";
   const isSoulJourney = route === "SOUL_JOURNEY";
-  if (isLifeStory && !alreadyUsesCombinationCanon) {
-    const firstNonSystem = messages.findIndex(m => m.role !== "system");
-    const insertAt = firstNonSystem < 0 ? messages.length : firstNonSystem;
-    messages.splice(insertAt, 0, {
-      role: "system",
-      content: [
-        COMBINATION_INTELLIGENCE_CANON,
-        "LIFE STORY — CHRONOLOGICAL BIOGRAPHY AND DEPTH CONTRACT",
-        "The dedicated Life Historian instructions control this route. Use the Genesis inquiry, complete supplied chart testimony and stage-specific timing to construct a distinct life chapter, not a psychological portrait. The Canon is shared with Who Are You, but its application here is to changing worldly circumstances across time.",
-        "Aim for 6–9 substantial, connected paragraphs (roughly 600–1000 words where the evidence supports that depth). Establish the stage's opening circumstances, develop the strongest connected life domains, show turning points and their consequences, and close on the transition to the next era. Do not stretch weak evidence or repeat a central personality label just to meet length.",
-        "Give supported achievements, opportunities, relationships, family responsibilities, education, work, material conditions, setbacks, recoveries and contribution their rightful place. Select the domains from the chart rather than forcing a fixed life script. Use distinct configurations and cross-method testimony to explain each development; do not manufacture dates, events, diagnoses or actual biographical knowledge.",
-        "Write in direct second person using deep, honest, grounded everyday English that any regular person understands on the first read — never academic, literary, clinical, or textbook phrasing. Give MORE real-life detail using plain, clear words (real scenes of family, work, money, love, pressure, and turning points). Avoid generic motivational advice, repetitive abstractions, and canned moral endings. Keep all technical evidence in the evidence view. Preserve uncertainty for unverified past events and future possibilities, and distinguish supplied timing from symbolic inference.",
-      ].join("\n\n"),
-    });
-  } else if (!isLifeStory && !isSoulJourney && !alreadyUsesReadingBehavior) {
-    const firstNonSystem = messages.findIndex(m => m.role !== "system");
-    const insertAt = firstNonSystem < 0 ? messages.length : firstNonSystem;
-    messages.splice(insertAt, 0, {
-      role: "system",
-      content: READING_BEHAVIOR_DIRECTIVE,
-    });
-  }
+  // The shared interpretation-first directive is applied once at the communication handoff.
   // The caller's schema, lens and scope remain authoritative. Keep structured user payloads intact. Append to an existing
   // evidence message rather than introducing a new message or duplicating the raw chart.
   const genesisEvidenceIndex = messages.findIndex(m => m.role === (isLifeStory || isSoulJourney ? "user" : "system") && typeof m.content === "string");

@@ -22,14 +22,14 @@ import { scrubNonHoraryAstrologyJargon } from "./astrologyKnowledge/synthesis/na
 /** A short AI interpretation for a clicked contact; detailed calculated evidence stays intact. */
 async function narrateFocusedContactMini(reading: FocusedReading, synthesis: SynthesisResult, lens?: FocusTarget["lens"]): Promise<string> {
   const result = await runInterpretation("FOCUSED_MINI", synthesis, {
-    maxTokens: 450,
+    maxTokens: 1200,
     timeoutMs: 60_000,
     messages: [
       {
         role: "system",
         content:
           MINI_SYNTHESIS_STYLE +
-          "\nReturn only one 110–160-word flowing second-person paragraph translating this exact focus through the full calculated chart silently. Write in clear, grounded, everyday spoken English that any regular person understands on the first read (zero big academic words, zero therapy jargon, zero Sanskrit terms). Give concrete real-life detail: show what you actually do in ordinary day-to-day moments, what you are trying to protect or get, and how it lands on other people, giving natural strengths equal weight with real friction. Keep ALL astrology terminology out of the paragraph (never name planets, signs, houses, degrees, aspects, mansions, bounds, faces, or Lots). No headings, bullet lists, invented history, or recap endings.",
+          "\nGive a connected interpretation of the selected contact, naming the actual placements and explaining the distinct contributions of all relevant Canon methods, with favorable and difficult testimony and practical meaning.",
       },
       { role: "user", content: stringifyEvidence({
         snapshotId: synthesis.snapshotId,
@@ -48,7 +48,7 @@ async function narrateFocusedContactMini(reading: FocusedReading, synthesis: Syn
   const rawText = typeof content === "string" ? content.trim() :
     Array.isArray(content) ? content.filter(p => p.type === "text").map(p => (p as { text: string }).text).join("").trim() : "";
   const text = scrubNonHoraryAstrologyJargon(rawText);
-  if (text.length < 100 || text.length > 1500)
+  if (text.length < 100 || text.length > 6000)
     throw new Error("FOCUSED_MINI_INVALID: The AI did not return a concise contact interpretation.");
   return text;
 }
