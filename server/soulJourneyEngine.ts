@@ -700,7 +700,8 @@ export function buildSoulJourneyDossier(
   asOf: Date = timingInstant(chart),
   mode: SoulJourneyMode = "natal",
   question = "Complete lifetime Soul Journey karmic blueprint and chronological activation",
-  options: SoulJourneyOptions = {}
+  options: SoulJourneyOptions = {},
+  preparedPacket?: ReturnType<typeof buildAstrologyEvidencePacket>
 ): {
   markdown: string;
   anchors: SoulJourneyAnchors;
@@ -721,13 +722,19 @@ export function buildSoulJourneyDossier(
         : requestedAsOf;
 
   // 1. Run Deterministic Configuration Intelligence Engine (Phase 2) + Complete Evidence Pipeline
+  // Reuse the master evidence packet when no name-specific compensation is needed.
+  // A named reading still reuses the Canon while rebuilding its name-dependent evidence.
+  const evidencePacket = preparedPacket && !options.birthName
+    ? preparedPacket
+    : buildAstrologyEvidencePacket(chart, question, mode, {
+        birthName: options.birthName,
+        canonDossier: preparedPacket?.canonDossier,
+      });
   const configIntelligence = buildConfigurationIntelligence(chart, {
     asOf: effectiveAsOf,
     endOfLifeDate,
     birthName: options.birthName,
-  });
-  const evidencePacket = buildAstrologyEvidencePacket(chart, question, mode, {
-    birthName: options.birthName,
+    canonDossier: evidencePacket.canonDossier,
   });
   const dasha = resolveCurrentDashaSnapshot(chart, effectiveAsOf, endOfLifeDate);
   const personaMatrix = buildPlanetPersonaMatrix(chart);
@@ -739,7 +746,7 @@ export function buildSoulJourneyDossier(
         canon: CHINESE_MANSIONS[projected.mansionIndex],
         evidenceId: `xiu-${row.name.toLowerCase().replace(/\s+/g, "-")}-${projected.mansionIndex + 1}` };
     });
-  const dossier = retrieveChartCanonDossier(chart);
+  const dossier = evidencePacket.canonDossier ?? retrieveChartCanonDossier(chart);
   const ruledMap = getHousesRuledByPlanet(chart);
   const preDetectedConfigs = buildNamedChartConfigurations(personaMatrix, ruledMap);
   const ashtakavarga = getAshtakavargaVisual(chart);
@@ -2260,13 +2267,14 @@ export async function generateSoulJourneyReading(
   options: SoulJourneyOptions = {}
 ): Promise<SoulJourneyReading> {
   const startMs = Date.now();
-  const { synthesis, canonicalChart } = await synthesizeChartForReading(chart, mode, question);
+  const { synthesis, canonicalChart, evidencePacket: preparedPacket } = await synthesizeChartForReading(chart, mode, question);
   const { markdown, anchors, evidenceLedger, extraEvidenceIds } = buildSoulJourneyDossier(
     canonicalChart,
     timingInstant(canonicalChart),
     mode,
     question,
-    options
+    options,
+    preparedPacket
   );
 
   // Lossless allowed finding IDs: NEVER truncate active fixed-star or Dasha evidence IDs!
