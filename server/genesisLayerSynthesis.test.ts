@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MASTER_METHOD_IDS } from "./masterChart/registry";
 import { GENESIS_QUESTIONS } from "./genesisLifeStoryInquiry";
 import { buildGenesisStoryInquiry, genesisStorySystem } from "./genesisStoryMode";
-import { GENESIS_LAYER_ROLES, buildGenesisLayerSynthesis, auditGenesisLayerTrace, splitGenesisProseTrace } from "./genesisLayerSynthesis";
+import { GENESIS_LAYER_ROLES, buildGenesisLayerSynthesis, auditGenesisLayerTrace, splitGenesisProseTrace, mergeGenesisLayers, assessGenesisLayers, buildGenesisCoverageRepair } from "./genesisLayerSynthesis";
 
 describe("Genesis all-layer narrative composition", () => {
   const layers = [
@@ -31,6 +31,21 @@ describe("Genesis all-layer narrative composition", () => {
     expect(report.expected).toBe(2);
     expect(report.traced).toBe(1);
     expect(report.missing).toEqual(["vedic-yogas"]);
+  });
+  it("assesses every supplied layer, preserves eligible evidence and targets only missing contributions", () => {
+    const merged = mergeGenesisLayers([...layers, { ...layers[0], evidenceIds: ["strength:2"] }, { ...layers[0], status: "unavailable", evidenceIds: ["unavailable:1"] }]);
+    expect(merged).toHaveLength(3);
+    expect(merged[0].evidenceIds).toEqual(["strength:1", "strength:2"]);
+    expect(assessGenesisLayers(merged).map(l => l.applicable)).toEqual([true, true, false]);
+    const audit = auditGenesisLayerTrace(merged, [row], quote);
+    expect(audit.registered).toBe(3);
+    expect(audit.assessed).toBe(3);
+    expect(audit.nonApplicable).toBe(1);
+    expect(audit.missing).toEqual(["vedic-yogas"]);
+    const repair = buildGenesisCoverageRepair(merged, audit);
+    expect(repair).toContain("vedic-yogas");
+    expect(repair).not.toContain("shadbala");
+    expect(repair).not.toContain("current-transits");
   });
   it("separates internal trace metadata from the Western human story", () => {
     const split = splitGenesisProseTrace(`${quote}\n\nGENESIS_LAYER_TRACE_JSON: ${JSON.stringify([row])}`);
