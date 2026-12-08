@@ -31,7 +31,9 @@ describe("AI master reading", () => {
     vi.mocked(invokeLLM).mockResolvedValue(response(`${text} `.repeat(3).trim()));
     const result = await narrateMasterSynthesis(synthesis, "Read my life", "", { storyLens: "western" });
     const messages = vi.mocked(invokeLLM).mock.calls[0][0].messages;
-    expect(vi.mocked(invokeLLM)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(invokeLLM)).toHaveBeenCalledTimes(2);
+    expect(String(vi.mocked(invokeLLM).mock.calls[1][0].messages[1].content)).toContain("GENESIS COVERAGE REPAIR");
+    expect(result.narrativeAudit.passed).toBe(false);
     expect(String(messages[0].content)).toContain("GENESIS — MANDATORY 72-QUESTION STORY INVESTIGATION");
     const prompt = messages.map(m => String(m.content)).join("\n");
     expect(prompt).toContain("ALL 72 QUESTIONS (WESTERN LENS)");
