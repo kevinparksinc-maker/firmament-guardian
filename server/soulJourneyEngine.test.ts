@@ -465,6 +465,7 @@ describe("Soul Journey Complete 23-Layer Matrix, Configuration Intelligence & Ac
     expect(mockInvokeLLM).toHaveBeenCalledTimes(2);
     expect(String(mockInvokeLLM.mock.calls[1][0].messages[1].content)).toContain("GENESIS COVERAGE REPAIR");
     expect(reading.genesisLayerTrace?.missing.length).toBeGreaterThan(0);
+    expect(reading.genesisLayerTrace?.semanticReview?.status).toBe("not-run");
     const callArg = mockInvokeLLM.mock.calls[0][0];
     // Single authoritative packet: exactly [system, user], never spliced truncated Message 2
     expect(callArg.messages).toHaveLength(2);
@@ -475,6 +476,7 @@ describe("Soul Journey Complete 23-Layer Matrix, Configuration Intelligence & Ac
     expect(String(callArg.messages[1].content)).toContain("72. [The Historian's Final Synthesis]");
     expect(String(callArg.messages[1].content)).toContain("CHART-MATCHED PLANET-IN-HOUSE KNOWLEDGE");
     expect(String(callArg.messages[1].content)).toContain("GENESIS TIMING DEPTH");
+    expect(String(callArg.messages[1].content)).toContain("GENESIS UNIVERSAL SYNTHESIS");
 
     expect(reading.lens).toBe("karmic_evolution");
     expect(reading.weighting).toEqual({
