@@ -48,10 +48,13 @@ export function interpretationEvidence(synthesis: SynthesisResult) {
   const canonIndex = new Map(canon.map((rule, index) => [rule.canonEvidenceId, index]));
   // Index the complete Canon by method, without repeating rule text.
   const canonByTechnique = new Map<string, number[]>();
+  const canonBySubject = new Map<string, number[]>();
   for (const [index, rule] of canon.entries()) {
-    const group = canonByTechnique.get(rule.technique) ?? [];
-    group.push(index);
-    canonByTechnique.set(rule.technique, group);
+    for (const [map, key] of [[canonByTechnique, rule.technique], [canonBySubject, rule.subject]] as const) {
+      const group = map.get(key) ?? [];
+      group.push(index);
+      map.set(key, group);
+    }
   }
   const findingsTotal = synthesis.methodOutcomes.reduce((n, method) => n + method.findingJudgments.length, 0);
   const findingsIncluded = findingsTotal;
@@ -151,6 +154,7 @@ export function interpretationEvidence(synthesis: SynthesisResult) {
       instruction: "Read ALL chart-matched Canon rows. The indices below organize the full rule table by technique, not importance. No matched row may be skipped merely because its calculation is represented elsewhere. Apply reference meanings to their actual chart placements; distinguish doctrine-only and unavailable results from active findings. Deduplicate shared underlying testimony, not distinct meanings.",
       total: canon.length,
       byTechnique: Array.from(canonByTechnique, ([technique, indices]) => ({ technique, indices })),
+      bySubject: Array.from(canonBySubject, ([subject, indices]) => ({ subject, indices })),
     },
     canonColumns: [
       "id",
