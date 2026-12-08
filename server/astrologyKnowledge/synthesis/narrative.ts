@@ -1,4 +1,4 @@
-import { buildGenesisLayerSynthesis, auditGenesisLayerTrace, splitGenesisProseTrace, type GenesisLayerInput } from "../../genesisLayerSynthesis";
+import { buildGenesisLayerSynthesis, auditGenesisLayerTrace, splitGenesisProseTrace, mergeGenesisLayers, buildGenesisCoverageRepair, type GenesisLayerInput } from "../../genesisLayerSynthesis";
 import { buildGenesisStoryInquiry, genesisStorySystem, formatGenesisPlacementKnowledge } from "../../genesisStoryMode";
 import { runInterpretation, interpretationText, type ReadingGenerationAudit } from "./interpretationPipeline";
 import { FULL_SYNTHESIS_STYLE, SYNTHESIS_LAYERS_AND_EXAMPLES } from "../../master-interpreter";
@@ -412,10 +412,10 @@ async function generate(
         .join("\n")
     : "";
 
-  const genesisLayers = Array.from(new Map([
-    ...synthesis.methodOutcomes.map(m => ({ id: m.methodId, label: m.methodName, status: m.status as string, evidenceIds: m.evidenceIds as readonly string[] })),
+  const genesisLayers = mergeGenesisLayers([
+    ...synthesis.methodOutcomes.map(m => ({ id: m.methodId, label: m.methodName, status: m.status as string, evidenceIds: Array.from(new Set([...m.evidenceIds, ...m.findingJudgments.map(f => f.id)])) })),
     ...(options.genesisLayers ?? []),
-  ].map(l => [l.id, l] as const)).values());
+  ]);
   const baseUserMessage =
     `${personaMatrixMarkdown}${supplementalEvidence ? supplementalEvidence + "\n\n" : ""}REQUESTED TOPIC / INQUIRY: "${question}"\n\n` +
     (topChartHighlights
@@ -427,7 +427,7 @@ async function generate(
     `3. Write 4–6 deeply personal, soulful, plain-spoken sections with natural human titles. ZERO astrology words (no planets, signs, houses, degrees, aspects, fixed stars, or Sanskrit terms in prose). ZERO corporate or AI-essay words ("Architect", "Necessary Friction", "structural integrity", "calculated", "internal machinery", "sovereignty", "high-stakes navigation", "crisis poise", "solo warrior", "elevates others", "durable authority"). Speak directly to "you" like someone who truly sees their soul across the kitchen table, and end on one unforgettable sentence that belongs strictly to this person.` +
     (options.storyLens ? `\n\n${genesisPlacementKnowledge}\n\n${buildGenesisStoryInquiry(options.storyLens)}\n\n${buildGenesisLayerSynthesis(genesisLayers, "prose")}\nWrite 4–6 connected chapters with substantial development (roughly 250–400 words per chapter where supported); let earlier experiences connect naturally to later themes, and keep technical evidence separate.` : "");
 
-  const attempt = 1;
+  let attempt = 1;
   const generation: ReadingGenerationAudit = { selectedAttempt: 1, completedAttempts: [] };
   const response = await runInterpretation("MASTER_READING", synthesis, {
     max_tokens: options.storyLens ? 12288 : 8192,
@@ -449,8 +449,36 @@ async function generate(
   if (response.provenance) generation.completedAttempts.push({ attempt, provenance: response.provenance });
   const raw = interpretationText(response);
   const split = options.storyLens ? splitGenesisProseTrace(raw) : { prose: raw, trace: [] };
-  const parsed = parseMasterSections(split.prose);
-  const genesisLayerTrace = options.storyLens ? auditGenesisLayerTrace(genesisLayers, split.trace, parsed.text) : undefined;
+  let parsed = parseMasterSections(split.prose);
+  let genesisLayerTrace = options.storyLens ? auditGenesisLayerTrace(genesisLayers, split.trace, parsed.text) : undefined;
+  // One bounded repair, only when applicable layers are missing. Keep the original if
+  // the provider fails or the revised reading loses previously verified layers.
+  if (options.storyLens && genesisLayerTrace?.missing.length) {
+    attempt = 2;
+    const originalAudit = genesisLayerTrace;
+    try {
+      const repair = await runInterpretation("MASTER_READING", synthesis, {
+        max_tokens: 12288,
+        timeoutMs: 120_000,
+        messages: [
+          { role: "system", content: WESTERN_GENESIS_STORY_SYSTEM_INSTRUCTION },
+          { role: "user", content: [baseUserMessage, "PREVIOUS COMPLETE DRAFT (preserve supported meaning):", raw, buildGenesisCoverageRepair(genesisLayers, originalAudit)].join("\n\n") },
+        ],
+      });
+      if (repair.provenance) generation.completedAttempts.push({ attempt, provenance: repair.provenance });
+      const revised = splitGenesisProseTrace(interpretationText(repair));
+      const candidate = parseMasterSections(revised.prose);
+      const candidateAudit = auditGenesisLayerTrace(genesisLayers, revised.trace, candidate.text);
+      if (candidateAudit.traced > originalAudit.traced &&
+          originalAudit.rows.every(row => candidateAudit.rows.some(next => next.layerId === row.layerId))) {
+        parsed = candidate;
+        genesisLayerTrace = candidateAudit;
+        generation.selectedAttempt = attempt;
+      }
+    } catch {
+      // Preserve the initial reading; narrativeAudit.passed remains false.
+    }
+  }
   const finalText = parsed.text;
   const generatedSections = parsed.sections;
   let fixedStarCoverageAudit: FixedStarNarrativeCoverageAudit | undefined;
