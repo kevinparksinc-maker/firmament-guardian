@@ -12,7 +12,7 @@ export function prepareCanonWorkOrder(synthesis: SynthesisResult, canon: readonl
   const byId = new Map(synthesis.methodOutcomes.map(m => [m.methodId, m]));
   const canonIndex = new Map(canon.map((r, i) => [r.canonEvidenceId, i]));
   const byEvidence = new Map<string, Set<number>>();
-  for (const [i, rule] of canon.entries()) for (const id of rule.calculationEvidenceIds ?? []) {
+  for (const [i, rule] of Array.from(canon.entries())) for (const id of rule.calculationEvidenceIds ?? []) {
     const refs = byEvidence.get(id) ?? new Set<number>();
     refs.add(i); byEvidence.set(id, refs);
   }
@@ -24,7 +24,7 @@ export function prepareCanonWorkOrder(synthesis: SynthesisResult, canon: readonl
     const outcome = byId.get(layer.id);
     const refs = new Set<number>();
     const rawIds = new Set([...(layer.evidenceIds ?? []), ...(outcome?.evidenceIds ?? [])]);
-    for (const id of rawIds) for (const ref of byEvidence.get(id) ?? []) refs.add(ref);
+    for (const id of Array.from(rawIds)) for (const ref of Array.from(byEvidence.get(id) ?? [])) refs.add(ref);
     for (const rule of outcome?.canonApplications ?? []) {
       const index = canonIndex.get(rule.canonEvidenceId);
       if (index !== undefined) refs.add(index);
@@ -38,14 +38,14 @@ export function prepareCanonWorkOrder(synthesis: SynthesisResult, canon: readonl
       assignedFindings.add(f.id);
       return { findingId: f.id, subject: f.subject, domain: f.domain, valence: f.valence, strength: f.strength, evidenceIds: f.evidenceIds, ruleRefs };
     });
-    for (const ref of refs) linked.add(ref);
+    for (const ref of Array.from(refs)) linked.add(ref);
     const interpretedIds = new Set(findings.flatMap(f => f.evidenceIds));
     return {
       methodId: layer.id, tradition: layer.tradition, frame: layer.frame,
       calculationStatus: layer.status, interpretationStatus: outcome?.status ?? "missing-outcome",
-      allCalculationIds: [...rawIds], findingIds: findings.map(f => f.findingId),
+      allCalculationIds: Array.from(rawIds), findingIds: findings.map(f => f.findingId),
       canonRefs: Array.from(refs), findings,
-      missingJudgmentIds: layer.status === "computed-with-result" ? [...rawIds].filter(id => !interpretedIds.has(id)) : [],
+      missingJudgmentIds: layer.status === "computed-with-result" ? Array.from(rawIds).filter(id => !interpretedIds.has(id)) : [],
       limitations: outcome?.strengthAndLimitations ?? (layer.notes ? [layer.notes] : []),
     };
   });
@@ -71,8 +71,8 @@ export function prepareCanonWorkOrder(synthesis: SynthesisResult, canon: readonl
   return {
     instructions: "This work order is prepared locally before AI composition. Every method's actual calculation and individual judgment are in the accompanying tables. ruleRefs and canonRefs index the single complete Canon table. A method-level reference is a candidate qualification, not proof of agreement; only a judgment's ruleRefs establish its explicit applied rules. Read all matched rules including unmatchedCanonRefs: an unlinked row is not an independent or confirmed judgment. Genesis routes all 72 questions to starting domains, not restrictive filters or fabricated answers. No finding is removed because of strength, ranking, lens or keyword. Respect scope and actual calculation status.",
     counts: { methods: methods.length, judgments: assignedFindings.size, canon: canon.length, linkedCanon: linked.size, unmatchedCanon: unmatchedCanonRefs.length },
-    methods, domains: Array.from(domains, ([domain, ids]) => [domain, [...ids]]),
-    subjects: Array.from(subjects, ([subject, ids]) => [subject, [...ids]]),
+    methods, domains: Array.from(domains, ([domain, ids]) => [domain, Array.from(ids)]),
+    subjects: Array.from(subjects, ([subject, ids]) => [subject, Array.from(ids)]),
     genesisQuestions, unmatchedCanonRefs, orphanFindingIds, missingOutcomeIds, incompleteMethodIds,
     allMethodsAccountedFor: missingOutcomeIds.length === 0 && orphanFindingIds.length === 0,
     allComputedMethodsInterpreted: incompleteMethodIds.length === 0,
