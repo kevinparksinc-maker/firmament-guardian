@@ -92,13 +92,48 @@ export function buildGenesisCoverageRepair(layers: readonly GenesisLayerInput[],
     "Return the complete corrected reading in the original format with all valid and new trace rows. Do not expose the repair instructions or evidence identifiers to the reader."
   ].join("\n");
 }
+/** Scope-neutral instructions used by every reader-facing route without changing its output schema. */
+export const GENESIS_SHARED_COMPOSITION = [
+  "GENESIS UNIVERSAL SYNTHESIS — DISTINCT CONTRIBUTIONS, ONE HUMAN READING",
+  "The creator's master-weaver voice and the selected route's lens are mandatory. First evaluate every supplied registered method, including available chart-matched traditional reference meanings. For each, determine the actual subject, distinctive traditional meaning, affected life domain, support or friction, relationship with other methods, and timing if supplied. Record a private no-result, unavailable or out-of-scope decision instead of inventing an indication.",
+  "Next group by life domain and actual interacting placements, not by tradition. Decide whether each witness reinforces, contradicts, qualifies, compensates, changes the manner of expression, connects domains, or supplies timing. Distinguish independent testimony from different descriptions of the same calculation. Preserve both favorable and difficult implications. Do not merely name methods, enumerate ingredients, or repeat the strongest configuration.",
+  "Then compose from these relationships: actual chart evidence determines what is being expressed, traditional meaning explains why, other methods modify how strongly and in what circumstances, and timing explains when. Preserve concrete material circumstances, abilities, obstacles and opportunities alongside behavior. The chosen lens changes the presentation and relative weight of conclusions, never which relevant traditions are allowed to contribute.",
+  "For natal full-life readings, integrate all material eligible contributions across the chapters. For focused questions, placement summaries, energy, follow-ups and Horary, review every method but express those materially relevant to the actual scope; do not force unrelated natal findings into an event judgment. For Horary preserve the actual question, significators, traditional judgment, timing limits and uncertainty; supporting natal context cannot override the event chart. Keep the existing response schema and evidence fields unchanged.",
+  "Where a short format cannot fit distinct material contributions, combine related testimony in coherent causal prose; never replace a meaningful contribution with a generic adjective. Deliver the finished product, not a method inventory. Interpret symbolic possibilities rather than asserting facts, hidden motives, guaranteed events or divine knowledge."
+].join("\n");
+
+/** Compact chart-specific index: every method is represented; full findings remain in the existing evidence dossier. */
+export function buildGenesisContributionIndex(methods: readonly {
+  methodId: string; status: string; evidenceIds: readonly string[];
+  findingJudgments: readonly { id: string; subject: string; domain: string; valence: string }[];
+}[]): string {
+  const domains = new Map<string, Set<string>>();
+  const rows = methods.map(m => {
+    const eligible = hasApplicableEvidence({ id: m.methodId, label: m.methodId, status: m.status, evidenceIds: [...m.evidenceIds, ...m.findingJudgments.map(f => f.id)] });
+    const groups = new Map<string, Set<string>>();
+    if (eligible) for (const finding of m.findingJudgments) {
+      const key = finding.domain + " / " + finding.valence;
+      if (!groups.has(key)) groups.set(key, new Set());
+      groups.get(key)!.add(finding.id);
+      if (!domains.has(finding.domain)) domains.set(finding.domain, new Set());
+      domains.get(finding.domain)!.add(m.methodId);
+    }
+    return [m.methodId, m.status, eligible ? "evaluate evidence and scope" : "no eligible personal result", genesisLayerRole(m.methodId), Array.from(groups, ([domain, ids]) => [domain, Array.from(ids)])];
+  });
+  return [
+    "GENESIS CHART-SPECIFIC CONTRIBUTION INDEX (private; lookup findings in the existing dossier)",
+    JSON.stringify({ columns: ["method", "status", "applicability", "distinctRole", "findingIdsByDomainAndValence"], methods: rows, sharedDomains: Array.from(domains, ([domain, ids]) => [domain, Array.from(ids)]).filter(([, ids]) => ids.length > 1) }),
+    "Shared domains are candidates for synthesis, not proof of agreement. Read the underlying judgments, mechanisms and supplied convergence/tension/timing records before drawing conclusions. In a focused request, use only findings available and relevant to the requested actor or question."
+  ].join("\n");
+}
+
 export function buildGenesisLayerSynthesis(layers: readonly GenesisLayerInput[], format: "json" | "prose"): string {
   const applicable = genesisApplicableLayers(layers);
   return [
     "## GENESIS CROSS-LAYER COMPOSITION CONTRACT — EVERY APPLICABLE LAYER MUST BE EXPRESSED",
     "Before drafting, build a private contribution ledger for EACH listed layer and ALL material independent findings within it: actual chart evidence → unique traditional meaning → affected real-life domain → age-appropriate concrete expression → convergence or contradiction → Genesis question(s) answered → chapter. Do not merely mention the method in metadata. Every material independent contribution must appear as readable human meaning in the narrative. Related witnesses may share a paragraph, but explain what each adds; do not let repeated 8th-house or top-ranked configurations suppress other layers. A strength method modifies capacity, a timing method modifies when, a mansion/face modifies manner, a lordship or aspect connects life arenas, a Yoga or Lot adds distinct potential/circumstance. Combine them in a causal sentence or paragraph instead of listing terms. Give favorable and difficult testimonies comparable depth. Do not double-count the same underlying placement as independent proof. Apply the lens weighting to final conclusions, NEVER to whether an applicable layer gets heard.",
     "Example of composition, not a claim about this chart: a nurturing function in the identity arena may make belonging central to self-image; its mansion may add a specific way of seeking security; its ruler and aspects may connect this to schooling or family; strength can qualify ease of expression; an active childhood period makes these experiences particularly relevant then. Explain all supported differences as one human experience, not five disconnected claims.",
-    ...assessGenesisLayers(layers).map(l => `${l.id} | ${l.status} | ${l.reason} | ${l.role}${l.applicable ? ` | eligible evidence IDs: ${l.evidenceIds.join(", ")}` : ""}`),
+    ...assessGenesisLayers(layers).map(l => `${l.id} | ${l.status} | ${l.reason} | ${l.role}${l.applicable ? ` | example eligible evidence ID: ${l.evidenceIds[0]} (${l.evidenceIds.length} available; see dossier)` : ""}`),
     "Do not fabricate meaning for unavailable, failed, reference-only or no-result calculations. Use chart-matched traditional reference knowledge where available, clearly as interpretation rather than independent proof. A no-result is a limitation, not a fabricated personal indication.",
     `REQUIRED TRACE (internal metadata, never printed in the human story): one row for each of these applicable layer IDs: ${applicable.map(l => l.id).join(", ")}. Each row must contain layerId, one exact supplied evidenceId belonging to that layer, quote (a verbatim meaningful clause of at least 35 characters from the finished reader-facing story), and contribution (what THIS layer adds to that quoted passage). A label, vague adjective or generic same-for-every-layer explanation is not sufficient. Multiple layers may share prose only if their distinct contributions are explained.`,
     format === "json" ? 'Return the rows as top-level "genesisLayerTrace": [{"layerId":"...","evidenceId":"...","quote":"...","contribution":"..."}] alongside the existing JSON fields.' : 'After the complete human narrative append exactly one final line beginning GENESIS_LAYER_TRACE_JSON: followed by a compact JSON array of those rows. No other text after that line. The server removes this metadata before display.',
