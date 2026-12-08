@@ -109,7 +109,7 @@ export function buildGenesisContributionIndex(methods: readonly {
 }[]): string {
   const domains = new Map<string, Set<string>>();
   const rows = methods.map(m => {
-    const eligible = hasApplicableEvidence({ id: m.methodId, label: m.methodId, status: m.status, evidenceIds: [...m.evidenceIds, ...m.findingJudgments.map(f => f.id)] });
+    const eligible = hasApplicableEvidence({ id: m.methodId, label: m.methodId, status: m.status, evidenceIds: [...(m.evidenceIds ?? []), ...m.findingJudgments.map(f => f.id)] });
     const groups = new Map<string, Set<string>>();
     if (eligible) for (const finding of m.findingJudgments) {
       const key = finding.domain + " / " + finding.valence;
