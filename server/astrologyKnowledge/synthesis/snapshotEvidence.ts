@@ -1,6 +1,8 @@
 import type { ChartResult } from "../../astronomy";
 import type { UnifiedMasterChartSnapshot } from "../../masterChart/types";
 import { buildAstrologyEvidencePacket } from "../evidencePacket";
+import { canonDossierToEvidenceItems, retrieveChartCanonDossier } from "../canon/retriever";
+import { seferYetzirahEvidence } from "../canon/seferYetzirah";
 import { buildCanonRuleApplications } from "./canonApplications";
 import { synthesizeMasterReading } from "./synthesizer";
 import type { SynthesisResult } from "./types";
@@ -25,6 +27,21 @@ export async function synthesizeSnapshotEvidence(
     snapshot,
     packet.canonEvidence
   );
+  // A combined/event snapshot has its own calculated placements. Retrieve its
+  // Canon separately and retain a scope prefix on every rule and evidence ID.
+  // Do not apply natal doctrine to an event placement just because names match.
+  const event = snapshot.transit?.framework;
+  if (mode !== "natal" && event?.natal) {
+    const eventCanon = [
+      ...canonDossierToEvidenceItems(retrieveChartCanonDossier(event.natal)),
+      ...seferYetzirahEvidence(event.natal, "natal"),
+    ];
+    canonApplications.push(...buildCanonRuleApplications(event, eventCanon).map(rule => ({
+      ...rule,
+      canonEvidenceId: "transit:" + rule.canonEvidenceId,
+      calculationEvidenceIds: rule.calculationEvidenceIds.map(id => "transit:" + id),
+    })));
+  }
   const synthesis = await synthesizeMasterReading({
     snapshot,
     readingMode: mode,
