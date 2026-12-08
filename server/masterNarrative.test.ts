@@ -34,9 +34,12 @@ describe("AI master reading", () => {
     expect(vi.mocked(invokeLLM)).toHaveBeenCalledTimes(2);
     expect(String(vi.mocked(invokeLLM).mock.calls[1][0].messages[1].content)).toContain("GENESIS COVERAGE REPAIR");
     expect(result.narrativeAudit.passed).toBe(false);
+    expect(result.narrativeAudit.genesisLayerTrace?.semanticReview?.status).toBe("not-run");
     expect(String(messages[0].content)).toContain("GENESIS — MANDATORY 72-QUESTION STORY INVESTIGATION");
     const prompt = messages.map(m => String(m.content)).join("\n");
     expect(prompt).toContain("ALL 72 QUESTIONS (WESTERN LENS)");
+    expect(prompt).toContain("GENESIS UNIVERSAL SYNTHESIS");
+    expect(prompt).toContain("GENESIS CHART-SPECIFIC CONTRIBUTION INDEX");
     expect(prompt).toContain("72. [The Historian's Final Synthesis]");
     expect(prompt).toContain("CHART-MATCHED PLANET-IN-HOUSE KNOWLEDGE");
     expect(result.narrative.answer).toContain(text);
