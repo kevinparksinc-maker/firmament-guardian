@@ -243,8 +243,17 @@ function buildFocusedPlacementPacket(synthesis: SynthesisResult, focusedPlacemen
   const terms = focusedPlacement.split("|").map(t => t.trim().toLowerCase()).filter(Boolean);
   const matches = (text: string) => terms.some(term => text.toLowerCase().includes(term));
   const packet = interpretationEvidence(synthesis);
-  const focusFindingIds = synthesis.methodOutcomes.flatMap(method => method.findingJudgments.filter(f => [f.subject, f.judgment, f.mechanism, f.id, ...f.evidenceIds].some(matches)).map(f => f.id));
-  return { ...packet, focusedPlacement, focusFindingIds,
+  const focusEvidenceIds = new Set<string>();
+  for (const method of synthesis.methodOutcomes) {
+    for (const calc of method.calculatedFindings) {
+      if ([calc.evidenceId, calc.label, calc.calculatedValue].some(matches)) focusEvidenceIds.add(calc.evidenceId);
+    }
+    for (const f of method.findingJudgments) {
+      if ([f.subject, f.judgment, f.mechanism, f.id, ...f.evidenceIds].some(matches)) f.evidenceIds.forEach(id => focusEvidenceIds.add(id));
+    }
+  }
+  const focusFindingIds = synthesis.methodOutcomes.flatMap(method => method.findingJudgments.filter(f => [f.subject, f.judgment, f.mechanism, f.id, ...f.evidenceIds].some(matches) || f.evidenceIds.some(id => focusEvidenceIds.has(id))).map(f => f.id));
+  return { ...packet, focusedPlacement, focusFindingIds, focusEvidenceIds: Array.from(focusEvidenceIds),
     focusInstruction: "Use focusFindingIds as entry points. All methods, calculations and Canon are retained; follow the complete work order for indirect relationships, qualifications and other relevant findings. Do not force unrelated findings into the answer." };
 }
 
