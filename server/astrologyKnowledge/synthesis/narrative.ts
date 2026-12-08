@@ -1,6 +1,6 @@
 import { buildGenesisLayerSynthesis, auditGenesisLayerTrace, splitGenesisProseTrace, mergeGenesisLayers, buildGenesisCoverageRepair, type GenesisLayerInput } from "../../genesisLayerSynthesis";
 import { buildGenesisStoryInquiry, genesisStorySystem, formatGenesisPlacementKnowledge } from "../../genesisStoryMode";
-import { runInterpretation, interpretationText, type ReadingGenerationAudit } from "./interpretationPipeline";
+import { runInterpretation, interpretationText, reviewGenesisNarrative, type ReadingGenerationAudit } from "./interpretationPipeline";
 import { FULL_SYNTHESIS_STYLE, SYNTHESIS_LAYERS_AND_EXAMPLES } from "../../master-interpreter";
 import type { SynthesisResult } from "./types";
 import { buildPlanetPersonaMatrix, type PlanetPersonaTrait } from "../../../shared/planetPersonaMatrix";
@@ -479,6 +479,12 @@ async function generate(
       // Preserve the initial reading; narrativeAudit.passed remains false.
     }
   }
+  if (genesisLayerTrace) {
+    genesisLayerTrace.semanticReview = await reviewGenesisNarrative(
+      synthesis, genesisLayers, genesisLayerTrace, parsed.text,
+      [supplementalEvidence, genesisPlacementKnowledge, personaMatrixMarkdown].filter(Boolean).join("\n\n")
+    );
+  }
   const finalText = parsed.text;
   const generatedSections = parsed.sections;
   let fixedStarCoverageAudit: FixedStarNarrativeCoverageAudit | undefined;
@@ -538,7 +544,7 @@ async function generate(
       : {}),
     narrativeAudit: {
       generation,
-      passed: genesisLayerTrace ? genesisLayerTrace.missing.length === 0 : true,
+      passed: genesisLayerTrace ? genesisLayerTrace.missing.length === 0 && genesisLayerTrace.semanticReview?.status === "passed" : true,
       ...(genesisLayerTrace ? { genesisLayerTrace } : {}),
       attempts: attempt,
       interpretedMethodIds: genesisLayerTrace ? genesisLayerTrace.rows.map(r => r.layerId) : narrative.methodContributions.map(c => c.methodId),
