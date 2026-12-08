@@ -1,102 +1,75 @@
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { invokeLLM } from "../../_core/llm";
 import { decodeEvidence } from "./evidenceTransport";
 import { runInterpretation } from "./interpretationPipeline";
 import type { SynthesisResult } from "./types";
-
 vi.mock("../../_core/llm", () => ({
   invokeLLM: vi.fn(async () => ({ choices: [{ message: { content: "reading" }, finish_reason: "stop" }] })),
 }));
-
-it("keeps every Moon finding and linked calculation in the serialized focused request", async () => {
-  const judgments = Array.from({ length: 4 }, (_, i) => ({
-    id: `j${i}`,
-    subject: i === 3 ? "Relationship" : "Moon",
-    evidenceIds: [`e${i}`],
-    judgment: "Detailed finding ".repeat(24) + i,
+beforeEach(() => vi.mocked(invokeLLM).mockClear());
+function fixture(bodies: string[]) {
+  const findingJudgments = bodies.map((subject, i) => ({
+    id: "j" + i, subject, domain: "identity", valence: "neutral", strength: "moderate",
+    judgment: "Detailed finding for " + subject, mechanism: "Calculated placement",
+    evidenceIds: ["e" + i], rules: [],
   }));
-  const calculations = judgments.map((finding, i) => ({
-    label: i === 3 ? "Moon reception" : "Calculation",
-    evidenceId: finding.evidenceIds[0],
-    calculatedValue: finding.judgment,
+  const calculatedFindings = findingJudgments.map((f,i) => ({
+    evidenceId: f.evidenceIds[0], label: i === 3 ? "Moon reception" : f.subject + " placement", calculatedValue: f.judgment,
+  }));
+  const canonApplications = bodies.map((subject,i) => ({
+    canonEvidenceId: "c"+i, ruleId: "r"+i, sourceId: "test", sourceTitle: "test", technique: "placements",
+    subject, statement: "Distinct Canon doctrine for " + subject, calculationEvidenceIds: ["e"+i], confidence: "reference-only",
   }));
   const synthesis = {
+    snapshotId: "contact-snapshot", mode: "natal",
+    canonApplications, themes: [], contradictionsAndTensions: [],
     methodOutcomes: [{
-      findingJudgments: [...judgments, { subject: "Mars", evidenceIds: ["other"] }],
-      calculatedFindings: calculations,
+      methodId: "placements", methodName: "Placements", tradition: "western", chartScope: "natal",
+      status: "interpreted", frame: "agent", evidenceIds: calculatedFindings.map(f=>f.evidenceId),
+      findingJudgments, calculatedFindings, strengthAndLimitations: [], canonApplications,
+    }, {
+      methodId: "fixed-stars-royal-watchers", methodName: "Fixed Stars", tradition: "babylonian", chartScope: "natal",
+      status: "no-result", frame: "god", evidenceIds: [], findingJudgments: [], calculatedFindings: [], canonApplications: [], strengthAndLimitations: [],
     }],
-    sourceSnapshot: { methodExecutionLedger: [] },
-  } as unknown as SynthesisResult;
-  await runInterpretation("FOCUSED_MINI", synthesis, {
-    messages: [{ role: "user", content: "Moon" }],
-  }, { focusedPlacement: "Moon" });
-  const messages = vi.mocked(invokeLLM).mock.calls[0][0].messages;
-  const content = messages.map(message => message.content)
-    .find(value => typeof value === "string" && value.startsWith("FOCUSED PLACEMENT DOSSIER"));
-  if (typeof content !== "string") throw new Error("Missing Moon dossier");
-  const dossier = decodeEvidence(JSON.parse(content.slice(content.indexOf("\n") + 1)));
-  const [packet] = dossier as Array<{
-    coverage: { omittedJudgments: number; omittedCalculations: number };
-    methods: Array<[string, string, string, string, Array<[string, string, string, string, string[]]>, Array<[string, string, string]>]>;
-  }>;
-  const method = packet.methods[0];
-  expect(method[4].map(item => item[0])).toEqual(judgments.map(item => item.id));
-  expect(method[5].map(item => item[0])).toEqual(calculations.map(item => item.evidenceId));
-  expect(packet.coverage).toMatchObject({ omittedJudgments: 0, omittedCalculations: 0 });
-  // The scoped model packet preserves all evidence IDs but avoids repeating
-  // long chart-wide prose that creates provider 413 request-size failures.
-  expect(content.length).toBeLessThan(16_000);
-});
-
-it("keeps both bodies of a transit contact and the full method registry without sending unrelated Mars detail", async () => {
-  vi.mocked(invokeLLM).mockClear();
-  const bodies = ["Moon", "Mercury", "Mars"];
-  const synthesis = {
-    snapshotId: "contact-snapshot",
-    methodOutcomes: [
-      {
-        methodId: "planetary-aspects", methodName: "Aspects",
-        status: "computed-with-result", frame: "agent",
-        findingJudgments: bodies.map(name => ({
-          id: `judgment-${name}`, subject: name,
-          evidenceIds: [`evidence-${name}`],
-          judgment: `Interpret ${name} based on its calculated position.`,
-        })),
-        calculatedFindings: bodies.map(name => ({
-          evidenceId: `evidence-${name}`,
-          label: `${name} placement`, calculatedValue: `${name} chart coordinates`,
-        })),
-      },
-      {
-        methodId: "fixed-stars-royal-watchers", methodName: "Fixed Stars",
-        status: "not-calculated", frame: "agent",
-        findingJudgments: [], calculatedFindings: [],
-      },
-    ],
     sourceSnapshot: { methodExecutionLedger: [
-      { id: "planetary-aspects", status: "computed-with-result" },
-      { id: "fixed-stars-royal-watchers", status: "not-calculated" },
+      { id: "placements", name: "Placements", status: "computed-with-result", tradition: "western", frame: "agent", evidenceIds: calculatedFindings.map(f=>f.evidenceId), results: calculatedFindings, prerequisites: [], sourceIds: [], technique: "placements" },
+      { id: "fixed-stars-royal-watchers", name: "Fixed Stars", status: "computed-no-result", tradition: "babylonian", frame: "god", evidenceIds: [], results: [], prerequisites: [], sourceIds: [], technique: "fixed-stars" },
     ] },
   } as unknown as SynthesisResult;
-
+  return synthesis;
+}
+async function packetFor(synthesis: SynthesisResult, focus: string) {
   await runInterpretation("FOCUSED_MINI", synthesis, {
-    messages: [{ role: "user", content: "Moon trine natal Mercury" }],
-  }, { focusedPlacement: "Moon|Mercury" });
-  const messages = vi.mocked(invokeLLM).mock.calls.at(-1)![0].messages;
-  const serialized = messages.map(m => m.content).find(
-    value => typeof value === "string" && value.startsWith("FOCUSED PLACEMENT DOSSIER.")
-  );
-  if (typeof serialized !== "string") throw new Error("Missing contact dossier");
-  const [packet] = decodeEvidence(JSON.parse(serialized.slice(serialized.indexOf("\n") + 1))) as Array<{
-    coverage: { methodsIncluded: number };
-    methods: Array<[string, string, string, string, Array<[string]>, Array<[string]>]>;
+    messages: [{ role: "user", content: focus }],
+  }, { focusedPlacement: focus });
+  const content = vi.mocked(invokeLLM).mock.calls.at(-1)![0].messages.map(m=>m.content).find(
+    v=>typeof v === "string" && v.startsWith("FOCUSED PLACEMENT DOSSIER"));
+  if (typeof content !== "string") throw new Error("Missing focus dossier");
+  const [packet] = decodeEvidence(JSON.parse(content.slice(content.indexOf("\n") + 1))) as Array<{
+    coverage: { methodsIncluded: number; omittedFindings: number; truncated: boolean };
+    methods: Array<[string,string,string,string,string,string,unknown,unknown,Array<[string]>]>;
+    calculations: Array<[string,string,unknown,string[]]>;
+    canon: Array<[string]>;
+    focusFindingIds: string[];
+    focusEvidenceIds: string[];
+    canonWorkOrder: { allMethodsAccountedFor: boolean; allCanonRowsAccountedFor: boolean; allComputedMethodsInterpreted: boolean };
   }>;
-  expect(packet.coverage.methodsIncluded).toBe(2);
-  expect(packet.methods.map(method => method[0])).toEqual([
-    "planetary-aspects", "fixed-stars-royal-watchers",
-  ]);
-  expect(packet.methods[0][4].map(j => j[0])).toEqual(["judgment-Moon", "judgment-Mercury"]);
-  expect(packet.methods[0][5].map(c => c[0])).toEqual(["evidence-Moon", "evidence-Mercury"]);
-  expect(serialized).not.toContain("judgment-Mars");
-  expect(serialized.length).toBeLessThan(16_000);
+  return packet;
+}
+it("keeps every finding and Canon row, including indirect Moon reception and unrelated context", async () => {
+  const packet = await packetFor(fixture(["Moon","Moon","Moon","Relationship","Mars"]), "Moon");
+  expect(packet.methods[0][8].map(f=>f[0])).toEqual(["j0","j1","j2","j3","j4"]);
+  expect(packet.calculations[0][3]).toEqual(["e0","e1","e2","e3","e4"]);
+  expect(packet.canon.map(r=>r[0])).toEqual(["c0","c1","c2","c3","c4"]);
+  expect(packet.focusFindingIds).toEqual(["j0","j1","j2","j3"]);
+  expect(packet.coverage).toMatchObject({ methodsIncluded:2, omittedFindings:0, truncated:false });
+  expect(packet.canonWorkOrder).toMatchObject({ allMethodsAccountedFor:true, allCanonRowsAccountedFor:true, allComputedMethodsInterpreted:true });
+});
+it("prioritizes both actors without removing the third or the empty method", async () => {
+  const packet = await packetFor(fixture(["Moon","Mercury","Mars"]), "Moon|Mercury");
+  expect(packet.focusFindingIds).toEqual(["j0","j1"]);
+  expect(packet.methods.map(m=>m[0])).toEqual(["placements","fixed-stars-royal-watchers"]);
+  expect(packet.methods[0][8].map(f=>f[0])).toEqual(["j0","j1","j2"]);
+  expect(packet.canon.map(r=>r[0])).toEqual(["c0","c1","c2"]);
+  expect(packet.coverage.omittedFindings).toBe(0);
 });
