@@ -59,3 +59,21 @@ it("rejects a cutoff instead of returning a completed trace", async () => {
     "SOUL_JOURNEY", synthesis, { messages: [...messages] }, "authoritative-packet"
   )).rejects.toThrow("SOUL_JOURNEY_INCOMPLETE");
 });
+
+it.each(["supported", "missing", "out-of-scope"])("checks scoped review decisions: %s", async status => {
+  vi.stubEnv("GENESIS_STRICT_REVIEW", "1");
+  try {
+    const chart = { ...synthesis, methodOutcomes: [
+      { methodId: "timing", status: "interpreted", evidenceIds: ["id1"], findingJudgments: [] }
+    ] } as unknown as SynthesisResult;
+    const quote = "You take on extra duties before the next change at work.";
+    const reply = (content: string) => ({ ...response, choices: [{ ...response.choices[0],
+      message: { ...response.choices[0].message, content } }] });
+    vi.mocked(invokeLLM).mockResolvedValueOnce(reply(quote)).mockResolvedValueOnce(reply(JSON.stringify({
+      reviews: [{ layerId: "timing", status, quote, evidenceId: "id1", contribution: "Responsibility precedes the change at work." }]
+    })));
+    const result = runInterpretation("LIFE_STORY", chart, { messages: [...messages] }, "authoritative-packet");
+    if (status === "supported") expect((await result).provenance?.semanticReview?.supported).toBe(1);
+    else await expect(result).rejects.toThrow("SEMANTIC_REVIEW_FAILED");
+  } finally { vi.unstubAllEnvs(); }
+});
