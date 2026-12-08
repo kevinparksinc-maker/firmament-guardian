@@ -615,7 +615,7 @@ export function SoulJourneyPanel({
                                 <div className="text-[11px] text-amber-200/90 font-medium">
                                   {ch.lifeStageLabel}
                                 </div>
-                                {ch.activatedConfigurationTitles.length > 0 && (
+                                {(ch.natalSummary || ch.activatedConfigurationTitles.length > 0) && (
                                   <div className="text-[10px] text-slate-400 line-clamp-2">
                                     {ch.natalSummary || ch.activatedConfigurationTitles[0]}
                                   </div>

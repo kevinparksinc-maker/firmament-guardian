@@ -184,6 +184,13 @@ export interface ConfigurationIntelligenceOptions {
   endOfLifeDate?: string;
   birthName?: string;
   canonDossier?: ReturnType<typeof retrieveChartCanonDossier>;
+  /** Request-local inputs calculated once from the same chart and evaluation instant. */
+  preparedInputs?: {
+    personaMatrix: ReturnType<typeof buildPlanetPersonaMatrix>;
+    ruledMap: ReturnType<typeof getHousesRuledByPlanet>;
+    ashtakavarga: ReturnType<typeof getAshtakavargaVisual>;
+    timeline: ReturnType<typeof buildVimshottariTimeline>;
+  };
 }
 
 const SIGN_RULERS_CLASSICAL: Record<string, string> = {
@@ -311,13 +318,13 @@ export function buildConfigurationIntelligence(
     (isHistoricalProfile ? new Date(endOfLifeMs) : timingInstant(chart));
   const evaluationDate = effectiveAsOf.toISOString().slice(0, 10);
 
-  const personaMatrix = buildPlanetPersonaMatrix(chart);
+  const personaMatrix = options.preparedInputs?.personaMatrix ?? buildPlanetPersonaMatrix(chart);
   const traitByBody = new Map<string, PlanetPersonaTrait>(
     personaMatrix.map(t => [t.planet, t])
   );
   const dossier = options.canonDossier ?? retrieveChartCanonDossier(chart);
-  const ruledMap = getHousesRuledByPlanet(chart);
-  const ashtakavarga = getAshtakavargaVisual(chart);
+  const ruledMap = options.preparedInputs?.ruledMap ?? getHousesRuledByPlanet(chart);
+  const ashtakavarga = options.preparedInputs?.ashtakavarga ?? getAshtakavargaVisual(chart);
   const detectedYogas = dossier.vedicJyotishSystem?.detectedYogas ?? [];
   const charaKarakas = dossier.vedicJyotishSystem?.charaKarakas ?? [];
   const karakaByPlanet = new Map(charaKarakas.map(k => [k.planet, k.karaka]));
@@ -1285,7 +1292,7 @@ export function buildConfigurationIntelligence(
 
   // 5. Chronological Vimshottari Dasha → Natal Configuration Activation Map
   const dashaConfigurationMap: DashaConfigurationActivation[] = [];
-  const timeline = buildVimshottariTimeline(chart, effectiveAsOf);
+  const timeline = options.preparedInputs?.timeline ?? buildVimshottariTimeline(chart, effectiveAsOf);
   const birthMs = Date.parse(chart.utc);
 
   if (timeline.available && Number.isFinite(birthMs)) {

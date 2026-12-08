@@ -551,14 +551,15 @@ READER-FACING PROSE RULES (strictly enforced on controllingThesis, soulEvolution
 export function resolveCurrentDashaSnapshot(
   chart: ChartResult,
   asOf: Date = timingInstant(chart),
-  endOfLifeDate?: string
+  endOfLifeDate?: string,
+  preparedTimeline?: ReturnType<typeof buildVimshottariTimeline>
 ): SoulJourneyDashaSnapshot {
   const cleanEol = endOfLifeDate?.trim() || undefined;
   const eolMs = cleanEol ? Date.parse(cleanEol) : NaN;
   const isHistoricalProfile = Number.isFinite(eolMs);
   const effectiveAsOf = isHistoricalProfile && asOf.getTime() > eolMs ? new Date(eolMs) : asOf;
   const asOfDate = effectiveAsOf.toISOString().slice(0, 10);
-  const timeline = buildVimshottariTimeline(chart, effectiveAsOf);
+  const timeline = preparedTimeline ?? buildVimshottariTimeline(chart, effectiveAsOf);
   const birthMs = Date.parse(chart.utc);
   const MS_PER_JULIAN_YEAR = 365.25 * 86_400_000;
 
@@ -736,14 +737,20 @@ export function buildSoulJourneyDossier(
         birthName: options.birthName,
         canonDossier: preparedPacket?.canonDossier,
       });
+  // Share identical request-local computations instead of recalculating them
+  // in configuration intelligence and again in the narrative dossier.
+  const personaMatrix = buildPlanetPersonaMatrix(chart);
+  const ruledMap = getHousesRuledByPlanet(chart);
+  const ashtakavarga = getAshtakavargaVisual(chart);
+  const timeline = buildVimshottariTimeline(chart, effectiveAsOf);
   const configIntelligence = buildConfigurationIntelligence(chart, {
     asOf: effectiveAsOf,
     endOfLifeDate,
     birthName: options.birthName,
     canonDossier: evidencePacket.canonDossier,
+    preparedInputs: { personaMatrix, ruledMap, ashtakavarga, timeline },
   });
-  const dasha = resolveCurrentDashaSnapshot(chart, effectiveAsOf, endOfLifeDate);
-  const personaMatrix = buildPlanetPersonaMatrix(chart);
+  const dasha = resolveCurrentDashaSnapshot(chart, effectiveAsOf, endOfLifeDate, timeline);
   const xiuPlacements = [...chart.movingBodies, chart.northNode, chart.southNode, chart.ascendant, chart.descendant, chart.midheaven, chart.imumCoeli]
     .filter((row): row is NonNullable<typeof row> => row != null && Number.isFinite(row.longitude))
     .map(row => {
@@ -753,9 +760,7 @@ export function buildSoulJourneyDossier(
         evidenceId: `xiu-${row.name.toLowerCase().replace(/\s+/g, "-")}-${projected.mansionIndex + 1}` };
     });
   const dossier = evidencePacket.canonDossier ?? retrieveChartCanonDossier(chart);
-  const ruledMap = getHousesRuledByPlanet(chart);
   const preDetectedConfigs = buildNamedChartConfigurations(personaMatrix, ruledMap);
-  const ashtakavarga = getAshtakavargaVisual(chart);
   const placementByBody = new Map(dossier.placements.map(pl => [pl.body, pl]));
   const traitByBody = new Map(personaMatrix.map(p => [p.planet, p]));
   const dispositorByPlanet = new Map((dossier.dispositorChains ?? []).map(d => [d.planet, d]));
