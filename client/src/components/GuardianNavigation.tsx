@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Download, Menu, Stars, X } from "lucide-react";
+import { Download, Loader2, Menu, Stars, X } from "lucide-react";
+import { COOKIE_NAME } from "@shared/const";
+import { toast } from "sonner";
 import { PROFILE_TABS } from "@/config/profileNavigation";
 import { searchDirectory } from "@/config/appDirectory";
 import { AccountControl } from "./AccountControl";
@@ -9,7 +11,37 @@ import "./GuardianNavigation.css";
 
 export function GuardianNavigation() {
   const { user } = useAuth();
-  const canUseOwnerTools = import.meta.env.DEV || user?.role === "admin";
+  const canUseOwnerTools = user?.role === "admin";
+  const [downloading, setDownloading] = useState(false);
+  const downloadSource = async () => {
+    if (downloading) return;
+    setDownloading(true);
+    try {
+      const headers: Record<string, string> = {};
+      try {
+        const prefix = COOKIE_NAME + "=";
+        const pair = sessionStorage.getItem("manus-cookie")?.split(";").find(s => s.trim().startsWith(prefix));
+        const token = pair?.trim().slice(prefix.length);
+        if (token) headers.Authorization = "Bearer " + token;
+      } catch { /* use cookie auth */ }
+      const response = await fetch("/api/download-zip", { credentials: "include", cache: "no-store", headers });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error || "Download failed (" + response.status + ")");
+      }
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "the-absolute-astrology-" + new Date().toISOString().slice(0, 10) + ".zip";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      toast.success("Source ZIP ready");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Source download failed");
+    } finally { setDownloading(false); }
+  };
   const [path] = useLocation();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -70,6 +102,14 @@ export function GuardianNavigation() {
           </Link>
         </div>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {canUseOwnerTools && (
+            <button type="button" disabled={downloading} onClick={() => void downloadSource()}
+              aria-label="Download latest source ZIP" title="Download latest source ZIP"
+              className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-amber-400/40 bg-amber-500/10 px-2 text-xs font-semibold text-amber-200 disabled:opacity-50">
+              {downloading ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
+              <span>{downloading ? "Saving…" : "Download"}</span>
+            </button>
+          )}
           <AccountControl />
           <button
             type="button"
@@ -111,17 +151,7 @@ export function GuardianNavigation() {
             >
               Explore all tools →
             </Link>
-            {canUseOwnerTools && (
-              <a
-                href="/api/download-zip?force=1"
-                download="the-absolute-astrology.zip"
-                onClick={() => setOpen(false)}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#D9B66F]/40 bg-[#D9B66F]/12 px-3.5 text-xs font-semibold text-[#FDE68A] hover:border-[#D9B66F]/65 hover:bg-[#D9B66F]/20"
-              >
-                <Download size={14} aria-hidden="true" />
-                <span>Download latest ZIP</span>
-              </a>
-            )}
+
           </div>
           <div className="mx-auto grid max-w-5xl gap-7 sm:grid-cols-2 lg:grid-cols-3">
             {groups.map(group => (
