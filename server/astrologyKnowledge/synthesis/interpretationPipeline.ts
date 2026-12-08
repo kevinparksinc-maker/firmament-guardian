@@ -50,7 +50,7 @@ export function interpretationEvidence(synthesis: SynthesisResult) {
   // Index the complete Canon by method, without repeating rule text.
   const canonByTechnique = new Map<string, number[]>();
   const canonBySubject = new Map<string, number[]>();
-  for (const [index, rule] of canon.entries()) {
+  for (const [index, rule] of Array.from(canon.entries())) {
     for (const [map, key] of [[canonByTechnique, rule.technique], [canonBySubject, rule.subject]] as const) {
       const group = map.get(key) ?? [];
       group.push(index);
