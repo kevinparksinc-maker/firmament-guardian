@@ -2426,13 +2426,16 @@ export async function generateSoulJourneyReading(
     }
 
     const rawText = interpretationText(response);
-    const parsedJson = parseLlmJsonObject(rawText, "SOUL_JOURNEY_INVALID_JSON");
-    const structured = parseSoulJourneyResponse(
-      parsedJson,
-      synthesis.methodOutcomes,
-      extraEvidenceIds,
-      mandatoryGaps
-    );
+    let parsedJson: unknown;
+    let structured: ReturnType<typeof parseSoulJourneyResponse>;
+    try {
+      parsedJson = parseLlmJsonObject(rawText, "SOUL_JOURNEY_INVALID_JSON");
+      structured = parseSoulJourneyResponse(parsedJson, synthesis.methodOutcomes, extraEvidenceIds, mandatoryGaps);
+    } catch (error) {
+      if (!lastStructured || !lastResponse) throw error;
+      lastStructured.gaps.push("Corrective retry returned unreadable output; retained the earlier draft.");
+      break;
+    }
 
     const genesisTrace = auditGenesisLayerTrace(genesisLayers, (parsedJson as Record<string, unknown>).genesisLayerTrace, structured.sections.map(s => s.prose).join("\n"));
     const validation = validateSoulJourneyDraft(structured, rawText, {
