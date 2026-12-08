@@ -46,7 +46,7 @@ export const GENESIS_LAYER_ROLES: Readonly<Record<string, string>> = {
 
 export interface GenesisLayerInput { id: string; label: string; status: string; evidenceIds: readonly string[] }
 export interface GenesisLayerTraceRow { layerId: string; evidenceId: string; quote: string; contribution: string }
-export interface GenesisLayerTraceAudit { expected: number; traced: number; missing: string[]; rows: GenesisLayerTraceRow[]; verification: "model-attributed-verbatim-prose"; registered?: number; assessed?: number; nonApplicable?: number; applicability?: GenesisLayerAssessment[] }
+export interface GenesisLayerTraceAudit { expected: number; traced: number; missing: string[]; rows: GenesisLayerTraceRow[]; verification: "model-attributed-verbatim-prose"; registered?: number; assessed?: number; nonApplicable?: number; applicability?: GenesisLayerAssessment[]; semanticReview?: GenesisSemanticReview }
 export interface GenesisLayerAssessment {
   id: string;
   status: string;
@@ -156,6 +156,29 @@ export function auditGenesisLayerTrace(layers: readonly GenesisLayerInput[], raw
   }
   const applicability = assessGenesisLayers(layers);
   return { expected: applicable.length, traced: rows.size, missing: applicable.filter(l => !rows.has(l.id)).map(l => l.id), rows: Array.from(rows.values()), verification: "model-attributed-verbatim-prose", registered: applicability.length, assessed: applicability.length, nonApplicable: applicability.filter(l => !l.applicable).length, applicability };
+}
+export interface GenesisSemanticReview {
+  status: "passed" | "incomplete" | "unavailable" | "not-run";
+  expected: number;
+  supported: number;
+  missing: string[];
+  rows: GenesisLayerTraceRow[];
+  model?: string;
+}
+/** Validate a separate review's supported rows against the finished reading and source IDs. */
+export function auditGenesisSemanticReview(layers: readonly GenesisLayerInput[], raw: unknown, prose: string, model?: string): GenesisSemanticReview {
+  const values = Array.isArray(raw) ? raw : [];
+  const byLayer = new Map<string, Record<string, unknown>[]>();
+  for (const value of values) {
+    if (!value || typeof value !== "object" || typeof value.layerId !== "string") continue;
+    const list = byLayer.get(value.layerId) ?? [];
+    list.push(value);
+    byLayer.set(value.layerId, list);
+  }
+  // Duplicate or conflicting decisions are not sufficient proof of support.
+  const candidates = Array.from(byLayer.values()).filter(rows => rows.length === 1 && rows[0].status === "supported").map(rows => rows[0]);
+  const trace = auditGenesisLayerTrace(layers, candidates, prose);
+  return { status: trace.missing.length ? "incomplete" : "passed", expected: trace.expected, supported: trace.traced, missing: trace.missing, rows: trace.rows, ...(model ? { model } : {}) };
 }
 export function splitGenesisProseTrace(raw: string): { prose: string; trace: unknown } {
   const marker = /^\s*GENESIS_LAYER_TRACE_JSON:\s*/m;
