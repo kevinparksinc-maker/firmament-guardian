@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { withUniversalCommunication } from "./communicationPolicy";
 import { GENESIS_SHARED_COMPOSITION, buildGenesisContributionIndex, genesisApplicableLayers, genesisLayerRole, auditGenesisSemanticReview, type GenesisLayerInput, type GenesisLayerTraceAudit, type GenesisSemanticReview } from "../../genesisLayerSynthesis";
 import { synthesisMethodLedger } from "./methodOutcomes";
+import { prepareCanonWorkOrder } from "./canonWorkOrder";
 import { invokeLLM, type InvokeResult } from "../../_core/llm";
 import { READING_BEHAVIOR_DIRECTIVE } from "../../master-interpreter";
 import { COMBINATION_INTELLIGENCE_CANON } from "../canon/combinationIntelligence";
@@ -150,6 +151,7 @@ export function interpretationEvidence(synthesis: SynthesisResult) {
       method.errorCode ?? null,
       method.notes ? method.notes : null,
     ]),
+    canonWorkOrder: prepareCanonWorkOrder(synthesis, canon),
     canonCoverage: {
       instruction: "Read ALL chart-matched Canon rows. The indices below organize the full rule table by technique, not importance. No matched row may be skipped merely because its calculation is represented elsewhere. Apply reference meanings to their actual chart placements; distinguish doctrine-only and unavailable results from active findings. Deduplicate shared underlying testimony, not distinct meanings.",
       total: canon.length,
@@ -236,127 +238,14 @@ export function parseLlmJsonObject(
   }
 }
 
-function buildFocusedPlacementPacket(
-  synthesis: SynthesisResult,
-  focusedPlacement: string
-) {
-  const terms = focusedPlacement
-    .split("|")
-    .map(term => term.trim().toLowerCase())
-    .filter(Boolean);
-  const matchesTerm = (value: unknown): boolean => {
-    if (typeof value !== "string" || !terms.length) return false;
-    const lower = value.toLowerCase();
-    return terms.some(term => {
-      if (lower.includes(term)) return true;
-      return false;
-    });
-  };
-
-  const methodOutcomes = synthesis.methodOutcomes ?? [];
-  const ledgerById = new Map(
-    (synthesis.sourceSnapshot?.methodExecutionLedger ?? []).map(entry => [entry.id, entry] as const)
-  );
-  const methodsMap = new Map<
-    string,
-    [
-      string,
-      string,
-      string,
-      string,
-      Array<[string, string, string, string, string[]]>,
-      Array<[string, string, string]>,
-    ]
-  >();
-
-  for (const method of methodOutcomes) {
-    const judgments = method.findingJudgments ?? [];
-    const calculations = method.calculatedFindings ?? [];
-    const matchedEvidenceIds = new Set<string>();
-
-    const directJudgments = judgments.filter(finding => {
-      const hit =
-        matchesTerm(finding.subject) ||
-        matchesTerm(finding.judgment) ||
-        matchesTerm(finding.mechanism) ||
-        matchesTerm(finding.id) ||
-        (finding.evidenceIds ?? []).some(id => matchesTerm(id));
-      if (hit) {
-        for (const id of finding.evidenceIds ?? []) {
-          matchedEvidenceIds.add(id);
-        }
-      }
-      return hit;
-    });
-
-    const directCalculations = calculations.filter(calc => {
-      const hit =
-        matchesTerm(calc.evidenceId) ||
-        matchesTerm(calc.label) ||
-        matchesTerm(calc.calculatedValue);
-      if (hit && calc.evidenceId) {
-        matchedEvidenceIds.add(calc.evidenceId);
-      }
-      return hit;
-    });
-
-    const keptJudgments = judgments.filter(
-      finding =>
-        directJudgments.includes(finding) ||
-        (finding.evidenceIds ?? []).some(id => matchedEvidenceIds.has(id))
-    );
-    const keptCalculations = calculations.filter(
-      calc =>
-        directCalculations.includes(calc) ||
-        (calc.evidenceId ? matchedEvidenceIds.has(calc.evidenceId) : false)
-    );
-
-    const methodId = method.methodId ?? ledgerById.get(method.methodId)?.id ?? "method";
-    methodsMap.set(methodId, [
-      methodId,
-      method.methodName ?? "",
-      ledgerById.get(methodId)?.status ?? method.status ?? "",
-      method.frame ?? "agent",
-      keptJudgments.map(finding => [
-        finding.id ?? "",
-        finding.subject ?? "",
-        finding.judgment ?? "",
-        finding.mechanism ?? "",
-        finding.evidenceIds ?? [],
-      ]),
-      keptCalculations.map(calc => [
-        calc.evidenceId ?? "",
-        calc.label ?? "",
-        calc.calculatedValue ?? "",
-      ]),
-    ]);
-  }
-
-  for (const ledgerEntry of synthesis.sourceSnapshot?.methodExecutionLedger ?? []) {
-    if (!methodsMap.has(ledgerEntry.id)) {
-      methodsMap.set(ledgerEntry.id, [
-        ledgerEntry.id,
-        ledgerEntry.id,
-        ledgerEntry.status,
-        "agent",
-        [],
-        [],
-      ]);
-    }
-  }
-
-  const methods = Array.from(methodsMap.values());
-  return {
-    snapshotId: synthesis.snapshotId,
-    scope: synthesis.mode,
-    focusedPlacement,
-    coverage: {
-      methodsIncluded: methods.length,
-      omittedJudgments: 0,
-      omittedCalculations: 0,
-    },
-    methods,
-  };
+/** Focus is a priority index, never a deletion filter. */
+function buildFocusedPlacementPacket(synthesis: SynthesisResult, focusedPlacement: string) {
+  const terms = focusedPlacement.split("|").map(t => t.trim().toLowerCase()).filter(Boolean);
+  const matches = (text: string) => terms.some(term => text.toLowerCase().includes(term));
+  const packet = interpretationEvidence(synthesis);
+  const focusFindingIds = synthesis.methodOutcomes.flatMap(method => method.findingJudgments.filter(f => [f.subject, f.judgment, f.mechanism, f.id, ...f.evidenceIds].some(matches)).map(f => f.id));
+  return { ...packet, focusedPlacement, focusFindingIds,
+    focusInstruction: "Use focusFindingIds as entry points. All methods, calculations and Canon are retained; follow the complete work order for indirect relationships, qualifications and other relevant findings. Do not force unrelated findings into the answer." };
 }
 
 /** A single evidence handoff. Placement retains the original wire format; authoritative-packet sends one lossless caller-assembled packet without duplicating or truncating it. */
