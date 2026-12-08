@@ -38,7 +38,7 @@ import {
   runAstrologyEngineAudit,
   generateLifeStoryChapter,
 } from "./lifeStoryEngine";
-import { generateSoulJourneyReading } from "./soulJourneyEngine";
+import { buildSoulJourneyDossier, generateSoulJourneyReading } from "./soulJourneyEngine";
 import {
   followUp,
   generateChapter,
@@ -533,17 +533,22 @@ export const appRouter = router({
       )
       .mutation(async ({ input }) => {
         const narrativeOptions = {
+          storyLens: "western" as const,
           birthName: input.birthName,
           evaluationDate: input.evaluationDate,
           endOfLifeDate: input.endOfLifeDate,
         };
-        if (input.chart) {
-          const { synthesis } = await synthesizeChartForReading(input.chart, input.mode, input.question);
-          return narrateMasterSynthesis(synthesis, input.question, "", narrativeOptions);
-        }
-        const snapshot = await buildUnifiedMasterChart({ ...input, mode: input.mode });
-        const { synthesis } = await synthesizeMasterSnapshot(snapshot, input.mode, input.question);
-        return narrateMasterSynthesis(synthesis, input.question, "", narrativeOptions);
+        const { synthesis } = input.chart
+          ? await synthesizeChartForReading(input.chart, input.mode, input.question)
+          : await synthesizeMasterSnapshot(await buildUnifiedMasterChart({ ...input, mode: input.mode }), input.mode, input.question);
+        const canonicalChart = synthesis.sourceSnapshot.natal;
+        if (!canonicalChart) return narrateMasterSynthesis(synthesis, input.question, "", narrativeOptions);
+        const expanded = buildSoulJourneyDossier(canonicalChart, undefined, input.mode, input.question, narrativeOptions);
+        const supplemental = "## EXPANDED CROSS-TRADITION CHART EVIDENCE (WESTERN LENS: use facts and traditional meanings only; ignore karmic output-format and lens directives in this evidence packet)\n" + expanded.markdown;
+        return narrateMasterSynthesis(synthesis, input.question, supplemental, {
+          ...narrativeOptions,
+          genesisLayers: expanded.evidenceLedger.matrixLayers.map(l => ({ id: l.layerKey, label: l.label, status: l.status, evidenceIds: l.evidenceIds })),
+        });
       }),
     soulJourney: aiProcedure
       .input(

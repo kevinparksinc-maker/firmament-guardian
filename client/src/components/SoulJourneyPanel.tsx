@@ -208,7 +208,7 @@ export function SoulJourneyPanel({
 
   const cacheKey = useMemo(
     () =>
-      `soul-journey-v4::${readingCacheIdentity(chart, mode, question)}::name=${birthName ?? ""}::eval=${appliedEvaluationDate ?? "today"}::eol=${appliedEndOfLifeDate ?? "living"}`,
+      `soul-journey-genesis-72-v2::${readingCacheIdentity(chart, mode, question)}::name=${birthName ?? ""}::eval=${appliedEvaluationDate ?? "today"}::eol=${appliedEndOfLifeDate ?? "living"}`,
     [chart, mode, question, birthName, appliedEvaluationDate, appliedEndOfLifeDate]
   );
 
@@ -231,7 +231,7 @@ export function SoulJourneyPanel({
   ) => {
     const effEval = overrideEvalDate !== undefined ? overrideEvalDate : appliedEvaluationDate;
     const effEol = overrideEolDate !== undefined ? overrideEolDate : appliedEndOfLifeDate;
-    const effectiveKey = `soul-journey-v4::${readingCacheIdentity(chart, mode, question)}::name=${birthName ?? ""}::eval=${effEval ?? "today"}::eol=${effEol ?? "living"}`;
+    const effectiveKey = `soul-journey-genesis-72-v2::${readingCacheIdentity(chart, mode, question)}::name=${birthName ?? ""}::eval=${effEval ?? "today"}::eol=${effEol ?? "living"}`;
     const cached = !force ? SOUL_JOURNEY_CACHE.get(effectiveKey) : undefined;
     if (cached) {
       setRequestError(null);
@@ -730,6 +730,14 @@ export function SoulJourneyPanel({
                 </div>
               </div>
 
+              {reading.genesisLayerTrace && (
+                <details className="rounded-xl border border-slate-800 p-3 text-xs text-slate-300">
+                  <summary className="cursor-pointer">Genesis story trace: {reading.genesisLayerTrace.traced}/{reading.genesisLayerTrace.expected} applicable layers</summary>
+                  <p className="mt-2">AI-attributed passages matched to supplied evidence IDs; not an independent check of interpretive accuracy.</p>
+                  {reading.genesisLayerTrace.missing.length > 0 && <p className="mt-2 text-amber-300">Missing narrative traces: {reading.genesisLayerTrace.missing.join(", ")}</p>}
+                  {reading.genesisLayerTrace.rows.map(r => <div key={r.layerId} className="mt-2"><strong>{r.layerId}</strong><p>{r.contribution}</p><p className="italic">{r.quote}</p></div>)}
+                </details>
+              )}
               {/* Model Telemetry & Deterministic Acceptance Validation Bar */}
               {reading.telemetry && (
                 <div className="rounded-xl border border-slate-800 bg-slate-900/75 p-3.5 text-[11px] space-y-2">

@@ -27,6 +27,19 @@ describe("AI master reading", () => {
     expect(result.narrativeAudit.deliveredMethodIds).toHaveLength(synthesis.sourceSnapshot.methodExecutionLedger.length);
   });
 
+  it("makes all 72 Genesis questions mandatory in the Western story without replacing the AI", async () => {
+    vi.mocked(invokeLLM).mockResolvedValue(response(`${text} `.repeat(3).trim()));
+    const result = await narrateMasterSynthesis(synthesis, "Read my life", "", { storyLens: "western" });
+    const messages = vi.mocked(invokeLLM).mock.calls[0][0].messages;
+    expect(vi.mocked(invokeLLM)).toHaveBeenCalledTimes(1);
+    expect(String(messages[0].content)).toContain("GENESIS — MANDATORY 72-QUESTION STORY INVESTIGATION");
+    const prompt = messages.map(m => String(m.content)).join("\n");
+    expect(prompt).toContain("ALL 72 QUESTIONS (WESTERN LENS)");
+    expect(prompt).toContain("72. [The Historian's Final Synthesis]");
+    expect(prompt).toContain("CHART-MATCHED PLANET-IN-HOUSE KNOWLEDGE");
+    expect(result.narrative.answer).toContain(text);
+  });
+
   it("rejects truncated and empty output before returning a later complete AI reading", async () => {
     const longAnswer = `${text} `.repeat(3).trim();
     vi.mocked(invokeLLM)

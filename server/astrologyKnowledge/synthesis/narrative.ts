@@ -1,3 +1,5 @@
+import { buildGenesisLayerSynthesis, auditGenesisLayerTrace, splitGenesisProseTrace, type GenesisLayerInput } from "../../genesisLayerSynthesis";
+import { buildGenesisStoryInquiry, genesisStorySystem, formatGenesisPlacementKnowledge } from "../../genesisStoryMode";
 import { runInterpretation, interpretationText, type ReadingGenerationAudit } from "./interpretationPipeline";
 import { FULL_SYNTHESIS_STYLE, SYNTHESIS_LAYERS_AND_EXAMPLES } from "../../master-interpreter";
 import type { SynthesisResult } from "./types";
@@ -50,6 +52,15 @@ SILENT SYNTHESIS GUARDRAILS (70% VEDIC KARMIC SOUL EVOLUTION / 30% WESTERN BEHAV
 - **WRITE THE REAL HUMAN BEING — NEVER A GENERIC CORPORATE LEADER OR LIFE COACH**: Read the person's ACTUAL Rising sign, Sun sign/house/aspects, Moon sign/house/aspects, stellium sign/house, and tightest planetary aspects together so the portrait feels unmistakably like THAT exact soul — their real temperament, sensitivity, creative/artistic fire, perfectionism, private loneliness or guardedness, physical rhythm/appetite, family/early-authority weight, money/control tensions, and how crowds or partners mirror them. NEVER flatten an emotional, artistic, private, or conflicted chart into a LinkedIn leadership essay, and NEVER use stock titles or buzzwords like "The Architect of Necessary Friction", "structural integrity", "high-stakes navigation", "crisis poise", "keep your head", "elevates others", "fundamental part of your architecture", "durable, tangible authority", or "sovereignty".
 - Return only the reading: short, bold section titles specific to this reader and topic; flowing paragraphs with varied length, rhythm, and openings; zero boilerplate openings, stock transitions, generic encouragement, or recap endings.
 - Keep headings natural, human, and easy to understand. Write every paragraph in clear, soulful, grounded everyday spoken English that anyone from any walk of life understands on the first read — ZERO astrology terminology (never name planets, zodiac signs, houses, degrees, aspects, fixed stars, or Sanskrit terms in reader-facing prose), ZERO corporate/diplomatic buzzwords, ZERO academic or clinical jargon. Go deeper by painting unmistakable, real-life human truth — work, art, craft, pride, money, body, childhood weight, solitude, love, trust, and public pressure — rather than fancy vocabulary. Keep citations and technical metadata in the Evidence tab. Use no bullet-point lists of traits. End with one sharp sentence that belongs strictly to this reader and this chart.`;
+
+// The master route also serves other consumers. Only the Western Story Mode
+// selects this lens; the existing shared default remains intact elsewhere.
+export const WESTERN_GENESIS_STORY_SYSTEM_INSTRUCTION = [
+  "STANDARD BEHAVIORAL STORY MODE — NON-NEGOTIABLE SPECIFICITY FILTER — KILL IT",
+  SYNTHESIS_LAYERS_AND_EXAMPLES,
+  MASTER_NARRATIVE_SYSTEM_INSTRUCTION.slice(MASTER_NARRATIVE_SYSTEM_INSTRUCTION.indexOf("- **ACTIVE VS. PASSIVE FIXED-STAR DOCTRINE")),
+  genesisStorySystem("western"),
+].join("\n\n");
 
 function cleanProse(text: string): string {
   return text
@@ -181,6 +192,8 @@ export function scrubNonHoraryAstrologyJargon(text: string): string {
 
 export interface MasterNarrativeOptions {
   birthName?: string;
+  storyLens?: "western";
+  genesisLayers?: readonly GenesisLayerInput[];
   evaluationDate?: string;
   endOfLifeDate?: string;
 }
@@ -194,6 +207,7 @@ async function generate(
   const canonicalChart = synthesis.sourceSnapshot.natal;
   let personaMatrix: PlanetPersonaTrait[] = [];
   let personaMatrixMarkdown = "";
+  let genesisPlacementKnowledge = "";
   let canonicalMappings: CanonicalPlacementMapping[] = [];
   let configIntelligence: ConfigurationIntelligenceReport | null = null;
 
@@ -213,6 +227,7 @@ async function generate(
       personaMatrix = buildPlanetPersonaMatrix(canonicalChart);
       canonicalMappings = mapRequestedPlacementsToCanonicalMeaning(canonicalChart, requestedActors);
       const dossier = retrieveChartCanonDossier(canonicalChart);
+      if (options.storyLens) genesisPlacementKnowledge = formatGenesisPlacementKnowledge(dossier);
       const ruledMap = getHousesRuledByPlanet(canonicalChart);
 
       const ruledSummary = Array.from(ruledMap.entries())
@@ -397,6 +412,10 @@ async function generate(
         .join("\n")
     : "";
 
+  const genesisLayers = Array.from(new Map([
+    ...synthesis.methodOutcomes.map(m => ({ id: m.methodId, label: m.methodName, status: m.status as string, evidenceIds: m.evidenceIds as readonly string[] })),
+    ...(options.genesisLayers ?? []),
+  ].map(l => [l.id, l] as const)).values());
   const baseUserMessage =
     `${personaMatrixMarkdown}${supplementalEvidence ? supplementalEvidence + "\n\n" : ""}REQUESTED TOPIC / INQUIRY: "${question}"\n\n` +
     (topChartHighlights
@@ -405,17 +424,20 @@ async function generate(
     `BEFORE YOU WRITE A SINGLE WORD:\n` +
     `1. Look straight at the CORE HUMAN PORTRAIT SNAPSHOT and the #1–#4 strongest signatures above. Ask yourself: WHO IS THIS ACTUAL HUMAN BEING? Notice the actual zodiac signs, houses, and tightest aspects together — if their strongest cluster is fiery, magnetic, artistic, performative, or creative, LET THAT BLAZE AT THE CENTER OF THE READING! If their Sun is locked onto obsessive perfectionism and body/daily-work scrutiny, NAME THAT HONESTLY! If their Moon lives in deep, tender, solitary sensitivity under strict early expectations, SPEAK DIRECTLY TO THAT PRIVATE HEART! Never flatten a passionate, artistic, sensitive, or conflicted soul into a generic corporate leader, "Unseen Architect", or "solo warrior learning partnership".\n` +
     `2. Give their extraordinary natural gifts (what lights up a room, what people cannot look away from, what comes straight from the bone) the exact same depth and detail as their private ache, exhaustion, perfectionism, loneliness, money/control friction, or public pressure — without inventing biography or naming celebrities.\n` +
-    `3. Write 4–6 deeply personal, soulful, plain-spoken sections with natural human titles. ZERO astrology words (no planets, signs, houses, degrees, aspects, fixed stars, or Sanskrit terms in prose). ZERO corporate or AI-essay words ("Architect", "Necessary Friction", "structural integrity", "calculated", "internal machinery", "sovereignty", "high-stakes navigation", "crisis poise", "solo warrior", "elevates others", "durable authority"). Speak directly to "you" like someone who truly sees their soul across the kitchen table, and end on one unforgettable sentence that belongs strictly to this person.`;
+    `3. Write 4–6 deeply personal, soulful, plain-spoken sections with natural human titles. ZERO astrology words (no planets, signs, houses, degrees, aspects, fixed stars, or Sanskrit terms in prose). ZERO corporate or AI-essay words ("Architect", "Necessary Friction", "structural integrity", "calculated", "internal machinery", "sovereignty", "high-stakes navigation", "crisis poise", "solo warrior", "elevates others", "durable authority"). Speak directly to "you" like someone who truly sees their soul across the kitchen table, and end on one unforgettable sentence that belongs strictly to this person.` +
+    (options.storyLens ? `\n\n${genesisPlacementKnowledge}\n\n${buildGenesisStoryInquiry(options.storyLens)}\n\n${buildGenesisLayerSynthesis(genesisLayers, "prose")}\nWrite 4–6 connected chapters with substantial development (roughly 250–400 words per chapter where supported); let earlier experiences connect naturally to later themes, and keep technical evidence separate.` : "");
 
   const attempt = 1;
   const generation: ReadingGenerationAudit = { selectedAttempt: 1, completedAttempts: [] };
   const response = await runInterpretation("MASTER_READING", synthesis, {
-    max_tokens: 8192,
+    max_tokens: options.storyLens ? 12288 : 8192,
     timeoutMs: 120_000,
     messages: [
       {
         role: "system",
-        content: MASTER_NARRATIVE_SYSTEM_INSTRUCTION,
+        content: options.storyLens
+          ? WESTERN_GENESIS_STORY_SYSTEM_INSTRUCTION
+          : MASTER_NARRATIVE_SYSTEM_INSTRUCTION,
       },
       {
         role: "user",
@@ -425,7 +447,10 @@ async function generate(
   });
 
   if (response.provenance) generation.completedAttempts.push({ attempt, provenance: response.provenance });
-  const parsed = parseMasterSections(interpretationText(response));
+  const raw = interpretationText(response);
+  const split = options.storyLens ? splitGenesisProseTrace(raw) : { prose: raw, trace: [] };
+  const parsed = parseMasterSections(split.prose);
+  const genesisLayerTrace = options.storyLens ? auditGenesisLayerTrace(genesisLayers, split.trace, parsed.text) : undefined;
   const finalText = parsed.text;
   const generatedSections = parsed.sections;
   let fixedStarCoverageAudit: FixedStarNarrativeCoverageAudit | undefined;
@@ -466,9 +491,9 @@ async function generate(
     sections: generatedSections,
     methodContributions: synthesis.methodOutcomes.map(outcome => ({
       methodId: outcome.methodId,
-      sectionIds: generatedSections.map(s => s.id),
-      findingIds: outcome.evidenceIds,
-      contribution: outcome.contribution,
+      sectionIds: options.storyLens ? generatedSections.filter(s => genesisLayerTrace?.rows.some(r => r.layerId === outcome.methodId && s.text.replace(/\s+/g, " ").includes(r.quote.replace(/\s+/g, " ").trim()))).map(s => s.id) : generatedSections.map(s => s.id),
+      findingIds: options.storyLens ? genesisLayerTrace?.rows.filter(r => r.layerId === outcome.methodId).map(r => r.evidenceId) ?? [] : outcome.evidenceIds,
+      contribution: options.storyLens ? (genesisLayerTrace?.rows.find(r => r.layerId === outcome.methodId)?.contribution ?? (outcome.status === "interpreted" ? "Supplied to the AI; no matching narrative trace verified." : outcome.contribution)) : outcome.contribution,
     })),
     methodsReviewed: synthesis.sourceSnapshot.methodExecutionLedger.map(l => l.name),
   };
@@ -485,9 +510,10 @@ async function generate(
       : {}),
     narrativeAudit: {
       generation,
-      passed: true,
+      passed: genesisLayerTrace ? genesisLayerTrace.missing.length === 0 : true,
+      ...(genesisLayerTrace ? { genesisLayerTrace } : {}),
       attempts: attempt,
-      interpretedMethodIds: narrative.methodContributions.map(c => c.methodId),
+      interpretedMethodIds: genesisLayerTrace ? genesisLayerTrace.rows.map(r => r.layerId) : narrative.methodContributions.map(c => c.methodId),
       citedFindingIds: Array.from(new Set(narrative.sections.flatMap(s => s.findingIds))),
       validation: "direct-ai-prose" as const,
       inputCoverage: "complete-calculated-outcomes" as const,

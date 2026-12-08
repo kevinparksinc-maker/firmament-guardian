@@ -468,6 +468,11 @@ describe("Soul Journey Complete 23-Layer Matrix, Configuration Intelligence & Ac
     expect(callArg.messages).toHaveLength(2);
     expect(callArg.responseFormat).toEqual({ type: "json_object" });
     expect(callArg.messages[0].content).toBe(SOUL_JOURNEY_SYSTEM_INSTRUCTIONS + "\n\n" + UNIVERSAL_COMMUNICATION_POLICY);
+    expect(String(callArg.messages[0].content)).toContain("GENESIS — MANDATORY 72-QUESTION STORY INVESTIGATION");
+    expect(String(callArg.messages[1].content)).toContain("ALL 72 QUESTIONS (VEDIC LENS)");
+    expect(String(callArg.messages[1].content)).toContain("72. [The Historian's Final Synthesis]");
+    expect(String(callArg.messages[1].content)).toContain("CHART-MATCHED PLANET-IN-HOUSE KNOWLEDGE");
+    expect(String(callArg.messages[1].content)).toContain("GENESIS TIMING DEPTH");
 
     expect(reading.lens).toBe("karmic_evolution");
     expect(reading.weighting).toEqual({

@@ -135,7 +135,7 @@ export function MasterSynthesizerPanel({
   const evidencePercent = result ? Math.round(result.qualityAudit.groundedRatio * 100) : 0;
 
   const buildCacheKey = (resolvedQ: string) =>
-    `master-v1::${readingCacheIdentity(chart, selectedMode, resolvedQ)}::name=${birthName ?? ""}::eol=${endOfLifeDate ?? ""}`;
+    `master-genesis-72-v2::${readingCacheIdentity(chart, selectedMode, resolvedQ)}::name=${birthName ?? ""}::eol=${endOfLifeDate ?? ""}`;
 
   const handleSynthesize = (qToUse?: string, force = false) => {
     const resolvedQ = qToUse ?? question;
@@ -409,7 +409,7 @@ export function MasterSynthesizerPanel({
                   </span>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-mono text-emerald-400 bg-emerald-950/60 border border-emerald-800/60 flex items-center gap-1">
                     <ShieldCheck className="w-3 h-3" />
-                    {result.qualityAudit.passed ? `${evidencePercent}% Evidence Traced` : `Evidence Review Required · ${evidencePercent}% Traced`}
+                    {result.narrativeAudit?.genesisLayerTrace ? `${result.narrativeAudit.genesisLayerTrace.traced}/${result.narrativeAudit.genesisLayerTrace.expected} Layers Traced in Story` : `Calculation evidence: ${evidencePercent}% traced`}
                   </span>
                 </div>
 
@@ -640,10 +640,18 @@ export function MasterSynthesizerPanel({
                   </div>
                   <div className="p-3 rounded-xl bg-slate-900 border border-slate-800">
                     <span className="text-lg font-bold text-cyan-400 font-mono">{evidencePercent}%</span>
-                    <p className="text-[10px] text-slate-400 uppercase tracking-wider mt-0.5">Evidence Traced</p>
+                    <p className="text-[10px] text-slate-400 uppercase tracking-wider mt-0.5">Calculation Evidence Traced</p>
                   </div>
                 </div>
 
+                {result.narrativeAudit?.genesisLayerTrace && (
+                  <details className="rounded-xl border border-slate-800 p-3 text-xs text-slate-300">
+                    <summary className="cursor-pointer">Genesis story trace: {result.narrativeAudit.genesisLayerTrace.traced}/{result.narrativeAudit.genesisLayerTrace.expected} applicable layers</summary>
+                    <p className="mt-2">AI-attributed passages matched to supplied evidence IDs; not an independent check of interpretive accuracy.</p>
+                    {result.narrativeAudit.genesisLayerTrace.missing.length > 0 && <p className="mt-2 text-amber-300">Missing narrative traces: {result.narrativeAudit.genesisLayerTrace.missing.join(", ")}</p>}
+                    {result.narrativeAudit.genesisLayerTrace.rows.map(r => <div key={r.layerId} className="mt-2"><strong>{r.layerId}</strong><p>{r.contribution}</p><p className="italic">{r.quote}</p></div>)}
+                  </details>
+                )}
                 {result.narrativeAudit?.generation && (
                   <details className="rounded-xl border border-slate-800 p-3 text-xs text-slate-300">
                     <summary className="cursor-pointer">

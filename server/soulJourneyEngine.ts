@@ -1,3 +1,5 @@
+import { buildGenesisLayerSynthesis, auditGenesisLayerTrace, type GenesisLayerTraceAudit } from "./genesisLayerSynthesis";
+import { buildGenesisStoryInquiry, genesisStorySystem, formatGenesisPlacementKnowledge } from "./genesisStoryMode";
 import type { ChartResult } from "./astronomy";
 import { normalizeLongitude, formatLongitude, ZODIAC_SIGNS } from "../shared/hybrid";
 import { buildPlanetPersonaMatrix } from "../shared/planetPersonaMatrix";
@@ -367,6 +369,7 @@ export interface SoulJourneyReading {
   vedicAnchors: SoulJourneyAnchors;
   evidenceLedger: SoulJourneyEvidenceLedger;
   fixedStarCoverageAudit?: FixedStarNarrativeCoverageAudit;
+  genesisLayerTrace?: GenesisLayerTraceAudit;
   telemetry: SoulJourneyTelemetry;
 }
 
@@ -536,7 +539,7 @@ READER-FACING PROSE RULES (strictly enforced on controllingThesis, soulEvolution
 - Put evidence IDs, layer keys, planet/sign/house/star names, Sanskrit terms (Dharma, Artha, Kama, Moksha, Purushartha, Varga, etc.), and technical jargon STRICTLY inside stackedWitnesses, interconnectedConfiguration, leadingVedicEvidence, westernArchetypalBridge, supportingLayers, and findingIds.
 - Keep titles, summaries, and chapter prose completely natural, deeply human, and down-to-earth — ZERO corporate/diplomatic buzzwords, ZERO star-glossary lists, ZERO technical/academic/clinical jargon.
 - DO KEEP readable calendar years (e.g., 1961–1978) and readable age ranges (e.g., ages 3–20) in Chapter 5 and Chapter 6 when birth time is known—chronological dates and ages are plain human language, NOT astrology jargon!
-- Write directly to "you" in flowing paragraphs with ZERO bullet lists, ZERO textbook definitions, and ZERO banned clichés. End Section 6 on one sharp sentence belonging strictly to this chart.`;
+- Write directly to "you" in flowing paragraphs with ZERO bullet lists, ZERO textbook definitions, and ZERO banned clichés. End Section 6 on one sharp sentence belonging strictly to this chart.\n\n${genesisStorySystem("vedic")}`;
 
 export function resolveCurrentDashaSnapshot(
   chart: ChartResult,
@@ -1618,6 +1621,8 @@ export function buildSoulJourneyDossier(
     `---`,
     `# PART A — PERMANENT BIRTH-CHART ARCHITECTURE (COMPLETE NATAL EVIDENCE MATRIX)`,
     ``,
+    formatGenesisPlacementKnowledge(dossier),
+    ``,
     `## A1. INTERCONNECTED PLANETARY CONFIGURATIONS`,
     ...interconnectedConfigurations.map(formatInterconnectedConfig),
     ``,
@@ -1648,7 +1653,7 @@ export function buildSoulJourneyDossier(
     ...(detectedYogaRecords.length
       ? detectedYogaRecords.map(
           y =>
-            `- [vedic-yoga:${y.yogaId}] **${y.name}** (${y.status}): ${y.classicalExplanation} Limitation/Modification: ${y.cancellationOrModificationNote}`
+            `- [vedic-yoga:${y.yogaId}] **${y.name}** (${y.status}): ${y.classicalExplanation} Human meaning: ${y.humanRealitySynthesis} Limitation/Modification: ${y.cancellationOrModificationNote}`
         )
       : [`- Evaluated classical Vedic yoga ruleset: 0 qualifying yogas formed on this chart.`]),
     ``,
@@ -1711,6 +1716,7 @@ export function buildSoulJourneyDossier(
     ``,
     `---`,
     `# PART B — ${isHistoricalProfile ? "CLOSING RECORDED CHAPTER (HISTORICAL PROFILE)" : "EVALUATION-DATE STANDPOINT (SEPARATED FROM PERMANENT BLUEPRINT)"}`,
+    `Age at evaluation (completed years, from supplied birth date): ${Math.max(0, Math.floor((effectiveAsOf.getTime() - Date.parse(chart.utc)) / (365.25 * 86_400_000)))}. Interpret the current period in that developmental context.`,
     `Evaluation Date: ${dasha.asOfDate} (Scope: ${mode.toUpperCase()}${isHistoricalProfile ? `, Historical End-of-Life Date: ${endOfLifeDate}` : ""})`,
     ...(dasha.available && dasha.currentMahadasha
       ? [
@@ -2281,6 +2287,11 @@ export async function generateSoulJourneyReading(
       : `6. FIXED-STAR DISCIPLINE: 0 active fixed-star planetary contacts formed; do NOT inject passive fixed-star placements into the reading.`;
 
   const methodDossier = stringifyEvidence(interpretationEvidence(synthesis));
+  const genesisLayers = Array.from(new Map([
+    ...synthesis.methodOutcomes.map(m => ({ id: m.methodId, label: m.methodName, status: m.status as string, evidenceIds: m.evidenceIds })),
+    ...evidenceLedger.matrixLayers.map(l => ({ id: l.layerKey, label: l.label, status: l.status as string, evidenceIds: l.evidenceIds })),
+  ].map(l => [l.id, l] as const)).values());
+  const genesisLayerContract = buildGenesisLayerSynthesis(genesisLayers, "json");
   const baseUserPrompt = [
     `# AUTHORITATIVE SINGLE-PACKET SOUL JOURNEY EVIDENCE BRIEF`,
     `Inquiry: "${question}"`,
@@ -2290,6 +2301,9 @@ export async function generateSoulJourneyReading(
     ``,
     `## COMPLETE CALCULATED METHOD EVIDENCE — consider all applicable methods without changing the 70/30 conclusion lens`,
     methodDossier,
+    ``,
+    buildGenesisStoryInquiry("vedic"),
+    genesisLayerContract,
     ``,
     `## MANDATORY SYNTHESIS INSTRUCTIONS`,
     `1. Lead with Part 0 (Deterministic Configuration Intelligence): let the Core Human Portrait (Sun, Moon, Rising and their tightest aspects), #1–#3 ranked configurations, tightest planetary friction aspects, peak vs. drained house/planet polarities, and detected Vedic Yogas drive your controllingThesis and Chapters 1–4. Make the real human being in this chart unmistakable on the page — never bury their emotional core, creative fire, daily perfectionism, or key tensions behind corporate buzzwords.`,
@@ -2307,6 +2321,7 @@ export async function generateSoulJourneyReading(
           ? `Natal-only scope at evaluation date ${anchors.dasha.asOfDate}: ground Chapter 6 strictly in the active Dasha period and natal blueprint without inventing live sky transits.`
           : `Active timing standpoint at ${anchors.dasha.asOfDate}: connect the active Dasha and Part B transits to natal configurations without letting current timing redefine lifetime destiny.`
     }`,
+    `GENESIS TIMING DEPTH: In Chapter 5 give each supplied eligible major period a distinct connected paragraph or developed passage, including its actual ages/years, traditional significance, natal lord-specific condition, and ordinary age-appropriate human expression. Do not skip later periods or present future events as facts. In Chapter 6 explain both active lords, their interaction and the specific developmental stage, without generic debt or crisis assumptions. Allow Chapter 5 extra space beyond other chapters.`,
     activeStarInstruction,
     `7. In "findingIds", copy ONLY verbatim IDs from this complete lossless allowed list: ${allowedFindingIds.join(", ")}.`,
     `8. Return ONE valid JSON object matching the exact schema. FINAL VOICE CHECK: Write ALL reader-facing text in warm, soulful, honest, straight-talking everyday English — like sitting across a kitchen table telling a real person the truth about their life. Zero stiff corporate phrases ("Creative Sovereignty", "strategic friction", "professional arena", "clear-eyed diplomacy", "disciplined resource stewardship", "pivotal negotiations", "principled dissent", "magnanimous authority", "institutional inertia"), zero big academic words, zero Sanskrit terms, zero clinical jargon, zero planet/sign/house/star names in prose, and zero banned clichés. Give MORE concrete real-life detail in simple words anyone immediately understands, while preserving readable calendar years and age ranges in Chapter 5.`,
@@ -2331,6 +2346,7 @@ export async function generateSoulJourneyReading(
     failures: ["No generation attempt completed."],
   };
   let bestScore = -1;
+  let bestGenesisTrace: GenesisLayerTraceAudit | undefined;
   let totalInputTokens = 0;
   let totalOutputTokens = 0;
   let hasTokenTelemetry = false;
@@ -2355,6 +2371,9 @@ export async function generateSoulJourneyReading(
           `Dasha Timeline Reference: ${compactDashaReference}`,
           `Complete calculated method evidence:`,
           methodDossier,
+          markdown,
+          buildGenesisStoryInquiry("vedic"),
+          genesisLayerContract,
           `Allowed findingIds: ${allowedFindingIds.join(", ")}`,
           ``,
           `## PREVIOUS DRAFT JSON (KEEP EVERY PASSING CHAPTER, CALENDAR YEAR RANGE, AND ALREADY-SYNTHESIZED STAR THEME INTACT — DO NOT SHORTEN OR DELETE ALREADY-COVERED CONTENT)`,
@@ -2364,7 +2383,7 @@ export async function generateSoulJourneyReading(
           correctionFeedback,
           ``,
           `## CRITICAL SURGICAL EDIT RULES`,
-          `1. Keep ALL 6 chapters and ALL already-covered themes, calendar year ranges, and age ranges from the previous draft JSON intact—only fix the specific flagged items above.`,
+          `1. Keep ALL 6 chapters and ALL already-covered themes, calendar year ranges, and age ranges from the previous draft JSON intact—fix the specific flagged items above without dropping the Genesis-derived human meaning.`,
           `2. Replace any flagged kill-list cliché or astrology jargon verbatim in reader-facing prose (never name planets, zodiac signs, houses, degrees, or fixed stars in reader-facing paragraphs; keep technical summaries inside "westernArchetypalBridge" and verbatim IDs in "findingIds").`,
           `3. Keep the core planetary human portrait primary; let corroborated fixed-star themes support the reading naturally in plain everyday English rather than dominating it. Return ONE valid JSON object matching the exact schema.`,
         ].join("\n")
@@ -2377,7 +2396,7 @@ export async function generateSoulJourneyReading(
         synthesis,
         {
           responseFormat: { type: "json_object" },
-          maxTokens: 8192,
+          maxTokens: 16384,
           timeoutMs: 120_000,
           messages: [
             { role: "system", content: SOUL_JOURNEY_SYSTEM_INSTRUCTIONS },
@@ -2415,6 +2434,7 @@ export async function generateSoulJourneyReading(
       mandatoryGaps
     );
 
+    const genesisTrace = auditGenesisLayerTrace(genesisLayers, (parsedJson as Record<string, unknown>).genesisLayerTrace, structured.sections.map(s => s.prose).join("\n"));
     const validation = validateSoulJourneyDraft(structured, rawText, {
       dashaAvailable: anchors.dasha.available,
       isHistoricalProfile: anchors.dasha.isHistoricalProfile,
@@ -2434,13 +2454,14 @@ export async function generateSoulJourneyReading(
 
     const attemptScore =
       (runtimeValidation.passed ? 100_000 : 0) -
-      actionableFailures.length * 500;
+      actionableFailures.length * 500 + genesisTrace.traced;
 
     if (attemptScore >= bestScore || !lastStructured) {
       bestScore = attemptScore;
       lastResponse = response;
       generation.selectedAttempt = attempts;
       lastStructured = structured;
+      bestGenesisTrace = genesisTrace;
       lastValidation = runtimeValidation;
     }
 
@@ -2450,7 +2471,7 @@ export async function generateSoulJourneyReading(
 
     if (attempts < MAX_ATTEMPTS) {
       previousDraftJson = rawText;
-      correctionFeedback = actionableFailures.map((f, i) => `${i + 1}. ${f}`).join("\n");
+      correctionFeedback = [...actionableFailures, ...(genesisTrace.missing.length ? [`Genesis trace missing these applicable layers: ${genesisTrace.missing.join(", ")}. Add their distinct human meanings to prose and supply valid trace rows.`] : [])].map((f, i) => `${i + 1}. ${f}`).join("\n");
     }
   }
 
@@ -2458,6 +2479,7 @@ export async function generateSoulJourneyReading(
     throw new Error("SOUL_JOURNEY_FAILED: Unable to produce a Soul Journey reading.");
   }
 
+  if (bestGenesisTrace?.missing.length) lastStructured.gaps.push(`Genesis interpretation trace incomplete: ${bestGenesisTrace.traced}/${bestGenesisTrace.expected} applicable layers linked to reader-facing prose; missing ${bestGenesisTrace.missing.join(", ")}.`);
   const finalValidation: SoulJourneyValidationResult = {
     ...lastValidation,
     attempts,
@@ -2576,6 +2598,7 @@ export async function generateSoulJourneyReading(
       sectionSupportMap,
     },
     fixedStarCoverageAudit,
+    genesisLayerTrace: bestGenesisTrace,
     telemetry,
   };
 }
