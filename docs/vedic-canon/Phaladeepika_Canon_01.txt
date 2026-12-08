@@ -1,0 +1,131 @@
+THE ABSOLUTE | VEDIC CANON
+Entry 001 — Phaladeepika (Mantreshvara)
+SOURCE REGISTER AND INITIAL DOCTRINE EXTRACTS
+Prepared 2026-12-07
+
+STATUS: Partial source intake. This is an original English reference document, not a reproduction of the complete book or a verified critical edition. The complete source is linked below. The English translation's redistribution rights are unconfirmed. Do not mark the full text as ingested.
+
+PRIMARY SOURCES
+English: V. Subrahmanya Sastri, first edition 1937; online edition 1950. Full 28-chapter index:
+https://www.wisdomlib.org/hinduism/book/phaladeepika-by-mantreswara-text-and-translation
+The site's text is unproofread OCR; verify verse readings against its page scans before marking doctrines fully verified.
+Original Sanskrit: https://sa.wikisource.org/wiki/फलदीपिका
+Wikisource edition metadata and transcription licensing must be retained if that transcription is used. The ancient work itself is public domain.
+Alternative Sanskrit reading index: https://verseandplace.com/read/phaladipika
+
+CHAPTER MAP (ALL 28 CHAPTERS)
+01 Definitions and signs
+02 Planets and their varieties
+03 Zodiac divisions
+04 Sixfold planetary strength
+05 Profession and livelihood
+06 Yogas and their effects
+07 Royal yogas
+08 Planetary house results
+09 Ascendant and sign results
+10 Marriage and seventh house
+11 Historical teachings on women's horoscopes
+12 Children
+13 Longevity (historical reference only; no individual lifespan predictions)
+14 Disease and rebirth (historical reference; not medical guidance)
+15 Method for judging houses
+16 Results of the twelve houses
+17 Death doctrines (historical reference only)
+18 Two-planet combinations
+19 Dashas and their results
+20 House-lord periods and subperiods
+21 Subdivision of periods
+22 Kalachakra Dasha
+23 Ashtakavarga
+24 Ashtakavarga results from Horasara
+25 Upagrahas
+26 Transits
+27 Renunciation yogas
+28 Conclusion
+
+INITIAL DOCTRINE EXTRACTS
+The following are original paraphrases of inspected chapter text. They preserve conditions rather than treating placements as unconditional promises. Source status: online translation inspected; scan-level verification pending. These are not all doctrines in the chapters.
+
+PD-04-02 | Motional strength (Cheshta Bala)
+Condition: classical non-luminary planet in retrograde motion.
+Traditional result: increases motional strength. Assess dignity and outcome separately.
+Reference: 4.2; https://www.wisdomlib.org/hinduism/book/phaladeepika-by-mantreswara-text-and-translation/d/doc1621576.html
+
+PD-04-04-05 | Retrogradation versus dignity
+Condition: retrograde motion or strong rays, even when sign or division is unfavorable.
+Traditional result: strength can remain substantial; obscured rays may undermine strength even in otherwise favorable dignity. Retrogradation is not by itself an adverse result.
+Reference: 4.4–5; same chapter URL.
+
+PD-05-01 | Occupational judgment
+Condition: evaluate the strongest relevant reference among Ascendant, Moon and Sun; examine the Navamsa ruler of the relevant tenth lord for occupational indications.
+Reference: 5.1; https://www.wisdomlib.org/hinduism/book/phaladeepika-by-mantreswara-text-and-translation/d/doc1621577.html
+
+PD-05-05 | Mercury's Navamsa
+Condition: relevant tenth lord in a Mercury-ruled Navamsa.
+Traditional occupations: literary work, scriptural scholarship, clerical work and astrology; historical categories should be translated carefully into modern occupations.
+Reference: 5.5; same chapter URL.
+
+PD-05-07 | Venus's Navamsa
+Condition: relevant tenth lord in a Venus-ruled Navamsa.
+Traditional occupations: performing arts, poetry, ornaments, textiles and service to royalty.
+Reference: 5.7; same chapter URL.
+
+PD-05-09 | Strength of occupational ruler
+Condition: evaluate the ruler of the Navamsa occupied by the relevant tenth lord.
+Traditional result: stronger ruler favors easier earnings; weaker ruler reduces expected proceeds. The text also considers sign and aspect conditions when distinguishing local from foreign livelihood.
+Reference: 5.9; same chapter URL.
+
+PD-08-19 | Venus in tenth house
+Condition: natal Venus occupies tenth house.
+Traditional result: recognition, social support, favorable employment and leadership or elevated position. Integrate additional strength and affliction evidence before final judgment.
+Reference: 8.19; https://www.wisdomlib.org/hinduism/book/phaladeepika-by-mantreswara-text-and-translation/d/doc1621580.html
+
+PD-15-01-02 | House support and mixed evidence
+Condition: inspect lord, occupants and aspects, with relevant dignity and obscuration.
+Traditional result: benefic or lordly support can strengthen a house; unfavorable factors may weaken it; simultaneous opposing evidence calls for a mixed result.
+Reference: 15.1–2; https://www.wisdomlib.org/hinduism/book/phaladeepika-by-mantreswara-text-and-translation/d/doc1621587.html
+
+PD-15-05-06 | House affliction and mitigation
+Condition: house lord in difficult houses, difficult-house lords occupying the house, or combined affliction of house, lord and significator.
+Traditional result: obstacles in that house's affairs; benefic aspects can mitigate adverse configurations. Do not infer real-world harm from one indicator alone.
+Reference: 15.5–6; same chapter URL.
+
+PD-16-03 | Ascendant-lord condition
+Condition: Ascendant lord's dignity, associations and sign modality.
+Traditional result: supportive associations favor good social surroundings; own-sign placement is connected with remaining in one's native region; movable and fixed signs suggest movement and stability respectively, with dual signs giving mixed results.
+Reference: 16.3; https://www.wisdomlib.org/hinduism/book/phaladeepika-by-mantreswara-text-and-translation/d/doc1621588.html
+
+PD-19-02-03 | Dasha sequence and balance
+The listed Vimshottari planetary order from Krittika is Sun (6 years), Moon (10), Mars (7), Rahu (18), Jupiter (16), Saturn (19), Mercury (17), Ketu (7), Venus (20). The initial balance depends on the remaining portion of the natal Moon's mansion. Use only a valid calculated mansion and document the timing convention.
+Reference: 19.2–3; https://www.wisdomlib.org/hinduism/book/phaladeepika-by-mantreswara-text-and-translation/d/doc1621591.html
+
+PD-19-12-26 | Venus period
+Traditional favorable indications: material comforts, intellectual activities, commerce, travel, recognition and resources. The later passage also allows distress or separation involving relatives and elders. Do not claim the entire period is uniformly beneficial or adverse.
+Reference: 19.12, 19.26; same chapter URL.
+
+PD-20-26 | Conditioned Venus-period prosperity
+Condition: Venus in own or exaltation sign, in house 10, 11 or 12, not combust and not associated with a malefic.
+Traditional result: affluence, intellectual development and acclaim during Venus's period. If any required condition is missing, this specific combination must not be asserted.
+Reference: 20.26; https://www.wisdomlib.org/hinduism/book/phaladeepika-by-mantreswara-text-and-translation/d/doc1621592.html
+
+PD-20-29 | Subperiod relationship
+Condition: measure the subperiod lord's house relative to the major-period lord.
+Traditional result: themes of that relative house become relevant; the text treats relative houses 6, 8 and 12 as unfavorable. Consider other modifiers independently.
+Reference: 20.29; same chapter URL.
+
+PD-20-30 | Dignity and functional outcome
+Traditional doctrine: dignity modifies the effects of favorable and unfavorable planets differently; combustion is treated as weakening favorable outcomes. Do not equate strength with beneficence.
+Reference: 20.30; same chapter URL.
+
+INTEGRATION NOTES (EDITORIAL, NOT CLASSICAL VERSES)
+- Add these records to the Vedic Canon source register. They are initial entries, not full chapter ingestion.
+- Store source edition, chapter, verse, original-language text if lawfully acquired, paraphrase, conditions, exceptions, life domains, and verification state independently.
+- Use the application's fixed-firmament placements and Equal House calculation as configured. Label this as adaptation of traditional doctrine, not a conventional Jyotisha chart. If required traditional evidence is absent, mark the rule unresolved.
+- Separate strength, functional favorability, affliction, mitigation, house occupation, and Dasha timing. Keep distinct doctrines even when they disagree.
+- For the user-facing reading, explain actual traditional life domains (occupation, income, home, family, authority, opportunity and setbacks) rather than just personality. Present these as symbolic traditional claims, not scientifically validated forecasts.
+- Never claim an unavailable calculation or an unverified verse has been checked. Do not infer individual diagnoses, lifespan, death or guaranteed wealth from astrology.
+
+NEXT PUBLIC-DOMAIN ENGLISH SOURCE
+Brihat Jataka, Varahamihira, English translation by N. Chidambaram Iyer (1885). The Wellcome/Wikimedia edition is marked public domain; the complete 292-page scan is available from the file page below. Automated download was unsuccessful in this session, so the full text is not included here.
+https://wellcomecollection.org/works/afmgm695
+https://commons.wikimedia.org/wiki/File:The_Brihat_jataka_of_Varaha_Mihira_(IA_b2488442x).pdf

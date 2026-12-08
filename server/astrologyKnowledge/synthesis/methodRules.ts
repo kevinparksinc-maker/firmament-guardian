@@ -1,3 +1,4 @@
+import { classicalBhavaRule, CLASSICAL_BHAVA_SOURCE_ID, CLASSICAL_BHAVA_LIMITATION } from "../canon/classicalBhavaPhala";
 import { chineseMansionAtLongitude } from "../../../shared/lunar-mansion-framework";
 import { CHINESE_MANSIONS, CHINESE_MANSION_HISTORICAL_SOURCE, CUSTOM_XIU_REFLECTIONS } from "../canon/chineseMansions28";
 import { ZODIAC_SIGNS, normalizeLongitude , signAtLongitude as signAt } from "../../../shared/hybrid";
@@ -209,7 +210,8 @@ export function applyMethodRules(
     strength: FindingJudgment["strength"] = "moderate",
     extraEvidence: string[] = [],
     limitation?: string,
-    primaryEvidenceId?: string
+    primaryEvidenceId?: string,
+    sourceOverride?: { id: string; technique: string }
   ) {
     const id = primaryEvidenceId ?? evidence(index);
     requireValue(id, `No calculated evidence for ${layer.id} finding ${index}`);
@@ -217,9 +219,9 @@ export function applyMethodRules(
     const rule: CanonRuleApplication = {
       canonEvidenceId: `applied:${layer.id}:${index}:${output.length}`,
       ruleId,
-      sourceId: sourceIds[0] ?? "firmament-canon",
+      sourceId: sourceOverride?.id ?? sourceIds[0] ?? "firmament-canon",
       sourceTitle,
-      technique: layer.technique,
+      technique: sourceOverride?.technique ?? layer.technique,
       subject,
       statement: `${mechanism} → ${judgment}`,
       calculationEvidenceIds: ids,
@@ -418,6 +420,32 @@ export function applyMethodRules(
               (house === 7 && id.endsWith("angle-descendant"))
           )
         );
+        // Apply reviewed classical natal house teachings to actual local occupancy,
+        // not to a God View sector, transit house, or uncalculated horizon.
+        if (!event && layer.frame === "agent") {
+          const houseEvidenceId = `house-${house}`;
+          for (const occupant of occupants) {
+            const rule = classicalBhavaRule(occupant.name, house);
+            const planetEvidenceId = `planet-${occupant.name.toLowerCase()}`;
+            if (!rule || !layer.evidenceIds.includes(houseEvidenceId) ||
+                !snapshot.methodExecutionLedger.some(m => m.evidenceIds.includes(planetEvidenceId))) continue;
+            emit(
+              0,
+              `${occupant.name} · House ${house} · Classical Jyotisha`,
+              rule.teaching,
+              `Calculated local Equal House ${house} occupancy of ${occupant.name}; adapted classical natal rule`,
+              rule.id,
+              `Brihat Jataka, Varahamihira, N. Chidambaram Aiyar (1905), ${rule.verse}`,
+              domains[house],
+              rule.valence === "mixed" ? "neutral" : rule.valence,
+              "moderate",
+              [planetEvidenceId],
+              CLASSICAL_BHAVA_LIMITATION,
+              houseEvidenceId,
+              { id: CLASSICAL_BHAVA_SOURCE_ID, technique: "classical-bhava-phala" }
+            );
+          }
+        }
       }
       break;
     }

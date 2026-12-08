@@ -143,6 +143,15 @@ export const ASTROLOGY_SOURCES: AstrologySource[] = [
     ],
   },
   {
+    id: "brihat-jataka-iyer-1905",
+    name: "Brihat Jataka — N. Chidambaram Aiyar (1905), Chapter XX",
+    tradition: "vedic",
+    authorityType: "tradition",
+    url: "https://archive.org/details/brihatjataka00varaiala",
+    status: "active",
+    capabilities: ["classical-bhava-phala"],
+  },
+  {
     id: "tvam-jyotish",
     name: "Tvam Jyotish",
     tradition: "vedic",
