@@ -4,7 +4,8 @@ import fs from "fs";
 import path from "path";
 import { createServer } from "http";
 import { ENV, sessionConfiguration } from "./env";
-import { sameOriginGuard, securityHeaders } from "./security";
+import { rateLimit, sameOriginGuard, securityHeaders } from "./security";
+import { collectOwnerSourceFiles } from "./sourceArchive";
 import { applicationReadiness } from "./readiness";
 
 async function startServer() {
@@ -24,6 +25,44 @@ async function startServer() {
 
   app.get(["/health", "/healthz"], (_req, res) => {
     res.status(200).json({ ok: true });
+  });
+
+  // Authenticated private source export, not a public static archive.
+  app.get("/api/download-zip", rateLimit({ name: "owner-source-zip", limit: 3, windowMs: 60_000 }), async (req, res) => {
+    res.setHeader("Cache-Control", "private, no-store");
+    const secret = process.env.MANUS_JWT_SECRET?.trim() || process.env.JWT_SECRET?.trim();
+    if (!secret || secret.length < 32 || secret === "firmament-guardian-default-jwt-secret-key") {
+      res.status(503).json({ error: "Configure a private session signing secret before exporting source." });
+      return;
+    }
+    const { sdk } = await import("./sdk");
+    const owner = await sdk.authenticateRequest(req).catch(() => null);
+    if (!owner || owner.role !== "admin" || owner.isCron || (ENV.ownerOpenId && owner.openId !== ENV.ownerOpenId)) {
+      res.status(403).json({ error: "Project owner access required." });
+      return;
+    }
+    try {
+      const root = process.cwd();
+      const files = collectOwnerSourceFiles(root);
+      if (!files.length || !fs.existsSync(path.join(root, "client", "src", "App.tsx"))) {
+        res.status(503).json({ error: "Source files are unavailable in this deployment." });
+        return;
+      }
+      const { ZipArchive } = await import("archiver");
+      const archive = new ZipArchive({ zlib: { level: 5 } });
+      res.attachment("the-absolute-astrology-" + new Date().toISOString().slice(0, 10) + ".zip");
+      archive.on("error", (error: Error) => {
+        if (!res.headersSent) res.status(500).json({ error: "Source export failed." });
+        else res.destroy(error);
+      });
+      res.on("close", () => { if (!res.writableFinished) archive.abort(); });
+      archive.pipe(res);
+      for (const file of files) archive.file(path.join(root, file), { name: file });
+      await archive.finalize();
+    } catch (error) {
+      if (!res.headersSent) res.status(500).json({ error: "Source export failed." });
+      else res.destroy(error instanceof Error ? error : undefined);
+    }
   });
 
   // Readiness reports configuration, not an unverified claim that external services work.
