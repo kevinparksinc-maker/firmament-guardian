@@ -276,7 +276,7 @@ export function buildAstrologyEvidencePacket(
   chart: ChartResult,
   question: string,
   mode: "natal" | "transit" | "combined" = chart.readingScope,
-  options?: { birthName?: string }
+  options?: { birthName?: string; canonDossier?: ReturnType<typeof retrieveChartCanonDossier> }
 ): AstrologyEvidencePacket {
   const plan = planKnowledge(question, mode);
   const astro = runGenesisAstroPipeline(chart);
@@ -321,8 +321,10 @@ export function buildAstrologyEvidencePacket(
   lunarEvidence.push(...overlayEvidence);
   const classifiedFixedStars = classifyChartFixedStars(chart);
   const ruledHousesByPlanet = getHousesRuledByPlanet(chart);
+  // A single chart-specific Canon retrieval feeds all evidence in this packet.
+  const canonDossier = options?.canonDossier ?? retrieveChartCanonDossier(chart);
   const canonPlacementByBody = new Map(
-    retrieveChartCanonDossier(chart).placements.map(pl => [pl.body, pl])
+    canonDossier.placements.map(pl => [pl.body, pl])
   );
   // Active Fixed-Star Configurations ONLY (Passive house placements — even Royal Stars — are excluded from synthesis evidence).
   const fixedStarEvidence: EvidenceItem[] = classifiedFixedStars.activeConfigurations.map(fc => {
@@ -417,7 +419,6 @@ export function buildAstrologyEvidencePacket(
   );
   const { behavioralEvidence, lifeEventEvidence } =
     behavioralReportToEvidenceItems(behavioralReport);
-  const canonDossier = retrieveChartCanonDossier(chart);
   const canonEvidence = [
     ...canonDossierToEvidenceItems(canonDossier),
     ...seferYetzirahEvidence(chart, "natal"),
