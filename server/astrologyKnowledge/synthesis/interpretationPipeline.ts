@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { withUniversalCommunication } from "./communicationPolicy";
-import { GENESIS_SHARED_COMPOSITION, buildGenesisContributionIndex } from "../../genesisLayerSynthesis";
+import { GENESIS_SHARED_COMPOSITION, buildGenesisContributionIndex, genesisApplicableLayers, genesisLayerRole, auditGenesisSemanticReview, type GenesisLayerInput, type GenesisLayerTraceAudit, type GenesisSemanticReview } from "../../genesisLayerSynthesis";
 import { synthesisMethodLedger } from "./methodOutcomes";
 import { invokeLLM, type InvokeResult } from "../../_core/llm";
 import { READING_BEHAVIOR_DIRECTIVE } from "../../master-interpreter";
@@ -514,4 +514,44 @@ export async function runInterpretation(
       ...(response.fallbackReason ? { fallbackReason: response.fallbackReason } : {}),
     },
   };
+}
+
+
+/** Separate review of the finished prose; never trust the author's trace as semantic proof.
+ * One extra request only after the cheaper attribution gate is satisfied.
+ * A provider failure or partial judgment cannot become a successful review.
+ */
+export async function reviewGenesisNarrative(
+  synthesis: SynthesisResult, layers: readonly GenesisLayerInput[], audit: GenesisLayerTraceAudit,
+  prose: string, chartSpecificBrief: string
+): Promise<GenesisSemanticReview> {
+  const applicable = genesisApplicableLayers(layers);
+  const unverified = (status: "unavailable" | "not-run"): GenesisSemanticReview => ({
+    status, expected: applicable.length, supported: 0, missing: applicable.map(l => l.id), rows: [],
+  });
+  if (audit.missing.length) return unverified("not-run");
+  if (!applicable.length) return { status: "passed", expected: 0, supported: 0, missing: [], rows: [] };
+  try {
+    const response = await invokeLLM({
+      maxTokens: 8192,
+      timeoutMs: 120_000,
+      responseFormat: { type: "json_object" },
+      messages: [
+        { role: "system", content: "You are a separate skeptical astrology interpretation quality reviewer, not the original storyteller. Assess the symbolic interpretation against the supplied calculated and traditional evidence, not as verified biography. For EACH requested layer, examine ALL materially distinct chart-specific findings and decide whether the actual finished human prose correctly expresses their distinctive meanings, limitations and relationships with other methods. A label, generic personality statement, ID or unrelated quotation is insufficient. If any material independent contribution is missing or contradicted, mark partial or missing. Do not credit a claim merely because it is in the evidence brief. Do not rewrite the reading. Return JSON {reviews:[{layerId,status,evidenceId,quote,contribution}]} exactly one row per requested layer; status is supported, partial, missing or contradicted. Supported requires a meaningful verbatim clause of at least 35 characters from the finished prose, one exact eligible evidence ID, and an explanation of the layer's distinct contribution. Be conservative." },
+        { role: "user", content: stringifyEvidence({
+          requestedLayers: applicable.map(l => ({ id: l.id, role: genesisLayerRole(l.id), evidenceIds: l.evidenceIds })),
+          chartEvidence: interpretationEvidence(synthesis),
+          chartSpecificBrief,
+          finishedReaderProse: prose,
+        }) },
+      ],
+    });
+    const finish = response.choices?.[0]?.finish_reason;
+    if (finish && !["stop", "end_turn", "stop_sequence", "completed"].includes(finish.toLowerCase())) return unverified("unavailable");
+    const parsed = parseLlmJsonObject(interpretationText(response), "GENESIS_SEMANTIC_REVIEW_INVALID");
+    if (!parsed || typeof parsed !== "object" || !Array.isArray((parsed as Record<string, unknown>).reviews)) return unverified("unavailable");
+    return auditGenesisSemanticReview(layers, (parsed as Record<string, unknown>).reviews, prose, response.model);
+  } catch {
+    return unverified("unavailable");
+  }
 }
