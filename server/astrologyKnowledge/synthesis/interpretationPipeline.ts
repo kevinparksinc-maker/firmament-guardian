@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { withUniversalCommunication } from "./communicationPolicy";
+import { GENESIS_SHARED_COMPOSITION, buildGenesisContributionIndex } from "../../genesisLayerSynthesis";
 import { synthesisMethodLedger } from "./methodOutcomes";
 import { invokeLLM, type InvokeResult } from "../../_core/llm";
 import { READING_BEHAVIOR_DIRECTIVE } from "../../master-interpreter";
@@ -453,6 +454,17 @@ export async function runInterpretation(
       role: "system",
       content: READING_BEHAVIOR_DIRECTIVE,
     });
+  }
+  // The caller's schema, lens and scope remain authoritative. Append to an existing
+  // evidence message rather than introducing a new message or duplicating the raw chart.
+  const genesisEvidenceIndex = messages.findIndex(m => m.role === "user" && typeof m.content === "string");
+  if (genesisEvidenceIndex >= 0) {
+    const original = messages[genesisEvidenceIndex];
+    messages[genesisEvidenceIndex] = {
+      ...original,
+      content: original.content + "\n\n" + GENESIS_SHARED_COMPOSITION + "\n\n" +
+        ledgers.map(ledger => "Snapshot " + ledger.snapshotId + "\n" + buildGenesisContributionIndex(ledger.methodOutcomes ?? [])).join("\n\n"),
+    };
   }
   const requestedMaxOutputTokens =
     request.max_tokens ?? request.maxTokens ?? (isLifeStory ? 6000 : null);
