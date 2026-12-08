@@ -61,8 +61,11 @@ describe("public source and paid route security", () => {
     const index = source("./index.ts");
     const nav = source("../../client/src/components/GuardianNavigation.tsx");
     expect(index).not.toContain('app.get(["/the-absolute-astrology.zip"');
-    expect(index).not.toContain('"/api/download-zip"');
-    expect(nav).not.toContain("handleDownloadZip");
+    expect(index).toContain('app.get("/api/download-zip"');
+    expect(index).toContain('owner.role !== "admin"');
+    expect(index).toContain("owner.isCron");
+    expect(index).toContain("collectOwnerSourceFiles(root)");
+    expect(nav).toContain('user?.role === "admin"');
   });
   it("guards every provider-backed route with an AI spend budget", () => {
     const router = source("../routers.ts");
