@@ -459,10 +459,12 @@ describe("Soul Journey Complete 23-Layer Matrix, Configuration Intelligence & Ac
     expect(reading.gaps.some(g => /birth time|withheld/i.test(g))).toBe(true);
   });
 
-  it("uses a single authoritative packet (2 messages, no duplicated dossier) and attaches full model telemetry + passed deterministic validation", async () => {
+  it("uses an authoritative packet and one bounded coverage repair when the mock omits layer traces", async () => {
     const reading = await generateSoulJourneyReading(SAMPLE_CHART, "natal");
 
-    expect(mockInvokeLLM).toHaveBeenCalledTimes(1);
+    expect(mockInvokeLLM).toHaveBeenCalledTimes(2);
+    expect(String(mockInvokeLLM.mock.calls[1][0].messages[1].content)).toContain("GENESIS COVERAGE REPAIR");
+    expect(reading.genesisLayerTrace?.missing.length).toBeGreaterThan(0);
     const callArg = mockInvokeLLM.mock.calls[0][0];
     // Single authoritative packet: exactly [system, user], never spliced truncated Message 2
     expect(callArg.messages).toHaveLength(2);
@@ -490,9 +492,9 @@ describe("Soul Journey Complete 23-Layer Matrix, Configuration Intelligence & Ac
     expect(reading.telemetry.provider).toBe("gemini");
     expect(reading.telemetry.model).toBe("gemini-4-hydrogen");
     expect(reading.telemetry.fallbackUsed).toBe(false);
-    expect(reading.telemetry.inputTokens).toBe(4800);
-    expect(reading.telemetry.outputTokens).toBe(1450);
-    expect(reading.telemetry.attempts).toBe(1);
+    expect(reading.telemetry.inputTokens).toBe(9600);
+    expect(reading.telemetry.outputTokens).toBe(2900);
+    expect(reading.telemetry.attempts).toBe(2);
     expect(reading.telemetry.validation.verificationType).toBe("deterministic");
     expect(reading.telemetry.validation.passed).toBe(true);
     expect(reading.telemetry.validation.failures).toEqual([]);
