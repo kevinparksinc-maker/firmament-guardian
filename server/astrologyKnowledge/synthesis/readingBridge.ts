@@ -19,6 +19,7 @@ async function synthesizeChartForReadingUncached(
   synthesis: SynthesisResult;
   context: string;
   canonicalChart: ChartResult;
+  evidencePacket?: Awaited<ReturnType<typeof synthesizeSnapshotEvidence>>["evidencePacket"];
 }> {
   const input = {
     ...chart.input,
@@ -118,7 +119,7 @@ export async function synthesizeMasterSnapshot(
   mode: "natal" | "transit" | "combined",
   question: string
 ) {
-  const { canonicalChart, synthesis } = await synthesizeSnapshotEvidence(
+  const { canonicalChart, synthesis, evidencePacket } = await synthesizeSnapshotEvidence(
     snapshot,
     mode,
     question
@@ -131,6 +132,7 @@ export async function synthesizeMasterSnapshot(
       return (cachedContext ??= formatSynthesisContext(synthesis));
     },
     canonicalChart,
+    evidencePacket,
   };
 }
 
