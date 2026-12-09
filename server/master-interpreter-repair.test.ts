@@ -81,7 +81,7 @@ describe("Master Interpreter coordinated repair", () => {
     async mode => {
       let plans = 0;
       vi.mocked(invokeLLM).mockImplementation(async request => {
-        const system = String(request.messages[0].content);
+        const system = request.messages.map(m=>String(m.content)).join("\n");
         if (system.includes("silent first reader")) {
           plans++;
           if (plans === 1) return response("{broken");

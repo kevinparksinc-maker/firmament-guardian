@@ -23,6 +23,7 @@ import {
 import {
   interpretationText,
   interpretationEvidence,
+  prepareCanonicalEvidence,
   parseLlmJsonObject,
   runInterpretation,
   reviewGenesisNarrative,
@@ -2167,7 +2168,7 @@ export async function generateSoulJourneyReading(
     ])
   );
 
-  const methodDossier = stringifyEvidence(interpretationEvidence(synthesis));
+  const methodDossier = prepareCanonicalEvidence(synthesis).wire;
   const genesisLayers = mergeGenesisLayers([
     ...synthesis.methodOutcomes.map(m => ({ id: m.methodId, label: m.methodName, status: m.status as string, evidenceIds: Array.from(new Set([...m.evidenceIds, ...m.findingJudgments.map(f => f.id)])) })),
     ...evidenceLedger.matrixLayers.map(l => ({ id: l.layerKey, label: l.label, status: l.status as string, evidenceIds: l.evidenceIds })),

@@ -18,6 +18,7 @@ export type RunInterpretationOptions = {
 };
 
 export interface GenerationProvenance {
+  performance?: { preparationMs: number; providerMs: number; reviewMs: number; promptBytes: number; inputTokens: number | null; outputTokens: number | null };
   handoff?: { transportVerified: boolean; encoding: string; sha256: string; bytes: number; snapshots: Array<{ snapshotId: string; methods: number; findings: number; canon: number; allMethodsAccountedFor: boolean; allComputedMethodsInterpreted: boolean; unmatchedCanonRows: number; missingOutcomeIds: string[]; incompleteMethodIds: string[]; orphanFindingIds: string[]; retrieval?: {sourceRows:number; retainedIds:number; missingIds:string[]; conflictingIds:string[]; invalidLinkIds:string[]; exactRetentionPassed:boolean; linkIntegrityPassed:boolean}; localQualityPassed?: boolean; localGroundedRatio?: number }> };
   semanticReview?: GenesisSemanticReview;
   route: string;
@@ -41,7 +42,7 @@ export interface ReadingGenerationAudit {
   completedAttempts: Array<{ attempt: number; provenance: GenerationProvenance }>;
 }
 
-export function interpretationEvidence(synthesis: SynthesisResult) {
+function buildInterpretationEvidence(synthesis: SynthesisResult) {
   // Preserve every judgment and rule; shared-reference encoding removes repetition.
   const canon = Array.from(new Map(
     [...synthesis.canonApplications, ...synthesis.methodOutcomes.flatMap(method =>
@@ -198,6 +199,27 @@ export function interpretationEvidence(synthesis: SynthesisResult) {
   };
 }
 
+/** Synthesis results are server-owned immutable snapshots during a reading. Cache the complete packet, never a subset. */
+const evidenceCache = new WeakMap<SynthesisResult, ReturnType<typeof buildInterpretationEvidence>>();
+export function interpretationEvidence(synthesis: SynthesisResult) {
+  const cached = evidenceCache.get(synthesis);
+  if (cached) return cached;
+  const packet = buildInterpretationEvidence(synthesis);
+  evidenceCache.set(synthesis, packet);
+  return packet;
+}
+const preparedCache = new WeakMap<object, ReturnType<typeof prepareVerifiedEvidence>>();
+function cachedVerifiedEvidence(packet: object) {
+  const cached = preparedCache.get(packet);
+  if (cached) return cached;
+  const prepared = prepareVerifiedEvidence(packet);
+  preparedCache.set(packet, prepared);
+  return prepared;
+}
+export function prepareCanonicalEvidence(synthesis: SynthesisResult) {
+  return cachedVerifiedEvidence(interpretationEvidence(synthesis));
+}
+
 export function interpretationText(
   response: Awaited<ReturnType<typeof invokeLLM>>
 ) {
@@ -268,6 +290,7 @@ export async function runInterpretation(
   request: Request,
   layoutOrOptions: EvidenceLayout | RunInterpretationOptions = "complete"
 ): Promise<InvokeResult & { provenance?: GenerationProvenance }> {
+  const started = Date.now();
   const layout: EvidenceLayout =
     typeof layoutOrOptions === "string"
       ? layoutOrOptions
@@ -296,7 +319,7 @@ export async function runInterpretation(
     }
     // Check the exact canonical packet even when a caller supplies its own wrapper.
     if (basePackets.length) {
-      prepared = prepareVerifiedEvidence(basePackets.length === 1 ? basePackets[0] : basePackets);
+      prepared = basePackets.length === 1 ? cachedVerifiedEvidence(basePackets[0]) : prepareVerifiedEvidence(basePackets);
       if (!verifyEvidenceInMessages(prepared.wire, messages)) {
         messages.splice(firstUser + 1, 0, {role:"user",content:"COMPLETE VERIFIED CANON DOSSIER:\n"+prepared.wire});
       }
@@ -311,7 +334,7 @@ export async function runInterpretation(
       throw new Error(
         "PLACEMENT_SYNTHESIS_EVIDENCE_MISSING: Expected one placement packet."
       );
-    prepared = prepareVerifiedEvidence(basePackets[0] ?? interpretationEvidence(ledgers[0]));
+    prepared = cachedVerifiedEvidence(basePackets[0] ?? interpretationEvidence(ledgers[0]));
     messages[firstUser] = {
       ...placement,
       content:
@@ -370,6 +393,7 @@ export async function runInterpretation(
     transportVerified, encoding: prepared.encoding, sha256: prepared.sha256, bytes: prepared.bytes,
     snapshots: basePackets.map(packet => ({snapshotId:packet.snapshotId, methods:packet.canonWorkOrder.counts.methods, findings:packet.coverage.findingsIncluded, canon:packet.canon.length, allMethodsAccountedFor:packet.canonWorkOrder.allMethodsAccountedFor, allComputedMethodsInterpreted:packet.canonWorkOrder.allComputedMethodsInterpreted, unmatchedCanonRows:packet.canonWorkOrder.counts.unmatchedCanon, missingOutcomeIds:packet.canonWorkOrder.missingOutcomeIds, incompleteMethodIds:packet.canonWorkOrder.incompleteMethodIds, orphanFindingIds:packet.canonWorkOrder.orphanFindingIds, retrieval:packet.canonRetrievalAudit, localQualityPassed:packet.localQualityAudit?.passed, localGroundedRatio:packet.localQualityAudit?.groundedRatio}))
   } : undefined;
+  const providerStarted = Date.now();
   const response = await invokeLLM({
     ...request,
     ...(isLifeStory && request.max_tokens == null && request.maxTokens == null
@@ -377,6 +401,7 @@ export async function runInterpretation(
       : {}),
     messages: finalMessages,
   });
+  const providerFinished = Date.now();
   const finish = response.choices?.[0]?.finish_reason;
   if (
     finish &&
@@ -426,6 +451,7 @@ export async function runInterpretation(
     provenance: {
       ...(semanticReview ? { semanticReview } : {}),
       ...(handoff ? { handoff } : {}),
+      performance: { preparationMs: providerStarted-started, providerMs:providerFinished-providerStarted, reviewMs:Date.now()-providerFinished, promptBytes:Buffer.byteLength(serializedMessages,"utf8"), inputTokens:response.usage?.prompt_tokens ?? null, outputTokens:response.usage?.completion_tokens ?? null },
       route,
       evidenceLayout: layout,
       sourceSnapshotIds: ledgers.map(ledger => ledger.snapshotId).filter(id => Boolean(id)),

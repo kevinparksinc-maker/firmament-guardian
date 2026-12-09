@@ -26,7 +26,7 @@ describe("interpretation.generate knowledge gateway integration", () => {
   beforeEach(() => {
     mocked.invokeLLM.mockReset();
     mocked.invokeLLM.mockImplementation(async request => {
-      const system = request.messages.find((message: { role: string }) => message.role === "system")?.content || "";
+      const system = request.messages.map((message: { content: unknown }) => String(message.content)).join("\n");
       const plan = {
         threads: [
           { title: "Solar pattern", insight: "Fixture solar evidence.", evidence: ["Sun"], chapters: ["identity", "work-purpose"] },

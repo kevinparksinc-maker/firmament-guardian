@@ -1341,7 +1341,8 @@ function buildLifeStoryMultiLayerDossier(
   chart: ChartResult,
   synthesis: SynthesisResult,
   profection: ProfectionInfo,
-  dashaWindows: ChapterVimshottariWindows
+  dashaWindows: ChapterVimshottariWindows,
+  preparedCanon?: ReturnType<typeof retrieveChartCanonDossier>
 ): { markdown: string; layersIncluded: string[] } {
   const layersIncluded: string[] = [
     "Vimshottari Mahadasha & Antardasha Overlap",
@@ -1353,7 +1354,7 @@ function buildLifeStoryMultiLayerDossier(
 
   try {
     const personaMatrix = buildPlanetPersonaMatrix(chart);
-    const dossier = retrieveChartCanonDossier(chart);
+    const dossier = preparedCanon ?? retrieveChartCanonDossier(chart);
     const ruledMap = getHousesRuledByPlanet(chart);
     const preDetectedConfigs = buildNamedChartConfigurations(personaMatrix, ruledMap);
     const placementByBody = new Map(dossier.placements.map(pl => [pl.body, pl]));
@@ -1649,7 +1650,7 @@ export async function generateLifeStoryChapter(
   genesisPlan: LifeStoryPlan;
   dashaWindows: ChapterVimshottariWindows;
 }> {
-  const { synthesis, canonicalChart } = await synthesizeChartForReading(chart, "natal", "Life Story stage: " + chapterKey);
+  const { synthesis, canonicalChart, evidencePacket } = await synthesizeChartForReading(chart, "natal", "Life Story stage: " + chapterKey);
   chart = canonicalChart;
   const currentAge = calculatePersonAge(chart.input.date || "1990-01-01");
   const cycles = generatePlanetaryCycles(chart, currentAge);
@@ -1711,7 +1712,8 @@ export async function generateLifeStoryChapter(
     chart,
     synthesis,
     profection,
-    dashaWindows
+    dashaWindows,
+    evidencePacket?.canonDossier
   );
   if (stageProfections.length > 0 && !layersIncluded.includes("Stage-Wide Annual Profections")) {
     layersIncluded.push("Stage-Wide Annual Profections");

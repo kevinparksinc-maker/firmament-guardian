@@ -9,6 +9,16 @@ import { synthesisMethodLedger } from "./methodOutcomes";
 import { synthesizeMasterReading } from "./synthesizer";
 import type { SynthesisResult } from "./types";
 
+// Reuse only the Canon retrieval from the exact server-owned snapshot, not question-specific judgments or readings.
+const canonBySnapshot = new WeakMap<UnifiedMasterChartSnapshot, ReturnType<typeof retrieveChartCanonDossier>>();
+function snapshotCanon(snapshot: UnifiedMasterChartSnapshot, chart: ChartResult) {
+  const cached = canonBySnapshot.get(snapshot);
+  if (cached) return cached;
+  const canon = retrieveChartCanonDossier(chart);
+  canonBySnapshot.set(snapshot,canon);
+  return canon;
+}
+
 export async function synthesizeSnapshotEvidence(
   snapshot: UnifiedMasterChartSnapshot,
   mode: "natal" | "transit" | "combined",
@@ -24,7 +34,7 @@ export async function synthesizeSnapshotEvidence(
       "Master Chart snapshot is missing its canonical natal chart."
     );
   }
-  const packet = buildAstrologyEvidencePacket(canonicalChart, question, mode);
+  const packet = buildAstrologyEvidencePacket(canonicalChart, question, mode, { canonDossier: snapshotCanon(snapshot,canonicalChart) });
   const canonApplications = buildCanonRuleApplications(
     snapshot,
     packet.canonEvidence
@@ -35,7 +45,7 @@ export async function synthesizeSnapshotEvidence(
   const event = snapshot.transit?.framework;
   if (mode !== "natal" && event?.natal) {
     const eventCanon = [
-      ...canonDossierToEvidenceItems(retrieveChartCanonDossier(event.natal)),
+      ...canonDossierToEvidenceItems(snapshotCanon(event,event.natal)),
       ...seferYetzirahEvidence(event.natal, "natal"),
     ];
     canonApplications.push(...buildCanonRuleApplications(event, eventCanon).map(rule => ({

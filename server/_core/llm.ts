@@ -649,7 +649,12 @@ async function invokeGeminiInner(params: InvokeParams): Promise<InvokeResult> {
   for (let modelIdx = 0; modelIdx < modelCandidates.length; modelIdx++) {
     const model = modelCandidates[modelIdx];
     const hasFallbackModel = modelIdx < modelCandidates.length - 1;
-    const attemptTimeoutMs = hasFallbackModel
+    // Long narrative requests must have a real chance to finish on the first model.
+    // The outer provider deadline remains authoritative; immediate errors still fall back.
+    const longNarrative = (params.max_tokens ?? params.maxTokens ?? 4096) >= 8192;
+    const attemptTimeoutMs = hasFallbackModel && longNarrative
+      ? Math.max(1000, Math.floor(timeoutMs * 0.85))
+      : hasFallbackModel
       ? timeoutMs >= 35_000
         ? Math.min(timeoutMs, 40_000)
         : Math.min(timeoutMs, Math.max(Math.min(timeoutMs, 25_000), Math.floor(timeoutMs * 0.6)))
@@ -683,6 +688,8 @@ async function invokeGeminiInner(params: InvokeParams): Promise<InvokeResult> {
       }
       let timer: ReturnType<typeof setTimeout> | undefined;
       let onAbort: (() => void) | undefined;
+      const attemptController = new AbortController();
+      const attemptSignal = params.signal ? AbortSignal.any([params.signal,attemptController.signal]) : attemptController.signal;
       try {
         return await Promise.race([
           ai.models.generateContent({
@@ -691,7 +698,7 @@ async function invokeGeminiInner(params: InvokeParams): Promise<InvokeResult> {
             config: {
               maxOutputTokens: effectiveMaxTokens,
               ...(thinkingConfig ? { thinkingConfig } : {}),
-              ...(params.signal ? { abortSignal: params.signal } : {}),
+              abortSignal: attemptSignal,
               ...(systemInstruction ? { systemInstruction } : {}),
               ...(normalizedResponseFormat?.type === "json_object" || normalizedResponseFormat?.type === "json_schema"
                 ? { responseMimeType: "application/json" }
@@ -715,6 +722,7 @@ async function invokeGeminiInner(params: InvokeParams): Promise<InvokeResult> {
         ]);
       } finally {
         if (timer) clearTimeout(timer);
+        attemptController.abort();
         if (onAbort && params.signal) params.signal.removeEventListener("abort", onAbort);
       }
     };

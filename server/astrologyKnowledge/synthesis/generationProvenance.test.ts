@@ -33,13 +33,17 @@ it("records the exact assembled prompt fingerprint and provider response metadat
     "authoritative-packet"
   );
   const request = vi.mocked(invokeLLM).mock.calls[0][0];
-  expect(request.messages).toEqual([{ ...messages[0], content: messages[0].content + "\n\n" + UNIVERSAL_COMMUNICATION_POLICY }, messages[1]]);
+  expect(request.messages[0]).toEqual({role:"system",content:UNIVERSAL_COMMUNICATION_POLICY});
+  expect(request.messages[1]).toEqual(messages[1]);
+  expect(request.messages[2].content).toContain(messages[0].content);
+  expect(request.messages.filter(m=>m.role==="system")).toHaveLength(1);
   expect(result.provenance).toEqual({
     route: "SOUL_JOURNEY",
     evidenceLayout: "authoritative-packet",
     sourceSnapshotIds: ["test-snapshot"],
-    messageCount: 2,
-    promptChars: messages.reduce((sum, message) => sum + message.content.length, 0) + 2 + UNIVERSAL_COMMUNICATION_POLICY.length,
+    messageCount: request.messages.length,
+    promptChars: request.messages.reduce((sum, message) => sum + (typeof message.content === "string" ? message.content.length : JSON.stringify(message.content).length), 0),
+    performance: expect.objectContaining({ preparationMs:expect.any(Number), providerMs:expect.any(Number), reviewMs:expect.any(Number), promptBytes:expect.any(Number) }),
     promptSha256: createHash("sha256").update(JSON.stringify(request.messages)).digest("hex"),
     requestedMaxOutputTokens: 8192,
     provider: "gemini",
