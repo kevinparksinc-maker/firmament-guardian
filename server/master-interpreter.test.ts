@@ -63,7 +63,8 @@ describe("Master Interpreter prompt coverage", () => {
     const user = request.messages.find(message => message.role === "user")?.content ?? "";
     expect(system).toContain(MASTER_INTERPRETER_PROMPT);
     expect(system).not.toContain("What this means for you");
-    expect(request.messages.some(m=>m.role==="user" && m.content.includes("Follow the reading plan"))).toBe(true);
+    expect(user).toContain("READING PLAN (decided after reading the whole chart; follow it)");
+    expect(request.messages.filter(m=>m.role==="system")).toHaveLength(1);
     expect(user).toContain("CHART EVIDENCE SHEET");
     expect(user).toContain("READING PLAN");
     expect(user).toContain("Test thread");

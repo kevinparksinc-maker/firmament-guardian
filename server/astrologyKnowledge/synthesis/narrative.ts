@@ -9,7 +9,7 @@ import {
   mapRequestedPlacementsToCanonicalMeaning,
   type CanonicalPlacementMapping,
 } from "../../../shared/masterPlanetPersonaConfig";
-import { retrieveChartCanonDossier } from "../canon/retriever";
+import { snapshotCanon } from "./snapshotEvidence";
 import {
   buildNamedChartConfigurations,
   getHousesRuledByPlanet,
@@ -69,7 +69,9 @@ async function generate(
   if (canonicalChart) {
     try {
       const parsedEvalDate = options.evaluationDate ? new Date(options.evaluationDate) : undefined;
+      const dossier = snapshotCanon(synthesis.sourceSnapshot, canonicalChart);
       configIntelligence = buildConfigurationIntelligence(canonicalChart, {
+        canonDossier: dossier,
         ...(parsedEvalDate && Number.isFinite(parsedEvalDate.getTime())
           ? { asOf: parsedEvalDate }
           : {}),
@@ -79,7 +81,6 @@ async function generate(
 
       personaMatrix = buildPlanetPersonaMatrix(canonicalChart);
       canonicalMappings = mapRequestedPlacementsToCanonicalMeaning(canonicalChart, requestedActors);
-      const dossier = retrieveChartCanonDossier(canonicalChart);
       if (options.storyLens) genesisPlacementKnowledge = formatGenesisPlacementKnowledge(dossier);
       const ruledMap = getHousesRuledByPlanet(canonicalChart);
 

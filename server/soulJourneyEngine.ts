@@ -326,7 +326,7 @@ export interface SoulJourneyTelemetry {
   durationMs: number;
   attempts: number;
   generation?: ReadingGenerationAudit;
-  singleAuthoritativePacket: true;
+  singleAuthoritativePacket: boolean;
   evidenceCoverage: {
     totalMatrixLayers: number;
     calculatedCount: number;
@@ -2442,7 +2442,7 @@ export async function generateSoulJourneyReading(
     generation,
     durationMs: Date.now() - startMs,
     attempts,
-    singleAuthoritativePacket: true,
+    singleAuthoritativePacket: lastResponse.provenance?.handoff?.copies === 1,
     evidenceCoverage: {
       totalMatrixLayers: evidenceLedger.totalMatrixLayers,
       calculatedCount: evidenceLedger.calculatedCount,

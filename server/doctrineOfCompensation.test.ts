@@ -306,7 +306,8 @@ describe("Doctrine of Absence, Concentration & Compensation + Royal Star & Histo
         }
       );
 
-      expect(capturedSystem).toBe(ASTROLOGER_DIRECTIVE);
+      expect(capturedSystem.startsWith(ASTROLOGER_DIRECTIVE)).toBe(true);
+      expect(capturedSystem.split(ASTROLOGER_DIRECTIVE)).toHaveLength(2);
 
       expect(capturedUser).toContain("PART 0: DETERMINISTIC CONFIGURATION INTELLIGENCE");
       expect(capturedUser).toContain("Uranus");

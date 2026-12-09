@@ -11,7 +11,7 @@ import type { SynthesisResult } from "./types";
 
 // Reuse only the Canon retrieval from the exact server-owned snapshot, not question-specific judgments or readings.
 const canonBySnapshot = new WeakMap<UnifiedMasterChartSnapshot, ReturnType<typeof retrieveChartCanonDossier>>();
-function snapshotCanon(snapshot: UnifiedMasterChartSnapshot, chart: ChartResult) {
+export function snapshotCanon(snapshot: UnifiedMasterChartSnapshot, chart: ChartResult) {
   const cached = canonBySnapshot.get(snapshot);
   if (cached) return cached;
   const canon = retrieveChartCanonDossier(chart);

@@ -11,6 +11,21 @@ export function prepareVerifiedEvidence(value: unknown) {
     sha256: createHash("sha256").update(wire).digest("hex"), bytes: Buffer.byteLength(wire, "utf8") };
 }
 
+export function countEvidenceCopies(wire: string, messages: readonly { role: string; content: unknown }[]) {
+  if (!wire) return 0;
+  let copies = 0;
+  for (const m of messages) {
+    if (m.role !== "user" || typeof m.content !== "string") continue;
+    let offset = 0;
+    while (true) {
+      const index = m.content.indexOf(wire, offset);
+      if (index < 0) break;
+      copies++;
+      offset = index + wire.length;
+    }
+  }
+  return copies;
+}
 export function verifyEvidenceInMessages(wire: string, messages: readonly { role: string; content: unknown }[]) {
-  return messages.some(m => m.role === "user" && typeof m.content === "string" && m.content.includes(wire));
+  return countEvidenceCopies(wire,messages) > 0;
 }

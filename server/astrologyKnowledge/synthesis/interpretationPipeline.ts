@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { withUniversalCommunication, CREATOR_MASTER_PROMPT } from "./communicationPolicy";
-import { prepareVerifiedEvidence, verifyEvidenceInMessages } from "./handoffAudit";
+import { prepareVerifiedEvidence, verifyEvidenceInMessages, countEvidenceCopies } from "./handoffAudit";
 import { GENESIS_SHARED_COMPOSITION, buildGenesisContributionIndex, genesisApplicableLayers, genesisLayerRole, auditGenesisSemanticReview, type GenesisLayerInput, type GenesisLayerTraceAudit, type GenesisSemanticReview } from "../../genesisLayerSynthesis";
 import { synthesisMethodLedger } from "./methodOutcomes";
 import { prepareCanonWorkOrder } from "./canonWorkOrder";
@@ -19,7 +19,7 @@ export type RunInterpretationOptions = {
 
 export interface GenerationProvenance {
   performance?: { preparationMs: number; providerMs: number; reviewMs: number; promptBytes: number; inputTokens: number | null; outputTokens: number | null };
-  handoff?: { transportVerified: boolean; encoding: string; sha256: string; bytes: number; snapshots: Array<{ snapshotId: string; methods: number; findings: number; canon: number; allMethodsAccountedFor: boolean; allComputedMethodsInterpreted: boolean; unmatchedCanonRows: number; missingOutcomeIds: string[]; incompleteMethodIds: string[]; orphanFindingIds: string[]; retrieval?: {sourceRows:number; retainedIds:number; missingIds:string[]; conflictingIds:string[]; invalidLinkIds:string[]; exactRetentionPassed:boolean; linkIntegrityPassed:boolean}; localQualityPassed?: boolean; localGroundedRatio?: number }> };
+  handoff?: { transportVerified: boolean; copies: number; encoding: string; sha256: string; bytes: number; snapshots: Array<{ snapshotId: string; methods: number; findings: number; canon: number; allMethodsAccountedFor: boolean; allComputedMethodsInterpreted: boolean; unmatchedCanonRows: number; missingOutcomeIds: string[]; incompleteMethodIds: string[]; orphanFindingIds: string[]; retrieval?: {sourceRows:number; retainedIds:number; missingIds:string[]; conflictingIds:string[]; invalidLinkIds:string[]; exactRetentionPassed:boolean; linkIntegrityPassed:boolean}; localQualityPassed?: boolean; localGroundedRatio?: number }> };
   semanticReview?: GenesisSemanticReview;
   route: string;
   evidenceLayout: EvidenceLayout;
@@ -216,6 +216,16 @@ function cachedVerifiedEvidence(packet: object) {
   preparedCache.set(packet, prepared);
   return prepared;
 }
+const singleListCache = new WeakMap<object, ReturnType<typeof prepareVerifiedEvidence>>();
+function prepareCompleteList(packets: readonly object[]) {
+  if (packets.length !== 1) return prepareVerifiedEvidence(packets);
+  const packet = packets[0];
+  const cached = singleListCache.get(packet);
+  if (cached) return cached;
+  const prepared = prepareVerifiedEvidence(packets);
+  singleListCache.set(packet, prepared);
+  return prepared;
+}
 export function prepareCanonicalEvidence(synthesis: SynthesisResult) {
   return cachedVerifiedEvidence(interpretationEvidence(synthesis));
 }
@@ -356,7 +366,7 @@ export async function runInterpretation(
     const index = firstUser < 0 ? messages.length : firstUser + 1;
     messages.splice(index, 0, dossier);
   } else {
-    prepared = prepareVerifiedEvidence(basePackets.length ? basePackets : ledgers.map(interpretationEvidence));
+    prepared = prepareCompleteList(basePackets.length ? basePackets : ledgers.map(interpretationEvidence));
     const evidence = prepared.wire;
     const dossier = {
       role: "user" as const,
@@ -386,11 +396,13 @@ export async function runInterpretation(
   // Fingerprint the assembled messages at the shared handoff without retaining chart data or prompts.
   const finalMessages = withUniversalCommunication(messages);
   const serializedMessages = JSON.stringify(finalMessages);
-  const transportVerified = prepared ? verifyEvidenceInMessages(prepared.wire, finalMessages) : false;
+  const copies = prepared ? countEvidenceCopies(prepared.wire, finalMessages) : 0;
+  const transportVerified = copies > 0;
+  if (layout === "authoritative-packet" && prepared && copies !== 1) throw new Error(route + "_DUPLICATE_CANON_PACKET: expected exactly one full packet.");
   if (prepared && !transportVerified) throw new Error(route + "_CANON_HANDOFF_MISMATCH: the complete evidence packet was not preserved.");
   if (finalMessages.filter(m => m.role === "system").length !== 1 || finalMessages[0].content !== CREATOR_MASTER_PROMPT) throw new Error(route + "_MASTER_PROMPT_MISMATCH");
   const handoff: GenerationProvenance["handoff"] = prepared ? {
-    transportVerified, encoding: prepared.encoding, sha256: prepared.sha256, bytes: prepared.bytes,
+    transportVerified, copies, encoding: prepared.encoding, sha256: prepared.sha256, bytes: prepared.bytes,
     snapshots: basePackets.map(packet => ({snapshotId:packet.snapshotId, methods:packet.canonWorkOrder.counts.methods, findings:packet.coverage.findingsIncluded, canon:packet.canon.length, allMethodsAccountedFor:packet.canonWorkOrder.allMethodsAccountedFor, allComputedMethodsInterpreted:packet.canonWorkOrder.allComputedMethodsInterpreted, unmatchedCanonRows:packet.canonWorkOrder.counts.unmatchedCanon, missingOutcomeIds:packet.canonWorkOrder.missingOutcomeIds, incompleteMethodIds:packet.canonWorkOrder.incompleteMethodIds, orphanFindingIds:packet.canonWorkOrder.orphanFindingIds, retrieval:packet.canonRetrievalAudit, localQualityPassed:packet.localQualityAudit?.passed, localGroundedRatio:packet.localQualityAudit?.groundedRatio}))
   } : undefined;
   const providerStarted = Date.now();

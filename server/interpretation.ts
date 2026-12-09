@@ -867,7 +867,7 @@ export async function generateInterpretation(
 ) {
   const master = await buildMasterPipeline(chart, mode, question);
   const masterContext = formatCompactMasterGateContext(master);
-  const evidencePacket = buildAstrologyEvidencePacket(chart, question, mode);
+  const evidencePacket = master.evidencePacket ?? buildAstrologyEvidencePacket(master.canonicalChart, question, mode);
   const intelligence = `${masterContext}\n\n${buildChartMap(chart, mode)}\n\n${formatCompactEvidencePacket(evidencePacket)}\n\n${synthesisContext}`;
   const { analysis, planningAttempts } = await analyzeChart(chart, master.synthesis, mode, evidencePacket, synthesisContext);
   const narrated = await narrateMasterSynthesis(master.synthesis, question, formatCompactEvidencePacket(evidencePacket));
@@ -907,12 +907,9 @@ export async function generateChapter(
   const resolvedId = (legacyAliases[chapterId] ?? chapterId) as ReadingChapterId;
   const chapter = READING_CHAPTERS.find(item => item.id === resolvedId);
   if (!chapter) throw new Error("That reading chapter is not available.");
-  const master = await buildMasterPipeline(chart, mode, question || chapter.title);
-  const evidencePacket = buildAstrologyEvidencePacket(
-    chart,
-    `${question ? `User question: ${question}\n\n` : ""}Chapter focus: ${chapter.title}. ${chapter.focus}`,
-    mode
-  );
+  const chapterQuestion = `${question ? `User question: ${question}\n\n` : ""}Chapter focus: ${chapter.title}. ${chapter.focus}`;
+  const master = await buildMasterPipeline(chart, mode, chapterQuestion);
+  const evidencePacket = master.evidencePacket ?? buildAstrologyEvidencePacket(master.canonicalChart, chapterQuestion, mode);
   const facts = `${buildEvidenceSheet(chart, mode)}\n\n${formatCompactEvidencePacket(evidencePacket)}${synthesisContext ? `\n\n${synthesisContext}` : ""}`;
   const condensedChapters = completedChapters.map((c, idx) =>
     idx < completedChapters.length - 2 && c.length > 1600
@@ -961,7 +958,7 @@ export async function followUp(
   onGeneration?: (provenance: GenerationProvenance) => void
 ) {
   const master = await buildMasterPipeline(chart, mode, question);
-  const evidencePacket = buildAstrologyEvidencePacket(chart, question, mode);
+  const evidencePacket = master.evidencePacket ?? buildAstrologyEvidencePacket(master.canonicalChart, question, mode);
   const trimmedIntelligence =
     interpretation.intelligence.length > 4000
       ? interpretation.intelligence.slice(0, 4000) + "…"
