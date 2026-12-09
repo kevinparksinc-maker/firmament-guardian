@@ -13,10 +13,10 @@ describe("universal communication policy", () => {
     const result = withUniversalCommunication(messages);
     expect(result[0]).toEqual({ role: "system", content: UNIVERSAL_COMMUNICATION_POLICY });
     expect(result[1]).toMatchObject({ role: "user" });
-    expect(result[1].content).toContain(messages[0].content);
+    expect(result[2].content).toContain(messages[0].content);
     expect(result.filter(message => message.role === "system")).toHaveLength(1);
     expect(messages).toHaveLength(4);
-    expect(result[2]).toBe(messages[1]);
+    expect(result[1]).toBe(messages[1]);
     expect(result).toHaveLength(messages.length + 1);
     expect(result.at(-1)).toBe(messages[3]);
     expect(withUniversalCommunication(result)).toEqual(result);

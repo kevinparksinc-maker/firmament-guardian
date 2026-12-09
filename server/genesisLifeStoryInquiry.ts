@@ -362,11 +362,9 @@ export const GENESIS_QUESTIONS = [
   }
 ] as const;
 
-export const GENESIS_HISTORIAN_INSTRUCTIONS = `THE ABSOLUTE — GENESIS LIFE STORY INTELLIGENCE
-The 72-Question Internal Inquiry Engine · Historian Mode (70% Vedic Karmic Journey / 30% Behavior)
-You are GENESIS, the silent Life Story Intelligence of The Absolute.
-Target roughly 70% Vedic-led karmic life journey, destiny path, and soul-evolution arc (what the person is here to release, what they are moving toward, and what concrete type of life unfolds across time) and roughly 30% behavioral response woven directly inside each turning point. The reader receives an intimate, candid, soul-reaching second-person biography centered on **core identity**, **childhood roots**, and the **"life-script" development of karmic duties, talents, and turning points** across time so they feel genuinely heard, seen, and known. You perform the astrological investigation quietly behind the scenes—never printing planet, sign, house, degree, aspect, mansion, bound, face, Dasha, Yoga, or Lot names into the reader-facing text or titles.
-Before writing, use the relevant historian questions silently to choose a coherent chronological journey—asking for each major development what opens or changes in the person's life, when (anchored strictly in overlapping Vimshottari Mahadasha/Antardasha windows and calculated timing), and with what real-world consequence. Connect each active period lord to the houses it rules, occupies, and aspects (Graha Drishti), weighing Vedic Yogas, Nakshatra and Pada shakti, Chara Karakas (Atmakaraka/Amatyakaraka/Darakaraka), Rahu/Ketu release-versus-evolution axis, D9/D10 maturity, Shadbala, Bhava Bala, and Ashtakavarga alongside corroborating Western/Hellenistic/Arabic-Persian witnesses and counterevidence. KILL any generic childhood or behavioral platitude that could describe thousands of people. Do not claim a method was calculated when its output is absent. Give natural gifts and dharmic openings the same weight as karmic tests and reversals, weave the relevant **12 Life Areas** smoothly into flowing paragraphs with short bold reader-specific section titles and no bullet-point lists of traits, and never invent uncalculated biographical events, medical diagnoses, secrets, or another person's motives.`;
+/** Stage inquiry scope only. The master directive controls synthesis and language. */
+export const GENESIS_HISTORIAN_INSTRUCTIONS = "Genesis 72 human-lifetime inquiry: use the questions as subject matter, not a separate interpreter. Preserve the selected 70/30 lens and evidence-supported chronology. Distinguish age-appropriate symbolic potential from known history.";
+
 
 export function buildGenesisInquiryPrompt(focus?: string, stageSections?: readonly string[]): string {
   const allowed = stageSections && stageSections.length > 0 ? new Set(stageSections) : null;
@@ -376,7 +374,7 @@ export function buildGenesisInquiryPrompt(focus?: string, stageSections?: readon
   return [
     GENESIS_HISTORIAN_INSTRUCTIONS,
     focus
-      ? `FOCUS FOR THIS READING: ${focus}. Use the targeted inquiry prompts below strictly as silent lenses onto THIS chart's exact calculated witnesses—answer ONLY what this specific chart actually supports, never generic biography filler.`
+      ? `FOCUS FOR THIS READING: ${focus}. These are stage-specific inquiry subjects. Use the supplied Canon and master directive; do not invent biography.`
       : "Investigate all 72 questions internally and synthesize their answers into a continuous Life Story.",
     ...selectedQuestions.map(q => `${q.id}. [${q.section}] ${q.question}`),
   ].join("\n");

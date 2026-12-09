@@ -13,11 +13,14 @@ const STAGES: ReadonlyArray<{
   title: string;
   period: string;
 }> = [
-  { key: "childhood", title: "Birth, Parents, Childhood & School", period: "Early roots & school years" },
+  { key: "birth_origins", title: "Birth, Caregivers & Natural Temperament", period: "Before self-awareness" },
+  { key: "childhood", title: "Parents, Family, School & Early Talents", period: "Childhood & learning" },
   { key: "adolescence", title: "Gifts, Hobbies, Friends & Youth", period: "Adolescence & emerging passions" },
   { key: "early_adulthood", title: "Money, Career, Love & Independence", period: "Building adulthood" },
   { key: "adult_development", title: "Marriage, Children, Hardship & Rebuilding", period: "Tests, family & power" },
-  { key: "later_life", title: "Faith, Turning Points & Later Years", period: "Purpose, timing & legacy" },
+  { key: "later_life", title: "Maturity, Meaning, Wisdom & Legacy", period: "Later years" },
+  { key: "turning_points", title: "Lifetime Gifts, Archetypes & Self-Defeating Patterns", period: "Recurring themes across life" },
+  { key: "future_chapters", title: "The Road Ahead", period: "Future possibilities and timing" },
 ];
 
 export function LifeStoryInterpreter({ chart }: { chart: ChartResult }) {
@@ -76,7 +79,7 @@ export function LifeStoryInterpreter({ chart }: { chart: ChartResult }) {
             <span className="mt-1 block text-xs text-slate-400">{stage.period}{chapters[index] ? " · Ready" : ""}</span>
           </button>)}
         </div>
-        {story.isPending && <p role="status" className="flex items-center gap-2 text-sm text-fuchsia-200"><Loader2 className="h-4 w-4 animate-spin" />Stacking all chart layers for this life stage…</p>}
+        {story.isPending && <p role="status" className="flex items-center gap-2 text-sm text-fuchsia-200"><Loader2 className="h-4 w-4 animate-spin" />Synthesizing the prepared Canon for this life stage…</p>}
         {story.error && !story.isPending && (
           <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-rose-300">
             <span>{formatReadingError(story.error)}</span>
@@ -95,6 +98,8 @@ export function LifeStoryInterpreter({ chart }: { chart: ChartResult }) {
                 Stacked chart witnesses &amp; wired layers ({chapters[active].audit!.layersIncluded.length} layers active)
               </summary>
               <div className="mt-2.5 space-y-2.5">
+                {chapters[active].audit!.humanExperience && <p className="text-slate-200">Human experience topics traced: {chapters[active].audit!.humanExperience!.traced}/{chapters[active].audit!.humanExperience!.expected}. {chapters[active].audit!.humanExperience!.missing.length ? "Unverified: " + chapters[active].audit!.humanExperience!.missing.join(", ") : "No missing topic traces."} Traceability is not semantic proof.</p>}
+                {chapters[active].audit!.generation?.handoff && <p className="text-slate-300">Canon transport: {chapters[active].audit!.generation!.handoff!.transportVerified ? "verified intact" : "unverified"}. This does not establish complete interpretation.</p>}
                 {chapters[active].audit!.controllingThesis && (
                   <p className="text-slate-100"><strong className="text-fuchsia-200">Thesis:</strong> {chapters[active].audit!.controllingThesis}</p>
                 )}

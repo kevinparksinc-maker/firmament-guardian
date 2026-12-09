@@ -1,5 +1,6 @@
 import { ASTROLOGER_DIRECTIVE } from "./astrologerDirective";
 import { buildGenesisInquiryPrompt } from "./genesisLifeStoryInquiry";
+import { lifeExperienceTopics, auditLifeExperience, type LifeExperienceAudit } from "./lifeStoryExperience";
 import type { ChartResult } from "./astronomy";
 import { normalizeLongitude, formatLongitude, ZODIAC_SIGNS } from "../shared/hybrid";
 import { calculateArabicLots, type Sect } from "./utils/arabicLots";
@@ -1155,8 +1156,8 @@ export function parseLifeStoryPlan(
   const controllingThesis = controllingThesisRaw
     ? scrubNonHoraryAstrologyJargon(controllingThesisRaw.replace(/\s+/g, " "))
     : undefined;
-  const stackedWitnesses = asStrings(source.stackedWitnesses).slice(0, 8);
-  const killedGenericDrafts = asStrings(source.killedGenericDrafts).slice(0, 6);
+  const stackedWitnesses = asStrings(source.stackedWitnesses);
+  const killedGenericDrafts = asStrings(source.killedGenericDrafts);
 
   const arcRecord = asRecord(source.soulEvolutionArc);
   const arcReleasing = asText(arcRecord.releasing);
@@ -1277,6 +1278,7 @@ Return ONE valid JSON object (no Markdown outside the JSON object) with this exa
       "prose": "substantial connected second-person biographical paragraphs for this beat (~70% karmic life journey & soul evolution, ~30% behavioral choice inside the turning point)"
     }
   ],
+  "humanExperienceTrace": [{"topicId":"exact requested topic ID","status":"supported | insufficient-evidence","evidenceId":"exact supplied evidence ID","quote":"verbatim meaningful reader-facing passage","reason":"specific limitation if insufficient evidence"}],
   "gaps": ["important unsupported, uncertain, or unknown-birth-time limitations"]
 }
 
@@ -1332,6 +1334,7 @@ export interface LifeStoryChapterAudit {
     evolvingToward: string;
   };
   layersIncluded: string[];
+  humanExperience?: LifeExperienceAudit;
 }
 
 function buildLifeStoryMultiLayerDossier(
@@ -1408,7 +1411,7 @@ function buildLifeStoryMultiLayerDossier(
         dignity: trait.sovereigntyTier,
         shadbala: trait.shadbalaStatus,
         houseSupport: trait.houseSupportTier,
-        aspects: trait.activeAspects.slice(0, 4),
+        aspects: trait.activeAspects,
         savScore,
         bavScore,
       };
@@ -1509,7 +1512,7 @@ function buildLifeStoryMultiLayerDossier(
           const nakDetail = pl?.nakshatraRecord
             ? `${p.nakshatraName} P${p.nakshatraPada} (${p.nakshatraDeity}; ${pl.nakshatraRecord.shakti})`
             : `${p.nakshatraName} P${p.nakshatraPada} (${p.nakshatraDeity})`;
-          return `| ${p.planet} | ${p.formattedPosition} | Agent H${p.house}${ruledLabel}${godLabel}: ${p.houseArena.slice(0, 38)} | ${subLayers} | ${nakDetail} / D9 ${p.navamshaD9} | ${p.manzilName} | ${p.sovereigntyTier} / ${p.shadbalaStatus} (${p.houseSupportTier}) | ${p.activeAspects.slice(0, 4).join("; ") || "Unaspected"} |`;
+          return `| ${p.planet} | ${p.formattedPosition} | Agent H${p.house}${ruledLabel}${godLabel}: ${p.houseArena} | ${subLayers} | ${nakDetail} / D9 ${p.navamshaD9} | ${p.manzilName} | ${p.sovereigntyTier} / ${p.shadbalaStatus} (${p.houseSupportTier}) | ${p.activeAspects.join("; ") || "Unaspected"} |`;
         }),
       ].join("\n");
       sections.push(matrixTable);
@@ -1613,7 +1616,6 @@ function buildLifeStoryMultiLayerDossier(
     );
     const judgments = matchedOutcomes
       .flatMap(o => o.findingJudgments)
-      .slice(0, 6)
       .map(f => `- [${f.subject}] ${f.judgment}`);
     if (judgments.length > 0) {
       layersIncluded.push(target.label);
@@ -1736,7 +1738,7 @@ export async function generateLifeStoryChapter(
       ];
 
   const prompt = [
-    `# SILENT MULTI-LAYER VEDIC & CROSS-TRADITION ENGINE BRIEF FOR THIS LIFE STORY CHAPTER (DO NOT PRINT TECHNICAL TERMS TO THE READER)`,
+    `# LIFE STORY STAGE EVIDENCE AND SUBJECT SCOPE`,
     `Deliver a 70% Vedic-led karmic life journey & soul-evolution chapter paired with 30% behavioral response integrated inside the turning points—centering on core identity, childhood roots, karmic release-versus-evolution direction, and the life-script development of real-world openings, duties, talents, and turning points for the stage below.`,
     ``,
     `## CHAPTER IDENTITY & CALENDAR RANGE`,
@@ -1775,18 +1777,17 @@ export async function generateLifeStoryChapter(
       stageSections
     ),
     ``,
-    `## MANDATORY EXECUTION ORDER (SINGLE STRUCTURED JSON CALL)`,
-    `1. Lead with roughly 70% Vedic-led karmic life journey & soul-evolution unfolding: anchor major developments in the overlapping Vimshottari Mahadasha/Antardasha period lords (connecting houses ruled, occupied, and aspected by Graha Drishti), Vedic Yogas, Nakshatra/Pada shakti, Chara Karakas (Atmakaraka), Rahu/Ketu release-versus-evolution axis, D9/D10 maturity, Shadbala, and Ashtakavarga—using Western/Hellenistic/Arabic-Persian witnesses and counterevidence to judge domain and scale (private talent vs. organized work vs. public exposure).`,
-    `2. Integrate roughly 30% behavioral choice INSIDE each turning point—showing how a specific choice or reaction affects work, relationships, responsibility, or the karmic outcome. For infancy, emphasize surrounding household/family circumstances and distinguish later potential from events in that stage.`,
-    `3. Return ONE valid JSON object matching the exact schema in the system instructions: { "controllingThesis", "stackedWitnesses", "killedGenericDrafts", "soulEvolutionArc": { "releasing", "evolvingToward" }, "beats": [{ "period", "lifeDomain", "leadingVedicEvidence", "timingWindow", "corroborationOrLimitations", "behavioralResponse", "soulEvolutionShift", "configuration", "manifestation", "consequence", "timingBasis", "findingIds", "counterEvidenceIds", "prose" }], "gaps" }.`,
-    `4. In every beat's "findingIds", cite ONLY verbatim IDs from ${dashaWindows.available ? "the overlapping Vimshottari IDs above (e.g. vedic-dasha:md:..., vedic-dasha:ad:...)" : "the unknown-birth-time timing witness ([vedic-dasha-time-uncertain])"} and/or the delivered calculation/finding dossier. Order beats chronologically and develop every applicable timing window with its named astrological mechanisms.`,
-    `5. FINAL VOICE CHECK: Write every reader-facing word in warm, honest, straight-talking everyday English — like sitting across a kitchen table telling someone the real truth about their life. Explain traditional astrological terminology naturally. Give MORE concrete everyday detail (family, school, money, work, love, pressure, mistakes, and breakthroughs) in plain words anyone understands immediately.`,
+    `## HUMAN LIFETIME EXPERIENCE — SUBJECTS FOR THIS STAGE`,
+    ...lifeExperienceTopics(targetChapter.key).map(topic => `- ${topic.id}: ${topic.description}`),
+    `Use the master directive to weave these subjects into substantial connected chronological passages. Do not replace the human experience with a list of timing periods. Explicitly connect early traits, gifts and recurring patterns to later possibilities where supported; name the mechanisms and qualifications. For each requested topic return one humanExperienceTrace row: supported requires a verbatim quote from a beat and a valid evidenceId cited in that same beat; insufficient-evidence requires a specific reason, never fabricated personal history. The topics guide scope, not a competing interpretation method.`,
+    `## TECHNICAL OUTPUT CONTRACT`,
+    `Return the JSON schema specified in the feature response contract, including humanExperienceTrace. Preserve the selected 70/30 lens, chronological scope and exact supplied evidence IDs. Do not impose a separate writing method or length target.`,
   ].join("\n");
 
   const response = await runInterpretation("LIFE_STORY", synthesis, {
     responseFormat: { type: "json_object" },
-    maxTokens: 6000,
-    timeoutMs: 90_000,
+    maxTokens: 16384,
+    timeoutMs: 180_000,
     messages: [
       {
         role: "system",
@@ -1808,6 +1809,8 @@ export async function generateLifeStoryChapter(
     dashaWindows.evidenceIds,
     mandatoryGaps
   );
+  const humanExperience = auditLifeExperience(targetChapter.key, (parsed as Record<string, unknown>).humanExperienceTrace, plan.beats);
+  if (humanExperience.missing.length) plan.gaps.push("Human experience topics not traced in the written chapter: " + humanExperience.missing.join(", "));
   const content = plan.beats.map(beat => beat.prose).join("\n\n");
   if (!content.trim()) throw new Error("LIFE_STORY_EMPTY: The provider returned no chapter.");
 
@@ -1817,6 +1820,7 @@ export async function generateLifeStoryChapter(
     chapterMeta: targetChapter,
     audit: {
       generation: response.provenance,
+      humanExperience,
       ...(plan.controllingThesis ? { controllingThesis: plan.controllingThesis } : {}),
       ...(plan.stackedWitnesses?.length
         ? { stackedWitnesses: plan.stackedWitnesses }

@@ -696,6 +696,8 @@ export function LifeStoryDashboard({ chart, onSaveReading }: LifeStoryDashboardP
                             {generatedAudits[chapter.key].layersIncluded.length} layers active)
                           </summary>
                           <div className="mt-3 space-y-3">
+                            {generatedAudits[chapter.key].humanExperience && <div className="text-slate-200"><p>Human experience topics traced: {generatedAudits[chapter.key].humanExperience!.traced}/{generatedAudits[chapter.key].humanExperience!.expected}. Traceability is not semantic proof.</p>{generatedAudits[chapter.key].humanExperience!.missing.length > 0 && <p className="text-amber-200">Unverified topics: {generatedAudits[chapter.key].humanExperience!.missing.join(", ")}</p>}{generatedAudits[chapter.key].humanExperience!.limitations.map(item => <p key={item.id}>{item.id}: {item.reason}</p>)}</div>}
+                            {generatedAudits[chapter.key].generation?.handoff && <div className="text-slate-300"><p>Canon transport: {generatedAudits[chapter.key].generation!.handoff!.transportVerified ? "verified intact" : "unverified"}.</p>{generatedAudits[chapter.key].generation!.handoff!.snapshots.map(item => <p key={item.snapshotId}>{item.methods} methods · {item.findings} findings · {item.canon} Canon rules. {item.incompleteMethodIds.length ? "Incomplete local judgments: " + item.incompleteMethodIds.join(", ") : "No incomplete method judgments flagged."}</p>)}</div>}
                             {generatedAudits[chapter.key].generation && (
                               <p className="text-slate-300">
                                 {generatedAudits[chapter.key].generation?.provider ?? "Unknown provider"} ·{" "}

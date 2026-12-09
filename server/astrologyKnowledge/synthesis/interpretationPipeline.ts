@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { withUniversalCommunication } from "./communicationPolicy";
+import { withUniversalCommunication, CREATOR_MASTER_PROMPT } from "./communicationPolicy";
+import { prepareVerifiedEvidence, verifyEvidenceInMessages } from "./handoffAudit";
 import { GENESIS_SHARED_COMPOSITION, buildGenesisContributionIndex, genesisApplicableLayers, genesisLayerRole, auditGenesisSemanticReview, type GenesisLayerInput, type GenesisLayerTraceAudit, type GenesisSemanticReview } from "../../genesisLayerSynthesis";
 import { synthesisMethodLedger } from "./methodOutcomes";
 import { prepareCanonWorkOrder } from "./canonWorkOrder";
@@ -17,6 +18,7 @@ export type RunInterpretationOptions = {
 };
 
 export interface GenerationProvenance {
+  handoff?: { transportVerified: boolean; encoding: string; sha256: string; bytes: number; snapshots: Array<{ snapshotId: string; methods: number; findings: number; canon: number; allMethodsAccountedFor: boolean; allComputedMethodsInterpreted: boolean; unmatchedCanonRows: number; missingOutcomeIds: string[]; incompleteMethodIds: string[]; orphanFindingIds: string[] }> };
   semanticReview?: GenesisSemanticReview;
   route: string;
   evidenceLayout: EvidenceLayout;
@@ -280,6 +282,9 @@ export async function runInterpretation(
       `${route}_EVIDENCE_MISSING: No calculated synthesis was provided.`
     );
   const messages = [...request.messages];
+  // Keep the exact evidence transport independently of the model. Synthetic legacy callers without a real ledger remain explicitly unverified.
+  const basePackets = ledgers.every(l => l.sourceSnapshot && Array.isArray(l.methodOutcomes)) ? ledgers.map(interpretationEvidence) : [];
+  let prepared: ReturnType<typeof prepareVerifiedEvidence> | undefined;
   const firstUser = messages.findIndex(message => message.role === "user");
   if (layout === "authoritative-packet") {
     if (firstUser < 0) {
@@ -287,7 +292,13 @@ export async function runInterpretation(
         `${route}_EVIDENCE_MISSING: Authoritative packet layout requires a user evidence message.`
       );
     }
-    // Preserve the single lossless structured evidence packet supplied by the caller.
+    // Check the exact canonical packet even when a caller supplies its own wrapper.
+    if (basePackets.length) {
+      prepared = prepareVerifiedEvidence(basePackets.length === 1 ? basePackets[0] : basePackets);
+      if (!verifyEvidenceInMessages(prepared.wire, messages)) {
+        messages.splice(firstUser + 1, 0, {role:"user",content:"COMPLETE VERIFIED CANON DOSSIER:\n"+prepared.wire});
+      }
+    }
   } else if (layout === "placement-reference") {
     const placement = messages[firstUser];
     if (
@@ -298,29 +309,30 @@ export async function runInterpretation(
       throw new Error(
         "PLACEMENT_SYNTHESIS_EVIDENCE_MISSING: Expected one placement packet."
       );
+    prepared = prepareVerifiedEvidence(basePackets[0] ?? interpretationEvidence(ledgers[0]));
     messages[firstUser] = {
       ...placement,
       content:
         placement.content +
         "\n\nFULL CALCULATED CHART AND METHOD OUTCOMES:\n" +
-        stringifyEvidence(
-          interpretationEvidence(ledgers[0])
-        ),
+        prepared.wire,
     };
   } else if (focusedPlacement) {
     const packets = ledgers.map(ledger =>
       buildFocusedPlacementPacket(ledger, focusedPlacement)
     );
+    prepared = prepareVerifiedEvidence(packets);
     const dossier = {
       role: "user" as const,
       content:
         "FOCUSED PLACEMENT DOSSIER. Consider every applicable method, connecting agreement and tension to the selected placement. Respect frames, evidence IDs and method status. Never fill gaps from inference.\n" +
-        stringifyEvidence(packets),
+        prepared.wire,
     };
     const index = firstUser < 0 ? messages.length : firstUser + 1;
     messages.splice(index, 0, dossier);
   } else {
-    const evidence = stringifyEvidence(ledgers.map(interpretationEvidence));
+    prepared = prepareVerifiedEvidence(basePackets.length ? basePackets : ledgers.map(interpretationEvidence));
+    const evidence = prepared.wire;
     const dossier = {
       role: "user" as const,
       content:
@@ -349,6 +361,13 @@ export async function runInterpretation(
   // Fingerprint the assembled messages at the shared handoff without retaining chart data or prompts.
   const finalMessages = withUniversalCommunication(messages);
   const serializedMessages = JSON.stringify(finalMessages);
+  const transportVerified = prepared ? verifyEvidenceInMessages(prepared.wire, finalMessages) : false;
+  if (prepared && !transportVerified) throw new Error(route + "_CANON_HANDOFF_MISMATCH: the complete evidence packet was not preserved.");
+  if (finalMessages.filter(m => m.role === "system").length !== 1 || finalMessages[0].content !== CREATOR_MASTER_PROMPT) throw new Error(route + "_MASTER_PROMPT_MISMATCH");
+  const handoff: GenerationProvenance["handoff"] = prepared ? {
+    transportVerified, encoding: prepared.encoding, sha256: prepared.sha256, bytes: prepared.bytes,
+    snapshots: basePackets.map(packet => ({snapshotId:packet.snapshotId, methods:packet.canonWorkOrder.counts.methods, findings:packet.coverage.findingsIncluded, canon:packet.canon.length, allMethodsAccountedFor:packet.canonWorkOrder.allMethodsAccountedFor, allComputedMethodsInterpreted:packet.canonWorkOrder.allComputedMethodsInterpreted, unmatchedCanonRows:packet.canonWorkOrder.counts.unmatchedCanon, missingOutcomeIds:packet.canonWorkOrder.missingOutcomeIds, incompleteMethodIds:packet.canonWorkOrder.incompleteMethodIds, orphanFindingIds:packet.canonWorkOrder.orphanFindingIds}))
+  } : undefined;
   const response = await invokeLLM({
     ...request,
     ...(isLifeStory && request.max_tokens == null && request.maxTokens == null
@@ -404,6 +423,7 @@ export async function runInterpretation(
     ...response,
     provenance: {
       ...(semanticReview ? { semanticReview } : {}),
+      ...(handoff ? { handoff } : {}),
       route,
       evidenceLayout: layout,
       sourceSnapshotIds: ledgers.map(ledger => ledger.snapshotId).filter(id => Boolean(id)),
