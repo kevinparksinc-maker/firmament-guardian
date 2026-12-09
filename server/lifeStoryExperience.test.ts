@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auditLifeExperience, lifeExperienceTopics } from "./lifeStoryExperience";
+import { auditLifeExperience, lifeExperienceTopics, soulJourneyExperiencePrompt, auditSoulJourneyExperience } from "./lifeStoryExperience";
 describe("Life Story human experience coverage", () => {
   it("requires gifts, parents, learning, excellence, recurring patterns and archetypes in childhood", () => {
     const ids=lifeExperienceTopics("childhood").map(t=>t.id);
@@ -15,5 +15,26 @@ describe("Life Story human experience coverage", () => {
     expect(report.limitations.map(x=>x.id)).toContain("patterns");
     expect(report.status).toBe("incomplete");
     expect(auditLifeExperience("childhood",[good,good],beats).verified).not.toContain("gifts");
+  });
+});
+
+describe("Soul Journey whole-human scope", () => {
+  it("requires distinct family, talent, shadow and non-career karmic domains", () => {
+    const prompt = soulJourneyExperiencePrompt();
+    expect(prompt).toContain("mother/nurturing figure");
+    expect(prompt).toContain("Planetary strength measures capacity, not evolutionary importance");
+    expect(prompt).toContain("school projects");
+    expect(prompt).toContain("not an existing job");
+    expect(prompt).toContain("EVERY supplied major period");
+  });
+  it("rejects missing subjects, invented references and copied passages", () => {
+    const quote = "A long chart-grounded passage describing childhood temperament and how it might be experienced at home.";
+    const chapter = {pillar:"foundational-karma",prose:quote,findingIds:["known"]};
+    const row = {pillar:chapter.pillar,topicId:"temperament",status:"supported",quote,evidenceId:"known"};
+    const audit = auditSoulJourneyExperience([row,{...row,topicId:"parents"},{...row,topicId:"family",evidenceId:"invented"}],[chapter]);
+    expect(audit.verified).toEqual(["foundational-karma/temperament"]);
+    expect(audit.missing).toContain("foundational-karma/parents");
+    expect(audit.missing).toContain("foundational-karma/family");
+    expect(audit.missing).toContain("dharma-and-destiny/gifts");
   });
 });

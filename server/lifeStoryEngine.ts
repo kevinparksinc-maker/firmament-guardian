@@ -1,6 +1,6 @@
 import { ASTROLOGER_DIRECTIVE } from "./astrologerDirective";
 import { buildGenesisInquiryPrompt } from "./genesisLifeStoryInquiry";
-import { lifeExperienceTopics, auditLifeExperience, type LifeExperienceAudit } from "./lifeStoryExperience";
+import { lifeExperienceTopics, auditLifeExperience, HUMAN_LIFETIME_PRIORITY, type LifeExperienceAudit } from "./lifeStoryExperience";
 import type { ChartResult } from "./astronomy";
 import { normalizeLongitude, formatLongitude, ZODIAC_SIGNS } from "../shared/hybrid";
 import { calculateArabicLots, type Sect } from "./utils/arabicLots";
@@ -1781,6 +1781,7 @@ export async function generateLifeStoryChapter(
     ),
     ``,
     `## HUMAN LIFETIME EXPERIENCE — SUBJECTS FOR THIS STAGE`,
+    HUMAN_LIFETIME_PRIORITY,
     ...lifeExperienceTopics(targetChapter.key).map(topic => `- ${topic.id}: ${topic.description}`),
     `Use the master directive to weave these subjects into substantial connected chronological passages. Do not replace the human experience with a list of timing periods. Explicitly connect early traits, gifts and recurring patterns to later possibilities where supported; name the mechanisms and qualifications. For each requested topic return one humanExperienceTrace row: supported requires a verbatim quote from a beat and a valid evidenceId cited in that same beat; insufficient-evidence requires a specific reason, never fabricated personal history. The topics guide scope, not a competing interpretation method.`,
     `## TECHNICAL OUTPUT CONTRACT`,

@@ -65,3 +65,49 @@ export function auditLifeExperience(
     verification: "exact-quote-and-evidence-link-not-semantic-proof" as const};
 }
 export type LifeExperienceAudit = ReturnType<typeof auditLifeExperience>;
+
+/** Required human domains in the Soul Journey's existing chapter containers. */
+export const SOUL_JOURNEY_EXPERIENCE = {
+  "foundational-karma": ["temperament","parents","family","learning","peers","archetypes","patterns"],
+  "dharma-and-destiny": ["gifts","excellence","purpose","autonomy"],
+  "artha-karma-mastery": ["work","resources","adversity"],
+  "kama-moksha-legacy": ["love","parenting","wellbeing","legacy","continuity"],
+  "lifetime-dasha-arc": ["timing"],
+  "current-activation": ["timing","patterns","resources","love","work","purpose"]
+} as const satisfies Record<string, readonly LifeExperienceTopic[]>;
+
+export const HUMAN_LIFETIME_PRIORITY = "Karmic evolution is the whole human journey, not career advancement. Planetary strength measures capacity, not evolutionary importance. Prioritize the nodal axis, Atmakaraka, their rulers, condition, tensions and timing when explaining karmic development. Distinguish Dharma (meaning and ethics), Artha (material life), Kama (desire and relationships) and Moksha (inner freedom and release). Do not turn all four into professional ambition. Interpret private and public poles independently before connecting them. Strong vocational testimony belongs primarily in its own domain; a weak house or planet may carry a central developmental lesson. Never use a single dominant configuration to erase independent testimony. Age is a hard scope boundary: for children and adolescents emphasize temperament, parents, home, siblings, school, learning, friendships, play, emerging talents, identity and age-appropriate autonomy. Translate 10th-house and vocational symbolism into present responsibilities, authority figures, school projects and potential future abilities, not an existing job, career, professional reputation, marriage or parenthood. Clearly separate future adult possibilities from the person's present and past. Do not assume employment or family status at any age.";
+
+export function soulJourneyExperiencePrompt(): string {
+  return [
+    "## REQUIRED READER-FACING HUMAN EXPERIENCE",
+    HUMAN_LIFETIME_PRIORITY,
+    "The six chapter containers are not six short summaries. Give each assigned topic a substantial distinct narrative paragraph or more, normally 90–180 words when supported. Connect natural ability, ordinary lived expression, origins, constructive use, and challenges. Separately explore mother/nurturing figure, father/authority figure, home and siblings, school years and adolescence. Explain specific gifts and fields of excellence, distinct archetypes, and self-defeating patterns as trigger, response, consequence and alternative. In adult life address friendship, intimacy, material security, caregiving, adversity and inner development distinctly. Preserve all applicable methods and the 70/30 lens. Do not invent biography or guaranteed events. For not-yet-reached stages, write potential only, and discuss present relevance first.",
+    ...Object.entries(SOUL_JOURNEY_EXPERIENCE).map(([pillar, topics]) => pillar + ": " + topics.map(id => id + " — " + LIFE_EXPERIENCE_TOPICS[id]).join("; ")),
+    "In lifetime-dasha-arc give EVERY supplied major period its own substantial paragraph with exact lord, dates and ages, natal condition, activated life domains, gifts/challenges and transition. A date list is not an interpretation. Respect any historical end date.",
+    "Return top-level humanExperienceTrace: one row for each pillar/topic pair: {pillar, topicId, status:'supported', quote, evidenceId}, with a verbatim substantive passage from that chapter and a valid evidenceId in its findingIds; or {pillar, topicId, status:'insufficient-evidence', reason}, with a specific chart-data or age-scope limitation stated in that chapter. Do not substitute headings, repeated quotes or generic labels for actual coverage. Keep trace outside visible prose."
+  ].join("\n");
+}
+
+export function auditSoulJourneyExperience(raw: unknown, chapters: readonly {pillar: string; prose: string; findingIds: readonly string[]}[]) {
+  const rows = Array.isArray(raw) ? raw : [];
+  const normalize = (s: string) => s.replace(/\s+/g," ").trim();
+  const missing: string[] = [], limitations: string[] = [], verified: string[] = [];
+  const usedQuotes = new Set<string>();
+  for (const [pillar, topics] of Object.entries(SOUL_JOURNEY_EXPERIENCE)) {
+    const chapter = chapters.find(c=>c.pillar===pillar);
+    for (const topicId of topics) {
+      const key = pillar + "/" + topicId;
+      const matches = rows.filter(r=>r && typeof r==="object" && r.pillar===pillar && r.topicId===topicId);
+      if (!chapter || matches.length!==1) { missing.push(key); continue; }
+      const row = matches[0];
+      const prose = normalize(chapter.prose);
+      if (row.status==="insufficient-evidence" && typeof row.reason==="string" && normalize(row.reason).length>=25 && prose.includes(normalize(row.reason))) { limitations.push(key); continue; }
+      const quote=typeof row.quote==="string" ? normalize(row.quote) : "";
+      if (row.status==="supported" && quote.length>=80 && typeof row.evidenceId==="string" && chapter.findingIds.includes(row.evidenceId) && prose.includes(quote) && !usedQuotes.has(quote)) {
+        usedQuotes.add(quote); verified.push(key);
+      } else missing.push(key);
+    }
+  }
+  return {missing, limitations, verified};
+}

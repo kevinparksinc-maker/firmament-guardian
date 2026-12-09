@@ -1,6 +1,7 @@
 import { ASTROLOGER_DIRECTIVE } from "./astrologerDirective";
 import { buildGenesisLayerSynthesis, auditGenesisLayerTrace, mergeGenesisLayers, buildGenesisCoverageRepair, type GenesisLayerTraceAudit } from "./genesisLayerSynthesis";
 import { buildGenesisStoryInquiry, formatGenesisPlacementKnowledge } from "./genesisStoryMode";
+import { soulJourneyExperiencePrompt, auditSoulJourneyExperience } from "./lifeStoryExperience";
 import type { ChartResult } from "./astronomy";
 import { normalizeLongitude, formatLongitude, ZODIAC_SIGNS } from "../shared/hybrid";
 import { buildPlanetPersonaMatrix } from "../shared/planetPersonaMatrix";
@@ -2046,13 +2047,7 @@ export function parseSoulJourneyResponse(
       : fallbackMeta.pillar;
     const metaForPillar = DEFAULT_SECTIONS.find(d => d.pillar === pillar) ?? fallbackMeta;
 
-    const levelCandidate = asText(item.level) as SoulJourneyLevel;
-    const level: SoulJourneyLevel =
-      levelCandidate === "carrying" ||
-      levelCandidate === "developing" ||
-      levelCandidate === "activation"
-        ? levelCandidate
-        : metaForPillar.level;
+    const level: SoulJourneyLevel = metaForPillar.level;
 
     const title = scrubLeaks(asText(item.title)) || metaForPillar.pillarLabel;
     const prose = scrubLeaks(asText(item.prose));
@@ -2095,6 +2090,7 @@ export function parseSoulJourneyResponse(
     );
   }
 
+  sections.sort((a,b) => DEFAULT_SECTIONS.findIndex(d=>d.pillar===a.pillar) - DEFAULT_SECTIONS.findIndex(d=>d.pillar===b.pillar));
   const level1Section = sections.find(s => s.level === "carrying") ?? sections[0];
   const level2Section = sections.find(s => s.level === "developing") ?? sections[1] ?? sections[0];
   const level3Section = sections.find(s => s.level === "activation") ?? sections[sections.length - 1];
@@ -2185,11 +2181,12 @@ export async function generateSoulJourneyReading(
     methodDossier,
     ``,
     buildGenesisStoryInquiry("vedic"),
+    soulJourneyExperiencePrompt(),
     genesisLayerContract,
     ``,
     `Scope: ${mode}; evaluation date: ${anchors.dasha.asOfDate}; historical end date: ${anchors.dasha.endOfLifeDate ?? "not supplied"}. Use only calculated timing and contacts.`,
     `Allowed findingIds: ${allowedFindingIds.join(", ")}`,
-    "Write the complete six chapters with the interpretation-first directive and the existing JSON schema.",
+    "Write the complete six chapters as a human lifetime narrative, not a career reading, using the interpretation-first directive and existing JSON schema.",
   ].join("\n");
 
   const mandatoryGaps = [
@@ -2238,6 +2235,7 @@ export async function generateSoulJourneyReading(
           methodDossier,
           markdown,
           buildGenesisStoryInquiry("vedic"),
+    soulJourneyExperiencePrompt(),
           genesisLayerContract,
           `Allowed findingIds: ${allowedFindingIds.join(", ")}`,
           ``,
@@ -2316,8 +2314,11 @@ export async function generateSoulJourneyReading(
       f => !/^Active fixed-star narrative coverage incomplete/i.test(f)
     );
     if (genesisTrace.missing.length) actionableFailures.push("Missing chart-specific narrative contributions: " + genesisTrace.missing.join(", "));
+    const humanExperience = auditSoulJourneyExperience((parsedJson as Record<string, unknown>).humanExperienceTrace, structured.sections);
+    if (humanExperience.missing.length) actionableFailures.push("Missing distinct human-experience passages: " + humanExperience.missing.join(", "));
     const runtimeValidation: Omit<SoulJourneyValidationResult, "attempts"> = {
       ...validation,
+      checksRun: [...validation.checksRun, "whole-human-experience-trace"],
       failures: actionableFailures,
       passed: actionableFailures.length === 0,
     };

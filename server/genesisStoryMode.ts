@@ -1,4 +1,5 @@
 import { GENESIS_QUESTIONS } from "./genesisLifeStoryInquiry";
+import { HUMAN_LIFETIME_PRIORITY } from "./lifeStoryExperience";
 import type { retrieveChartCanonDossier } from "./astrologyKnowledge/canon/retriever";
 
 export type GenesisStoryLens = "western" | "vedic";
@@ -12,7 +13,8 @@ export function genesisStorySystem(lens: GenesisStoryLens): string {
 export function buildGenesisStoryInquiry(lens: GenesisStoryLens): string {
   return [
     `## GENESIS INTERNAL INQUIRY — ALL ${GENESIS_QUESTIONS.length} QUESTIONS (${lens.toUpperCase()} LENS)`,
-    "Investigate all questions silently against the evidence above before composing. Integrate supported answers across the existing chapters; do not print the question list, invent facts, or claim unsupported coverage.",
+    HUMAN_LIFETIME_PRIORITY,
+    "Investigate all questions silently against the evidence above before composing. Integrate supported answers across the existing chapters in distinct developed human passages; do not print the question list, invent facts, or claim unsupported coverage.",
     ...GENESIS_QUESTIONS.map(q => `${q.id}. [${q.section}] ${q.question}`),
   ].join("\n");
 }
