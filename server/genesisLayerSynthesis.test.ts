@@ -19,7 +19,7 @@ describe("Genesis all-layer narrative composition", () => {
       const prompt = buildGenesisStoryInquiry(lens);
       expect(GENESIS_QUESTIONS).toHaveLength(72);
       for (const q of GENESIS_QUESTIONS) expect(prompt).toContain(`${q.id}. [${q.section}] ${q.question}`);
-      expect(genesisStorySystem(lens)).toContain("The AI remains the author");
+      expect(genesisStorySystem(lens)).toContain("every applicable method");
     }
   });
   it("requires independent contributions and traces only eligible layers", () => {

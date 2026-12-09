@@ -29,7 +29,8 @@ describe("homepage placement synthesis", () => {
     expect(packet.prompt).toContain("METHOD: Vedic / Jyotish");
     expect(packet.prompt).toContain("METHOD: Genesis Astro / Pattern / Yoga");
     expect(packet.prompt).toContain("METHOD: Sefer Yetzirah / Kabbalah");
-    expect(packet.prompt).toContain("Do not merely name methods");
+    expect(packet.prompt).toContain("Record all material relevant calculated witnesses");
+    expect(packet.prompt).toContain("ALLOWED_EVIDENCE_IDS");
     expect(packet.contributions.some(item => item.method === "western" && item.result.length > 0)).toBe(true);
   });
 

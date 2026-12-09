@@ -1,3 +1,4 @@
+import { ASTROLOGER_DIRECTIVE } from "./astrologerDirective";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildUnifiedMasterChart } from "./masterChart/builder";
 import { synthesizeMasterSnapshot } from "./astrologyKnowledge/synthesis/readingBridge";
@@ -20,7 +21,7 @@ describe("AI master reading", () => {
     const failedAudit = { ...synthesis, qualityAudit: { ...synthesis.qualityAudit, passed: false } };
     const result = await narrateMasterSynthesis(failedAudit, "Read my Sun and Moon");
     const request = vi.mocked(invokeLLM).mock.calls[0][0];
-    expect(String(request.messages[0].content)).toContain("Do not repeat the same placement in more than one section");
+    expect(request.messages[0].content).toBe(ASTROLOGER_DIRECTIVE);
     expect(String(request.messages[1].content)).toContain("PLANET PERSONA CANON MATRIX");
     expect(result.narrative.answer).toContain(text);
     expect(result.calculatedNarrative).toEqual(synthesis.integratedNarrative);
@@ -35,7 +36,8 @@ describe("AI master reading", () => {
     expect(String(vi.mocked(invokeLLM).mock.calls[1][0].messages[1].content)).toContain("GENESIS COVERAGE REPAIR");
     expect(result.narrativeAudit.passed).toBe(false);
     expect(result.narrativeAudit.genesisLayerTrace?.semanticReview?.status).toBe("not-run");
-    expect(String(messages[0].content)).toContain("GENESIS — MANDATORY 72-QUESTION STORY INVESTIGATION");
+    expect(messages[0].content).toBe(ASTROLOGER_DIRECTIVE);
+    expect(messages.filter(m=>m.role==="system")).toHaveLength(1);
     const prompt = messages.map(m => String(m.content)).join("\n");
     expect(prompt).toContain("ALL 72 QUESTIONS (WESTERN LENS)");
     expect(prompt).toContain("GENESIS UNIVERSAL SYNTHESIS");

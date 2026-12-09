@@ -1,3 +1,4 @@
+import { ASTROLOGER_DIRECTIVE } from "./astrologerDirective";
 import { computeSynastry } from "../shared/synastryEngine";
 import { calculateIndependentEnergyRead } from "../shared/energyScoring";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -371,7 +372,10 @@ describe("user-facing tRPC interpretation routes", () => {
       ).rejects.toThrow(/Fixture provider unavailable/i);
       const calls = vi.mocked(invokeLLM).mock.calls;
       expect(calls).toHaveLength(1);
-      expect(calls[0][0].messages).toHaveLength(2);
+      expect(calls[0][0].messages).toHaveLength(3);
+      expect(calls[0][0].messages[0].content).toBe(ASTROLOGER_DIRECTIVE);
+      expect(calls[0][0].messages.filter(m=>String(m.content).includes("## COMPLETE CALCULATED METHOD EVIDENCE"))).toHaveLength(1);
+      expect(calls[0][0].messages.some(m=>String(m.content).startsWith("COMPLETE VERIFIED CANON DOSSIER:"))).toBe(false);
       const userContent = String(calls[0][0].messages[1]?.content ?? "");
       expect(userContent).toContain("# AUTHORITATIVE SINGLE-PACKET SOUL JOURNEY");
       expect(userContent).toContain("# PART 0 — DETERMINISTIC CONFIGURATION INTELLIGENCE");
@@ -474,10 +478,9 @@ describe("user-facing tRPC interpretation routes", () => {
       caller.interpretation.host({ chart: forecast, mode: "transit", question })
     ).rejects.toThrow(providerError);
     expectCompleteDossiers(1);
-    const [system] = vi.mocked(invokeLLM).mock.calls[0][0].messages;
-    expect(system.content).toContain(
-      `Selected transit instant: ${forecast.transitDate}`
-    );
+    const messages = vi.mocked(invokeLLM).mock.calls[0][0].messages;
+    expect(messages[0].content).toBe(ASTROLOGER_DIRECTIVE);
+    expect(messages.some(m=>String(m.content).includes(`Selected transit instant: ${forecast.transitDate}`))).toBe(true);
     expect(forecast.transitDate).not.toEqual(chart.transitDate);
   }, 20_000);
 

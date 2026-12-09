@@ -119,32 +119,14 @@ describe("LifeStoryPage Engine System Instructions, 70/30 Vedic Dasha Wiring & C
     });
   });
 
-  it("incorporates the 70/30 Vedic soul-evolution contract, 12 life areas, KILL-IT, and zero-astrology rule in system instructions", () => {
-    expect(LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS).toContain("psychological astrologer and narrative writer for The Absolute");
-    expect(LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS).toContain("70% VEDIC KARMIC LIFE JOURNEY / 30% BEHAVIOR");
-    expect(LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS).toContain("USE THE FULL CHART SILENTLY");
-    expect(LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS).toContain("12 life areas");
-    expect(LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS).toMatch(/core identity/i);
-    expect(LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS).toMatch(/childhood roots/i);
-    expect(LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS).toMatch(/life-script/i);
-    expect(LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS).toContain("Give natural gifts");
-    expect(LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS).toContain("Use no bullet-point lists of traits");
-    expect(LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS).toContain("Keep ALL astrology terminology out of the reader-facing text");
-    expect(LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS).toContain("NON-NEGOTIABLE SPECIFICITY FILTER — KILL IT");
-    expect(LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS).toContain("CHART-ONLY surface");
-    expect(LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS).toContain("COMBINATION INTELLIGENCE — TRADITIONAL RULES AND OPEN DISCOVERY");
-    expect(LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS).toContain('"leadingVedicEvidence"');
-    expect(LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS).toContain('"timingWindow"');
-    expect(LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS).toContain('"corroborationOrLimitations"');
-    expect(LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS).toContain('"behavioralResponse"');
-    expect(LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS).toContain('"soulEvolutionArc"');
-
-    expect(GENESIS_HISTORIAN_INSTRUCTIONS).toContain("70%");
-    expect(GENESIS_HISTORIAN_INSTRUCTIONS).toContain("core identity");
-    expect(GENESIS_HISTORIAN_INSTRUCTIONS).toContain("childhood roots");
-    expect(GENESIS_HISTORIAN_INSTRUCTIONS).toContain("life-script");
-    expect(GENESIS_HISTORIAN_INSTRUCTIONS).toContain("12 Life Areas");
-    expect(GENESIS_HISTORIAN_INSTRUCTIONS).toContain("no bullet-point lists of traits");
+  it("uses the approved master plus a Life Story schema and age-appropriate inquiry scope", () => {
+    expect(LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS.startsWith(UNIVERSAL_COMMUNICATION_POLICY)).toBe(true);
+    for (const field of ["leadingVedicEvidence","timingWindow","corroborationOrLimitations","behavioralResponse","soulEvolutionArc","humanExperienceTrace"]) {
+      expect(LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS).toContain(`"${field}"`);
+    }
+    expect(GENESIS_HISTORIAN_INSTRUCTIONS).toContain("70/30 lens");
+    expect(GENESIS_HISTORIAN_INSTRUCTIONS).toContain("not a separate interpreter");
+    expect(GENESIS_HISTORIAN_INSTRUCTIONS).not.toMatch(/never printing planet|KILL any generic/i);
   });
 
   it("computes classical Vedic Graha Drishti houses accurately for general and special aspect planets", () => {
@@ -187,14 +169,15 @@ describe("LifeStoryPage Engine System Instructions, 70/30 Vedic Dasha Wiring & C
     expect(windows.evidenceIds).toContain(windows.antardashas[0].evidenceId);
   });
 
-  it("sends single-call structured JSON instructions, wires Vedic Dasha & Period Lord layers, and scrubs clinical leaks", async () => {
+  it("sends a single structured request, preserves prose and flags missing human experience coverage", async () => {
     const result = await generateLifeStoryChapter(SAMPLE_CHART, "childhood", 8);
 
     expect(mockInvokeLLM).toHaveBeenCalledTimes(1);
     const callArg = mockInvokeLLM.mock.calls[0][0];
     expect(callArg.responseFormat).toEqual({ type: "json_object" });
     expect(callArg.messages[0].role).toBe("system");
-    expect(callArg.messages[0].content).toBe(LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS + "\n\n" + UNIVERSAL_COMMUNICATION_POLICY);
+    expect(callArg.messages[0].content).toBe(UNIVERSAL_COMMUNICATION_POLICY);
+    expect(callArg.messages.filter((m:{role:string})=>m.role==="system")).toHaveLength(1);
     expect(callArg.timeoutMs).toBeGreaterThanOrEqual(90_000);
 
     const userPrompt = String(callArg.messages[1].content);
@@ -219,8 +202,15 @@ describe("LifeStoryPage Engine System Instructions, 70/30 Vedic Dasha Wiring & C
 
     // Clinical/astrology leaks scrubbed from reader-facing prose while preserving structured audit + plan + dashas
     expect(result.content).toContain("The Quiet Watch You Kept Early");
-    expect(result.content).not.toMatch(/emotional regulation/i);
-    expect(result.content).not.toMatch(/protective strategies/i);
+    expect(result.content).toMatch(/emotional regulation/i);
+    expect(result.content).toMatch(/protective strategies/i);
+    expect(result.audit.humanExperience?.status).toBe("incomplete");
+    expect(result.audit.humanExperience?.missing).toContain("gifts");
+    expect(result.audit.generation?.handoff?.transportVerified).toBe(true);
+    expect(userPrompt).toContain("HUMAN LIFETIME EXPERIENCE");
+    expect(userPrompt).toContain("parents:");
+    expect(userPrompt).toContain("excellence:");
+    expect(userPrompt).toContain("patterns:");
     expect(result.audit.controllingThesis).toContain("reading the temperature of a room");
     expect(result.audit.stackedWitnesses?.length).toBe(2);
     expect(result.audit.soulEvolutionArc?.releasing).toBeTruthy();

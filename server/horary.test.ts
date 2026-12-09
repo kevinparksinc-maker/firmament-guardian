@@ -1,3 +1,4 @@
+import { ASTROLOGER_DIRECTIVE } from "./astrologerDirective";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocked = vi.hoisted(() => ({ invokeLLM: vi.fn() }));
@@ -171,17 +172,13 @@ describe("horary astrology", () => {
     const messages = mocked.invokeLLM.mock.calls[0][0].messages as Array<{ role: string; content: string }>;
 
     expect(result.reading).toContain("evidence-led horary reading");
-    expect(messages[0].content).toContain("THE FIRMAMENT — MASTER AI HORARY INTERPRETER");
-    expect(messages[0].content).toContain("CARE-CENTERED IMPERATIVE — NON-NEGOTIABLE");
-    expect(messages[0].content).toContain("CARE-FIRST DELIVERY STANDARD — NON-NEGOTIABLE");
-    expect(messages[0].content).toContain("Never write as though a loved one is merely a significator");
-    expect(messages[0].content).toContain("HORARY VISIBLE ANSWER CONTRACT — REQUIRED");
-    expect(messages[0].content).toContain("## What I hear beneath your question");
-    expect(messages[0].content).toContain("what it means for this specific person");
-    expect(messages[0].content).toContain("CALCULATE DEEPLY. JUDGE HIERARCHICALLY. INTERPRET HUMANLY.");
-    expect(messages[0].content).toContain("The user should feel that the entire relevant chart was considered.");
-    expect(messages[0].content).toContain("Do not expose hidden chain-of-thought");
-    expect(messages[0].content).toContain("WHAT IS THE ANSWER?");
+    expect(messages[0].content).toBe(ASTROLOGER_DIRECTIVE);
+    expect(messages.filter(message=>message.role==="system")).toHaveLength(1);
+    expect(messages[1].content).toContain("REQUIRED 4-PART OUTPUT FORMAT");
+    expect(messages[1].content).toContain("## The Answer");
+    expect(messages[1].content).toContain("## What Is Happening");
+    expect(messages[1].content).toContain("## What Happens Next");
+    expect(messages[1].content).toContain("## What This Means for You");
     expect(messages[1].content).toContain(sampleInput.question);
     expect(messages[1].content).toContain(result.chart.querentRuler);
     expect(messages[1].content).toContain(result.chart.subjectRuler);
@@ -242,7 +239,7 @@ describe("horary astrology", () => {
     expect(messages.filter(message => message.role === "user" && message.content === question)).toHaveLength(1);
     expect(messages.some(message => message.content.includes("Original horary judgment evidence"))).toBe(true);
     expect(messages.some(message => message.content.includes("Will the hypothetical applicant accept the new role?"))).toBe(true);
-    expect(messages[0].content).toContain("Keep the original chart and question fixed");
+    expect(messages.some(message=>message.content.includes("Keep the original chart and question fixed"))).toBe(true);
   });
 });
 
@@ -331,7 +328,7 @@ describe("Horary edited inputs and natal separation", () => {
     const messages = mocked.invokeLLM.mock.calls[0][0].messages as Array<{ role: string; content: string }>;
     expect(messages[1].content).toContain("SUBJECT FRAMING: The querent is asking for themselves");
     expect(messages[1].content).toContain("Do NOT assume this is a two-person argument or romance");
-    expect(messages[1].content).toContain("TONE AND LANGUAGE MANDATE:");
+    expect(messages[1].content).toContain("Apply the master directive to all relevant Horary evidence");
   });
 
   it("automatically classifies 'What does this app need to make it complete?' without manual house/subject steps", async () => {

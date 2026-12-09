@@ -1,3 +1,4 @@
+import { ASTROLOGER_DIRECTIVE } from "./astrologerDirective";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
   calculateDoctrineOfCompensation,
@@ -305,9 +306,7 @@ describe("Doctrine of Absence, Concentration & Compensation + Royal Star & Histo
         }
       );
 
-      expect(capturedSystem).toMatch(/ACTIVE VS\. PASSIVE FIXED-STAR DOCTRINE/i);
-      expect(capturedSystem).toMatch(/DOCTRINE OF ABSENCE, CONCENTRATION & COMPENSATION/i);
-      expect(capturedSystem).toMatch(/HISTORICAL PROFILE & LIFETIME TIMELINE INTEGRITY/i);
+      expect(capturedSystem).toBe(ASTROLOGER_DIRECTIVE);
 
       expect(capturedUser).toContain("PART 0: DETERMINISTIC CONFIGURATION INTELLIGENCE");
       expect(capturedUser).toContain("Uranus");

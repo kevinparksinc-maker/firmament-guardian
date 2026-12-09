@@ -1,3 +1,4 @@
+import { ASTROLOGER_DIRECTIVE } from "./astrologerDirective";
 import { beforeAll, describe, expect, it } from "vitest";
 import { calculateChart, type ChartResult } from "./astronomy";
 import { FIXED_STARS } from "../shared/hybrid";
@@ -288,11 +289,10 @@ describe("Canonical 30-Star Fixed-Star Activation & Passive Exclusion Architectu
     }
     expect(energy.natalStarPositions.find(p => p.starName === "Spica")!.activationStatus).toBe("active");
 
-    // Prompt contracts explicitly encode the doctrine
-    expect(MASTER_NARRATIVE_SYSTEM_INSTRUCTION).toMatch(/Activation determines inclusion/i);
-    expect(MASTER_NARRATIVE_SYSTEM_INSTRUCTION).toMatch(/Passive Fixed-Star Placements/i);
-    expect(SOUL_JOURNEY_SYSTEM_INSTRUCTIONS).toMatch(/Activation determines inclusion/i);
-    expect(SOUL_JOURNEY_SYSTEM_INSTRUCTIONS).toMatch(/Passive Placement/i);
+    // Method-specific activation tests above remain intact; narrative authority is the approved master.
+    expect(MASTER_NARRATIVE_SYSTEM_INSTRUCTION.startsWith(ASTROLOGER_DIRECTIVE)).toBe(true);
+    expect(SOUL_JOURNEY_SYSTEM_INSTRUCTIONS.startsWith(ASTROLOGER_DIRECTIVE)).toBe(true);
+    expect(ASTROLOGER_DIRECTIVE).toContain("standalone stars and Lots");
   });
 
   it("distinguishes independent witnesses from geometrically coupled contacts without inflating significance on the 1958 natal chart", async () => {

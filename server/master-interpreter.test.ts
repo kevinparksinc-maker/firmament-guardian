@@ -1,3 +1,4 @@
+import { ASTROLOGER_DIRECTIVE } from "./astrologerDirective";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocked = vi.hoisted(() => ({ invokeLLM: vi.fn() }));
@@ -40,43 +41,14 @@ beforeEach(() => {
 });
 
 describe("Master Interpreter prompt coverage", () => {
-  it("keeps the current replacement interpretation contract and domain instructions", () => {
-    expect(MASTER_INTERPRETER_PROMPT).toContain("psychological astrologer and narrative writer for The Absolute");
-    expect(MASTER_INTERPRETER_PROMPT).toContain("Use the full chart silently");
-    expect(MASTER_INTERPRETER_PROMPT).toContain(READING_BEHAVIOR_DIRECTIVE);
-    expect(MASTER_INTERPRETER_PROMPT).toContain("COMBINATION RECOGNITION");
-    for (const term of ["Parivartana", "Pancha Mahapurusha", "Nabhasa", "Translation of light", "28 Manazil", "Overcoming", "Valens' planetary mixtures", "ORIGINAL interpretations"]) {
-      expect(FULL_SYNTHESIS_STYLE).toContain(term);
-      expect(MASTER_INTERPRETER_PROMPT).toContain(term);
-    }
-    expect(READING_BEHAVIOR_DIRECTIVE).toContain("The specificity filter eliminates generic conclusions, not novel ones.");
-    expect(FULL_SYNTHESIS_STYLE).toContain("Do not confuse one trine with a Grand Trine");
-    expect(FULL_SYNTHESIS_STYLE).toContain("WHO ARE YOU — WHOLE-CHART HOMEPAGE MODE");
-    expect(MASTER_INTERPRETER_PROMPT).toContain("Taurus—neck/throat/voice");
-    expect(MASTER_INTERPRETER_PROMPT).toContain("Scorpio—reproductive and excretory regions");
-    expect(MASTER_INTERPRETER_PROMPT).toContain("8—genital region/bladder");
-    expect(MASTER_INTERPRETER_PROMPT).toContain("Never infer a symptom, disease");
-    expect(READING_BEHAVIOR_DIRECTIVE).toContain("IF YES — KILL IT");
-    expect(READING_BEHAVIOR_DIRECTIVE).toContain("DO NOT rewrite it");
-    expect(READING_BEHAVIOR_DIRECTIVE).toContain("Could this describe almost anybody?");
-    expect(READING_BEHAVIOR_DIRECTIVE).toContain("AUTOMATIC KILL LIST");
-    expect(READING_BEHAVIOR_DIRECTIVE).toContain("CHART-ONLY BOUNDARY");
-    expect(READING_BEHAVIOR_DIRECTIVE).toContain("VERBATIM");
-    expect(MINI_SYNTHESIS_STYLE).toContain(READING_BEHAVIOR_DIRECTIVE);
-    expect(
-      buildAstrologyInterpreterSystem(MINI_SYNTHESIS_STYLE).split("IF YES — KILL IT").length - 1
-    ).toBe(1);
-    expect(MASTER_INTERPRETER_PROMPT).toContain("Write the life the reader recognizes");
-    expect(MASTER_INTERPRETER_PROMPT).toContain("Give natural gifts the same weight as difficult patterns");
-    expect(MASTER_INTERPRETER_PROMPT).toContain("Use short, bold section titles specific to this reader and topic");
-    expect(MASTER_INTERPRETER_PROMPT).toContain("Keep all astrology terminology out of the reader-facing text, including the titles");
-    expect(MASTER_INTERPRETER_PROMPT).toContain("Use no bullet-point lists of traits");
-    expect(MASTER_INTERPRETER_PROMPT).toContain("End with a sentence that belongs to this reader and this chart");
-    expect(DEEP_SYNTHESIS_METHOD).toContain("Trace rulership chains");
-    expect(DEEP_SYNTHESIS_METHOD).toContain("short, bold section title specific to this reader and topic");
-    expect(DEEP_SYNTHESIS_METHOD).toContain("bullet-point lists of traits");
-    expect(FULL_SYNTHESIS_STYLE).toContain(DEEP_SYNTHESIS_METHOD);
-    expect(buildAstrologyInterpreterSystem("fixture domain instruction")).toContain("fixture domain instruction");
+  it("retains exactly one interpretation directive and the feature contract", () => {
+    for (const alias of [MASTER_INTERPRETER_PROMPT, FULL_SYNTHESIS_STYLE, MINI_SYNTHESIS_STYLE, READING_BEHAVIOR_DIRECTIVE]) expect(alias).toBe(ASTROLOGER_DIRECTIVE);
+    expect(DEEP_SYNTHESIS_METHOD).toBe("");
+    expect(ASTROLOGER_DIRECTIVE).toContain("GENESIS SYNTHESIS PROTOCOL");
+    expect(ASTROLOGER_DIRECTIVE).toContain("every applicable finding");
+    expect(ASTROLOGER_DIRECTIVE).toContain("Use astrological names and mechanisms naturally");
+    expect(ASTROLOGER_DIRECTIVE).toContain("Do not predict diagnoses");
+    expect(buildAstrologyInterpreterSystem(MINI_SYNTHESIS_STYLE, FULL_SYNTHESIS_STYLE, "fixture domain instruction")).toBe(ASTROLOGER_DIRECTIVE+"\n\nfixture domain instruction");
   });
 
   it("writes chapters from a distilled prompt, the evidence sheet, and the reading plan", async () => {
@@ -91,7 +63,7 @@ describe("Master Interpreter prompt coverage", () => {
     const user = request.messages.find(message => message.role === "user")?.content ?? "";
     expect(system).toContain(MASTER_INTERPRETER_PROMPT);
     expect(system).not.toContain("What this means for you");
-    expect(system).toContain("Follow the reading plan");
+    expect(request.messages.some(m=>m.role==="user" && m.content.includes("Follow the reading plan"))).toBe(true);
     expect(user).toContain("CHART EVIDENCE SHEET");
     expect(user).toContain("READING PLAN");
     expect(user).toContain("Test thread");
@@ -105,6 +77,8 @@ describe("Master Interpreter prompt coverage", () => {
   it("attaches the Master Interpreter to model-backed Host responses", async () => {
     await askHost([], "What might a supplied Saturn placement mean in relationships?");
     expect(systemPromptFromLastCall()).toContain(MASTER_INTERPRETER_PROMPT);
-    expect(systemPromptFromLastCall()).toContain("The Absolute's Host Interpreter");
+    expect(systemPromptFromLastCall()).toBe(ASTROLOGER_DIRECTIVE);
+    const request = mocked.invokeLLM.mock.calls.at(-1)?.[0];
+    expect(request.messages.some((m:{role:string;content:string})=>m.role==="user" && m.content.includes("Feature scope: answer the user’s actual question"))).toBe(true);
   });
 });

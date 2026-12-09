@@ -63,7 +63,7 @@ describe("November 16 placement reference", () => {
     for (const id of expectedActivations) expect(dossier).toContain(`RESULT [${id}]`);
     expect(result.synthesis).toBe(text);
     expect(result.claimTrace.map(claim => claim.evidenceIds)).toEqual([[letter], ["arabic-lot-fortune"]]);
-    expect(request).toMatchObject({ provider: "gemini", maxTokens: 900, timeoutMs: 60_000 });
+    expect(request).toMatchObject({ provider: "gemini", maxTokens: 4096, timeoutMs: 60_000 });
   }, 12000);
 
   it("rejects a timing claim backed only by natal evidence", async () => {

@@ -8,10 +8,10 @@ vi.mock("./_core/llm", () => ({
   invokeLLM: vi.fn().mockResolvedValue({
     choices: [{
       message: { content: [
-        "**What you notice first**\n\nYou remember who followed through when everyone else wanted to talk. Chart weighting marks this area.",
+        "**What you notice first**\n\nYour Mercury and Saturn contact may describe remembering who followed through when everyone else wanted to talk.",
         "**What you bring to your people**\n\nYou pick up on missing details before a plan collapses and make the next step practical.",
-        "**Where the delay costs you**\n\nYou sometimes wait too long to name what bothered you; evaluated 2026-11-14T03:15:25.437Z.",
-        "**What changes with one honest conversation**\n\nAsking earlier gives people a chance to answer before you decide to handle the whole thing yourself. Your vitality rises when you speak up.",
+        "**Where the delay costs you**\n\nYou sometimes wait too long to name what bothered you; the supplied Moon testimony may qualify this pattern.",
+        "**What changes with one honest conversation**\n\nAsking earlier gives people a chance to answer before you decide to handle the whole thing yourself.",
       ].join("\n\n") },
       finish_reason: "stop",
     }],
@@ -40,7 +40,7 @@ beforeAll(async () => {
 });
 
 describe("Reader-facing reading readability & leak prevention", () => {
-  it("eliminates repeated boilerplate, doubled placements, raw flow/orb/timestamps, and unbalanced bold markers", async () => {
+  it("renders compliant model prose as connected sections without removing named mechanisms", async () => {
     const result = await narrateMasterSynthesis(synthesis, "Give me a full chart reading");
     const fullText = result.narrative.answer;
 
@@ -75,13 +75,12 @@ describe("Reader-facing reading readability & leak prevention", () => {
     expect(fullText).not.toMatch(/The challenging testimony \(/);
     expect(fullText).not.toMatch(/\*\*Chart Factors:\*\*/i);
 
-    // 6. Bold reader-specific section titles, flowing paragraphs, zero bullet lists of traits, and zero astrology jargon
+    // 6. Bold reader-specific section titles, flowing paragraphs, no raw trait inventory, meaningful astrology names preserved
     expect(result.narrative.sections.length).toBeGreaterThanOrEqual(4);
     expect(fullText).toMatch(/^\*\*[^*\n]+\*\*/m);
     expect(fullText).not.toMatch(/^[-•]\s+/m);
-    expect(fullText).not.toMatch(
-      /\b(?:Ascendant|Descendant|Midheaven|Imum Coeli|Nakshatras?|Manazil|Manzil|House\s+(?:1[0-2]|[1-9])|Chaldean face|Egyptian bounds?|Lot of (?:Fortune|Spirit|Eros|Necessity|Courage|Victory|Nemesis)|Aries|Taurus|Gemini|Cancer|Leo|Virgo|Libra|Scorpio|Sagittarius|Capricorn|Aquarius|Pisces|Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto)\b/
-    );
+    expect(fullText).toContain("Mercury and Saturn contact");
+    expect(fullText).toContain("Moon testimony");
 
     // 7. No leaked raw orb text, awkward decan flavor prefixes, stock coaching/hedging, routing boilerplate, or poetic filler
     expect(fullText).not.toMatch(/\(\s*\d+(?:\.\d+)?°\s*orb\s*\)/i);
@@ -99,49 +98,15 @@ describe("Reader-facing reading readability & leak prevention", () => {
     expect(fullText).not.toMatch(/\b(?:diagnostic intellect|emotional regulation|protective strategies|psychological safety|attachment wounds|somatic gut-instincts)\b/i);
   });
 
-  it("scrubLeaks neutralizes LLM echoes of raw calculation metadata, routing boilerplate, stock hedging, and fixes unbalanced markdown", () => {
-    const dirty = [
-      "### Overview",
-      "Your **Mercury semisextile Saturn · Ptolemaic Aspects & Orbs (Mercury semisextile Saturn, orb 2.38°; configured flow 1) shows precision.",
-      "D9 Sun · Vedic Divisional Charts (D1, D2, D3, D9 Navamsha, D10) (D9: 30° sign / 9 = 3°20′; Sun 322.02576095356227°; source 235.78064010595136°) adds drive.",
-      "Mercury in God House 8 (transformation) is routed through Agent House 10. Venus-toned phrasing.",
-      "Venus Mahadasha; evaluated 2026-11-14T03:15:25.437Z. Paired with Trine Moon (3.68° orb).",
-      "You present an aura of venus flavor: decan 2 (capricorn triplicity) — the mountain goat.",
-      "At its best, this gives you clarity. Under stress, watch the trap of silence. Chart weighting marks this area.",
-      "Item one • Item two • Item three",
-      "Read their specific mechanisms together: favorable indications describe available strengths; challenging indications describe pressures, costs, or vulnerabilities. The relative strength and evidence of each finding determine its emphasis.",
-    ].join("\n\n");
-
-    const cleaned = scrubLeaks(dirty);
-    expect(cleaned).not.toContain("configured flow");
-    expect(cleaned).not.toContain("2026-11-14T03:15:25.437Z");
-    expect(cleaned).not.toContain("322.02576095356227");
-    expect(cleaned).not.toContain("3.68° orb");
-    expect(cleaned).not.toMatch(/venus flavor: decan 2/i);
-    expect(cleaned).not.toContain("Read their specific mechanisms together");
-    expect(cleaned).not.toMatch(/Ptolemaic Aspects & Orbs/);
-    expect(cleaned).not.toMatch(/is routed through Agent House/i);
-    expect(cleaned).not.toMatch(/\bVenus-toned\b/i);
-    expect(cleaned).not.toMatch(/\bAt its best, this gives you\b/i);
-    expect(cleaned).not.toMatch(/\bUnder stress, watch the trap\b/i);
-    expect(cleaned).not.toMatch(/\bChart weighting marks\b/i);
-    expect(cleaned).toContain("\n- Item two\n- Item three");
-    expect((cleaned.match(/\*\*/g) ?? []).length % 2).toBe(0);
+  it("legacy display helper preserves the master-generated meaning rather than rewriting it", () => {
+    const prose = "**A specific reading**\n\nMercury semisextile Saturn may add precision. Venus Mahadasha describes a symbolic timing window; no event is guaranteed.";
+    expect(scrubLeaks("  "+prose+"  ")).toBe(prose);
   });
 
-  it("scrubNonHoraryAstrologyJargon strips astrology tokens for non-Horary reader prose while leaving Horary scrubLeaks intact", () => {
-    const sample =
-      "> **Chart Factors:** Sun in Scorpio\n\nWith your Ascendant in Capricorn and Moon trine Jupiter in House 7, guided by Nakshatra Pushya and Lot of Fortune at 14.2°, you hold high standards at work.";
-    const scrubbed = scrubNonHoraryAstrologyJargon(sample);
-    expect(scrubbed).not.toContain("Chart Factors");
-    expect(scrubbed).not.toContain("Ascendant");
-    expect(scrubbed).not.toContain("Capricorn");
-    expect(scrubbed).not.toContain("Scorpio");
-    expect(scrubbed).not.toContain("House 7");
-    expect(scrubbed).not.toContain("Nakshatra");
-    expect(scrubbed).not.toContain("Lot of Fortune");
-    expect(scrubbed).not.toContain("14.2°");
-    expect(scrubbed).toContain("you hold high standards at work");
+  it("preserves traditional names and chart-supported qualifications in reader prose", () => {
+    const sample = "With your Ascendant in Capricorn and Moon trine Jupiter in House 7, Nakshatra Pushya and Lot of Fortune qualify the symbolic reading at 14.2°.";
+    expect(scrubNonHoraryAstrologyJargon(sample)).toBe(sample);
+    expect(scrubLeaks(sample)).toBe(sample);
   });
 });
 

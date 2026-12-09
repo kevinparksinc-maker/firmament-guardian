@@ -1,3 +1,4 @@
+import { ASTROLOGER_DIRECTIVE } from "./astrologerDirective";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
   buildPlacementPackets,
@@ -139,16 +140,15 @@ describe("Compact Chart page placement summaries", () => {
     const result = await buildChartPageReading(chart, "natal");
     expect(result.placements[0].name).toBe("Sun");
     const call = vi.mocked(invokeLLM).mock.calls[0][0];
-    expect(call.max_tokens).toBe(2000);
+    expect(call.max_tokens).toBe(8192);
     expect(call.timeoutMs).toBe(45000);
     expect(call.response_format).toMatchObject({
       type: "json_schema",
       json_schema: { strict: true },
     });
-    expect(call.messages[0].content).toContain(
-      "psychological astrologer and narrative writer for The Absolute"
-    );
-    expect(call.messages[0].content).toContain("95–145 words");
+    expect(call.messages[0].content).toBe(ASTROLOGER_DIRECTIVE);
+    expect(call.messages.filter(message=>message.role==="system")).toHaveLength(1);
+    expect(call.messages.some(message=>message.role==="user" && String(message.content).includes("requiredEvidenceId"))).toBe(true);
     const delivered = JSON.parse(String(call.messages[1].content)) as {
       chartScope?: string;
       placements: Array<{
@@ -160,7 +160,7 @@ describe("Compact Chart page placement summaries", () => {
     expect(delivered.chartScope).toBe("natal");
     expect(delivered.placements).toHaveLength(2);
     expect(delivered.placements[0].methods.length).toBeGreaterThan(0);
-    expect(call.messages[0].content).toContain("Keep all astrology terminology out");
+    expect(call.messages[0].content).toContain("Use astrological names and mechanisms naturally");
     expect(call.messages[1].content).not.toContain("UNIFIED MASTER SYNTHESIS");
     await buildChartPageReading(chart, "natal");
     expect(invokeLLM).toHaveBeenCalledTimes(1);

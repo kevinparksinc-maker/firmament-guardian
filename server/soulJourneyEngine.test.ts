@@ -381,15 +381,12 @@ describe("Soul Journey Complete 23-Layer Matrix, Configuration Intelligence & Ac
     expect(computeRasiDrishtiHouses(0, 0)).toEqual([5, 8, 11]);
   });
 
-  it("decouples Soul Journey system instructions from Western WHO ARE YOU mode while enforcing Configuration Intelligence and KILL-IT", () => {
-    expect(SOUL_JOURNEY_SYSTEM_INSTRUCTIONS).toContain("COMPLETE NATAL EVIDENCE MATRIX");
-    expect(SOUL_JOURNEY_SYSTEM_INSTRUCTIONS).toContain("CONFIGURATION INTELLIGENCE");
-    expect(SOUL_JOURNEY_SYSTEM_INSTRUCTIONS).toContain("interpretive conclusion level");
-    expect(SOUL_JOURNEY_SYSTEM_INSTRUCTIONS).toContain("CONNECT CONFIGURATIONS — NOT ISOLATED CONCEPTS");
-    expect(SOUL_JOURNEY_SYSTEM_INSTRUCTIONS).toContain("STRICTLY SEPARATE PERMANENT DESTINY FROM CURRENT TIMING");
-    expect(SOUL_JOURNEY_SYSTEM_INSTRUCTIONS).toContain("THREE LEVELS OF INTELLIGENCE");
-    expect(SOUL_JOURNEY_SYSTEM_INSTRUCTIONS).toContain("NON-NEGOTIABLE SPECIFICITY FILTER — KILL IT");
-    expect(SOUL_JOURNEY_SYSTEM_INSTRUCTIONS).not.toContain("WHO ARE YOU — WHOLE-CHART HOMEPAGE MODE");
+  it("uses the single Genesis interpretation authority and the Soul Journey response schema", () => {
+    expect(SOUL_JOURNEY_SYSTEM_INSTRUCTIONS.startsWith(UNIVERSAL_COMMUNICATION_POLICY)).toBe(true);
+    expect(SOUL_JOURNEY_SYSTEM_INSTRUCTIONS).toContain("Karmic Evolution lens");
+    expect(SOUL_JOURNEY_SYSTEM_INSTRUCTIONS).toContain("Keep natal and current timing separate");
+    expect(SOUL_JOURNEY_SYSTEM_INSTRUCTIONS).toContain("genesisLayerTrace");
+    expect(SOUL_JOURNEY_SYSTEM_INSTRUCTIONS).not.toContain("NON-NEGOTIABLE SPECIFICITY FILTER — KILL IT");
   });
 
   it("assembles all 23 honest matrix layers, separates Arabic Manazil from Chinese Xiu, excludes transits in natal mode, and produces zero [object Object]", () => {
@@ -468,14 +465,16 @@ describe("Soul Journey Complete 23-Layer Matrix, Configuration Intelligence & Ac
     expect(reading.genesisLayerTrace?.semanticReview?.status).toBe("not-run");
     const callArg = mockInvokeLLM.mock.calls[0][0];
     // Single authoritative packet: exactly [system, user], never spliced truncated Message 2
-    expect(callArg.messages).toHaveLength(2);
+    expect(callArg.messages).toHaveLength(3);
+    expect(callArg.messages.filter((m:{content:unknown})=>String(m.content).includes("## COMPLETE CALCULATED METHOD EVIDENCE"))).toHaveLength(1);
+    expect(callArg.messages.some((m:{content:unknown})=>String(m.content).startsWith("COMPLETE VERIFIED CANON DOSSIER:"))).toBe(false);
     expect(callArg.responseFormat).toEqual({ type: "json_object" });
-    expect(callArg.messages[0].content).toBe(SOUL_JOURNEY_SYSTEM_INSTRUCTIONS + "\n\n" + UNIVERSAL_COMMUNICATION_POLICY);
-    expect(String(callArg.messages[0].content)).toContain("GENESIS — MANDATORY 72-QUESTION STORY INVESTIGATION");
+    expect(callArg.messages[0].content).toBe(UNIVERSAL_COMMUNICATION_POLICY);
+    expect(callArg.messages.filter((m:{role:string})=>m.role==="system")).toHaveLength(1);
     expect(String(callArg.messages[1].content)).toContain("ALL 72 QUESTIONS (VEDIC LENS)");
     expect(String(callArg.messages[1].content)).toContain("72. [The Historian's Final Synthesis]");
     expect(String(callArg.messages[1].content)).toContain("CHART-MATCHED PLANET-IN-HOUSE KNOWLEDGE");
-    expect(String(callArg.messages[1].content)).toContain("GENESIS TIMING DEPTH");
+    expect(String(callArg.messages[1].content)).toContain("Allowed findingIds:");
     expect(String(callArg.messages[1].content)).toContain("GENESIS UNIVERSAL SYNTHESIS");
 
     expect(reading.lens).toBe("karmic_evolution");
@@ -498,30 +497,18 @@ describe("Soul Journey Complete 23-Layer Matrix, Configuration Intelligence & Ac
     expect(reading.telemetry.outputTokens).toBe(2900);
     expect(reading.telemetry.attempts).toBe(2);
     expect(reading.telemetry.validation.verificationType).toBe("deterministic");
-    expect(reading.telemetry.validation.passed).toBe(true);
-    expect(reading.telemetry.validation.failures).toEqual([]);
+    expect(reading.telemetry.validation.passed).toBe(false);
+    expect(reading.telemetry.validation.failures.some(f=>/Genesis contributions|Semantic interpretation coverage|narrative contributions/i.test(f))).toBe(true);
+    expect(reading.genesisLayerTrace?.semanticReview?.status).toBe("not-run");
 
-    // Zero astrology jargon in reader-facing text, while readable calendar years & ages survive
+    // Calendar timing is preserved, and the incomplete synthetic fixture cannot be mistaken for complete coverage.
     const ch5 = reading.sections.find(s => s.pillar === "lifetime-dasha-arc")!;
     expect(ch5.prose).toMatch(/1986|1995|2015/);
     expect(ch5.prose).toMatch(/ages?\s+\d+/i);
-
-    const allReaderProse = [
-      reading.controllingThesis,
-      reading.soulEvolutionArc.releasing,
-      reading.soulEvolutionArc.evolvingToward,
-      reading.soulEvolutionArc.currentKarmicStage,
-      reading.threeLevelSummary.whatYouCameCarrying,
-      reading.threeLevelSummary.whatLifeDevelopsToward,
-      reading.threeLevelSummary.chronologicalActivationAndNow,
-      ...reading.sections.map(s => `${s.title} ${s.soulShift} ${s.prose}`),
-    ].join(" ");
-    expect(allReaderProse).not.toMatch(
-      /\b(Mahadasha|Antardasha|Nakshatra|Ashtakavarga|Shadbala|Bhava Bala|Atmakaraka|Darakaraka|Rahu|Ketu|Drishti|Navamsha|Dashamsha|House \d+)\b/i
-    );
+    expect(reading.genesisLayerTrace?.missing.length).toBeGreaterThan(0);
   });
 
-  it("programmatically enforces the deterministic KILL-IT & chronological gate with bounded 1-retry recovery", async () => {
+  it("enforces chronology with bounded retry while leaving missing semantic coverage flagged", async () => {
     let callCount = 0;
     let initialPrompt = "";
     mockInvokeLLM.mockImplementation(async (req: { messages: Array<{ content: unknown }> }) => {
@@ -531,7 +518,7 @@ describe("Soul Journey Complete 23-Layer Matrix, Configuration Intelligence & Ac
       const dashaMatch = userPrompt.match(/\[(vedic-dasha:(?:md|ad):[^\]]+|vedic-dasha-time-uncertain)\]/);
       const id = dashaMatch?.[1] ?? "vedic-vimshottari-dasha";
       if (callCount === 1) {
-        // First draft violates automatic kill-list AND omits calendar years/ages in Chapter 5
+        // First draft omits calendar years/ages in Chapter 5
         return buildMockCompleteSoulJourneyJson(id, {
           userPrompt: initialPrompt,
           chapter1Prose:
@@ -548,8 +535,9 @@ describe("Soul Journey Complete 23-Layer Matrix, Configuration Intelligence & Ac
     const reading = await generateSoulJourneyReading(SAMPLE_CHART, "natal");
     expect(mockInvokeLLM).toHaveBeenCalledTimes(2);
     expect(reading.telemetry.attempts).toBe(2);
-    expect(reading.telemetry.validation.passed).toBe(true);
-    expect(reading.telemetry.validation.failures).toEqual([]);
+    expect(reading.telemetry.validation.passed).toBe(false);
+    expect(reading.telemetry.validation.failures.some(f=>/Genesis contributions|Semantic interpretation coverage|narrative contributions/i.test(f))).toBe(true);
+    expect(reading.genesisLayerTrace?.semanticReview?.status).toBe("not-run");
   });
 
   it("caps retries at 2 attempts and never silently marks a persistently failing draft as passed", async () => {
@@ -593,6 +581,7 @@ describe("Soul Journey Complete 23-Layer Matrix, Configuration Intelligence & Ac
     expect(
       reading.vedicAnchors.dasha.lifetimeMahadashas.every(md => md.start <= "2009-06-25")
     ).toBe(true);
-    expect(reading.telemetry.validation.passed).toBe(true);
+    expect(reading.telemetry.validation.passed).toBe(false);
+    expect(reading.telemetry.validation.failures.some(f=>/Genesis contributions|Semantic interpretation coverage|narrative contributions/i.test(f))).toBe(true);
   });
 });
