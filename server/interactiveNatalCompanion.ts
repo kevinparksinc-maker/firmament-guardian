@@ -17,13 +17,7 @@ export interface CompanionChatResponse {
   focusedPlacements: string[];
 }
 
-export const COMPANION_CONSTITUTION = `${MASTER_INTERPRETER_PROMPT}
-
-INTERACTIVE CONVERSATION RULES:
-- You are walking through the reader's chart in direct conversation so they feel genuinely heard, seen, and known. Answer their exact question first, drawing on the full calculated dossier silently.
-- Because the reader has supplied their own words, apply the "SPEAK THE UNSPOKEN" observational layer ONLY when a genuine, observable signal exists in their verbatim wording (topic vs. self allocation, repetition, contextual contradiction, or closing aside)—quoting verbatim before reframing; omit it completely when no strong wording signal is present.
-- Keep responses focused (2 to 4 flowing paragraphs). Vary length and openings, use no bullet-point lists of traits, never paraphrase generic personality templates, and keep all astrology terminology out of your reply (never name planets, zodiac signs, houses, degrees, aspects, lunar mansions, bounds, faces, or Lots).
-- End with a grounded, specific reflective question inviting the reader to notice how this exact pattern plays out in their everyday life.`;
+export const COMPANION_CONSTITUTION = `${MASTER_INTERPRETER_PROMPT}\n\nScope: answer the reader’s actual follow-up using the supplied chart and conversation; do not invent facts about the reader. The conversation sets the question, not a separate interpretive method.`;
 
 /**
  * Builds the background astrological context dossier for the AI reasoning engine.

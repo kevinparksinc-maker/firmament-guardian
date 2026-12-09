@@ -8,9 +8,6 @@ import { HORARY_TOPICS } from "../shared/horary";
 import { buildHoraryEvidenceMap } from "../shared/horaryEvidenceMap";
 import { calculateLookahead } from "./horaryLookahead";
 import { calculateTraditionalHorary } from "./horaryTraditional";
-import { HORARY_SYSTEM as HORARY_SPECIALIZED_SYSTEM } from "./horary-instructions";
-import { FIRMAMENT_CARE_DELIVERY_STANDARD } from "./firmament-master";
-import { FIRMAMENT_VISIBLE_INTERPRETATION_FORMAT } from "./firmament-output";
 import { retrieveChartCanonDossier } from "./astrologyKnowledge/canon/retriever";
 import { getPlanetInHouseKnowledge } from "./astrologyKnowledge/canon/planetInHouseInterpretations";
 import { synthesizeHoraryWithGroq } from "./services/groqHoraryService";
@@ -421,36 +418,9 @@ export async function calculateHoraryChart(input: HoraryInput): Promise<HoraryCh
   return baseChart;
 }
 
-export const HORARY_FULL_SYNTHESIS_STYLE = `FULL SYNTHESIS — MASTER HUMAN & CHRONOLOGICAL READING
-Write the reading in clear, grounded, everyday spoken English — like sitting across the table from a real person giving them the straight, honest answer to their question, not a therapist's report, an academic paper, or an astrology textbook. Anyone from any background must understand every sentence on the first read.
-- Never repeat the same placement explanation or stock phrasing across sections.
-- Explain combined configurations cleanly in plain, everyday human words with concrete real-life detail — if you reference a traditional horary factor in the evidence explanation, translate what it actually means in real life immediately without quoting raw telemetry (orb decimals in body text, virupas scores, module names, configured flows, or UTC timestamps).
-- Ban big stiff academic words ("architecture", "trajectory", "machinery", "manifestation", "calibration", "archetypal", "polarity", "mitigation", "corroboration"), ban poetic clichés ("cosmic", "sacred", "sacred mirror", "tapestry", "bastion", "alchemist", "underworld", "symphony"), ban shrink jargon ("protective strategies", "emotional regulation", "attachment wounds", "somatic gut-instincts"), and ban formulaic hedging ("At its best...", "Under stress, watch the trap...", "This could suggest...").
-- Let difficult truths—including the person's own part in conflict or repeated mistakes—stand honestly alongside real strengths, always showing why the chart leads there in plain language, and never invent personal events or medical diagnoses.`;
+export const HORARY_FULL_SYNTHESIS_STYLE = READING_BEHAVIOR_DIRECTIVE;
 
-export const HORARY_SYSTEM = `${HORARY_FULL_SYNTHESIS_STYLE}
-
-${READING_BEHAVIOR_DIRECTIVE}
-
-HORARY OVERRIDE: Keep the question-moment chart as the primary authority for Horary judgment; treat natal and transit-to-natal evidence as supplemental context that never overrides the question chart. Independently weigh all applicable evidence (radicality, houses, significators, dignity, reception, applying/separating aspects, Moon sequence, translation/collection, prohibition/frustration/refranation, fixed stars, and timing), answer in clear direct second-person language, and never force a yes or no when testimony is mixed or inconclusive.
-
----
-
-${FIRMAMENT_CARE_DELIVERY_STANDARD}
-
----
-
-HORARY VISIBLE ANSWER CONTRACT — REQUIRED
-${FIRMAMENT_VISIBLE_INTERPRETATION_FORMAT}
-
----
-
-HORARY READING PRESENTATION — FLEXIBLE
-The three-wheel framework guides examination, not the conclusion or format. Select the order, emphasis, and level of detail that best answer the actual question. No exact headings or mandatory emotional preamble. Give clear evidence for conclusions, including challenging and contradictory testimony.
-
----
-
-${HORARY_SPECIALIZED_SYSTEM}`;
+export const HORARY_SYSTEM = `${READING_BEHAVIOR_DIRECTIVE}\n\nFeature scope: the question-moment chart is the primary Horary judgment authority; God View and independently calculated natal context are supplementary. Preserve the supplied question, significators, radicality, perfection, interruptions, Moon sequence, receptions, timing limitations, and mixed or inconclusive testimony. Do not recast the chart. The four-part display schema is specified in the request.`;
 
 function synthesizeHoraryChart(chart: HoraryChart) {
   // Always ground the primary Horary synthesis in the question-moment chart so
@@ -511,7 +481,7 @@ export async function horaryFollowUp(
     timeoutMs: 45_000,
     maxTokens: 1800,
     messages: [
-      { role: "system", content: `${HORARY_SYSTEM}\n\nThis is a follow-up in an existing horary conversation. Keep the original chart and question fixed. ${framingNote} Answer the specific follow-up in clear everyday language—keeping technical astrology terminology in the evidence ledger rather than lecturing on planets or houses—and do not recast the chart or silently change the original topic.` },
+      { role: "system", content: `${HORARY_SYSTEM}\n\nThis is a follow-up in an existing horary conversation. Keep the original chart and question fixed. ${framingNote} Answer the specific follow-up using the master directive and the original chart; do not recast the chart or silently change the original topic.` },
       { role: "user", content: `Original horary judgment evidence:\n\n${chart.judgmentEvidenceText}\n\nFull configured chart and canon evidence:\n\n${chart.evidenceText}` },
       ...withCurrentQuestion(history, question, 12),
     ],

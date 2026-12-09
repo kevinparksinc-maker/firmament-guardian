@@ -321,7 +321,7 @@ async function generate(
   }
 
   const parseMasterSections = (rawProse: string) => {
-    const cleanFull = scrubLeaks(rawProse);
+    const cleanFull = rawProse.trim();
     if (cleanFull.length < 80) {
       throw new Error("MASTER_READING_INCOMPLETE: The provider did not return a full reading.");
     }
@@ -333,15 +333,15 @@ async function generate(
         /^(?:#{2,3}\s+(?:Chapter [IVXLCDM]+:\s*)?([^\n]+)|\*\*([^*\n]{2,120})\*\*)\s*$/m
       );
       const title = (headingMatch?.[1] || headingMatch?.[2] || `Section ${index + 1}`).trim();
-      const cleanText = scrubLeaks(
+      const cleanText = (
         chunk
           .replace(/^(?:#{2,3}\s+[^\n]+|\*\*[^*\n]{2,120}\*\*)\s*\n*/m, "")
           .replace(/^---\n+/m, "")
-      );
+      ).trim();
       return {
         id: `section-${index + 1}`,
         title,
-        text: cleanText || scrubLeaks(chunk),
+        text: cleanText || chunk.trim(),
         findingIds: [] as string[],
       };
     });
@@ -353,19 +353,13 @@ async function generate(
     };
   };
 
-  const topChartHighlights = configIntelligence
-    ? configIntelligence.rankedConfigurations
-        .slice(0, 4)
-        .map(cfg => `${cfg.rank}. ${cfg.title}`)
-        .join("\n")
-    : "";
 
   const genesisLayers = mergeGenesisLayers([
     ...synthesis.methodOutcomes.map(m => ({ id: m.methodId, label: m.methodName, status: m.status as string, evidenceIds: Array.from(new Set([...m.evidenceIds, ...m.findingJudgments.map(f => f.id)])) })),
     ...(options.genesisLayers ?? []),
   ]);
   const baseUserMessage = [
-    personaMatrixMarkdown, supplementalEvidence, topChartHighlights,
+    personaMatrixMarkdown, supplementalEvidence,
     `Requested topic / inquiry: ${question}`,
     "Develop the complete interpretation using the supplied Canon findings and the interpretation-first directive.",
     ...(options.storyLens ? [genesisPlacementKnowledge, buildGenesisStoryInquiry(options.storyLens), buildGenesisLayerSynthesis(genesisLayers, "prose")] : []),

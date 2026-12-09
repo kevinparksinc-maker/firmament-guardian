@@ -200,7 +200,6 @@ export async function synthesizeHoraryWithGroq(
   timeoutMs = 45_000
 ): Promise<string> {
   const translated = translateHoraryToGroqRequest(chart);
-  const { scrubLeaks } = await import("../astrologyKnowledge/synthesis/narrative");
   const isSelfQuestion = chart.subject === "querent";
   const qa = chart.questionAnalysis;
   const additionalHousesNote = chart.additionalTopicHouses?.length
@@ -266,8 +265,8 @@ export async function synthesizeHoraryWithGroq(
       ? [
           `CALCULATED EVIDENCE HIERARCHY (SAME PACKET AS THE VISUAL ORRERY — NEVER INVENT UNLISTED WITNESSES):`,
           `• Primary witnesses: ${chart.evidenceMap.items.filter(i => i.tier === "primary").map(i => `${i.label} [${i.id}]`).join("; ") || "None"}`,
-          `• Supporting witnesses: ${chart.evidenceMap.items.filter(i => i.tier === "supporting").slice(0, 10).map(i => `${i.label} [${i.id}]`).join("; ") || "None"}`,
-          `• Contradictory / complicating witnesses (do NOT hide or gloss over): ${chart.evidenceMap.items.filter(i => i.tier === "contradictory").slice(0, 10).map(i => `${i.label} [${i.id}]`).join("; ") || "None"}`,
+          `• Supporting witnesses: ${chart.evidenceMap.items.filter(i => i.tier === "supporting").map(i => `${i.label} [${i.id}]`).join("; ") || "None"}`,
+          `• Contradictory / complicating witnesses (do NOT hide or gloss over): ${chart.evidenceMap.items.filter(i => i.tier === "contradictory").map(i => `${i.label} [${i.id}]`).join("; ") || "None"}`,
         ]
       : []),
     `TIMING & PERFECTION ESTIMATES:`,
@@ -307,7 +306,7 @@ export async function synthesizeHoraryWithGroq(
     "## What This Means for You",
     "Give grounded, concrete, situation-specific guidance tailored directly to your question.",
     "",
-    "TONE AND LANGUAGE MANDATE: Write in clear, direct, second-person everyday language ('you'/'your')—do NOT put planetary names, house numbers, degree decimals, dignity labels, Arabic Lots, Mansions, or God/Agent View jargon into the main 4-part reading (all technical details stay in the expandable Evidence box). Never contradict the calculated evidence, never let natal background override the question-moment Horary chart, never treat a solo project, creative launch, app, career move, or financial question as a two-person relationship conflict, never emit shrink-speak/clinical jargon ('emotional regulation', 'protective strategies', 'attachment wounds'), and never pad with empty disclaimers.",
+    "Apply the master directive to all relevant Horary evidence. Preserve question-chart authority, the actual subject of the question and timing uncertainty.",
     "Synthesize the 4-part answer now directly to the querent using all applicable Horary evidence above."
   ].filter(Boolean).join("\n");
 
@@ -329,7 +328,7 @@ export async function synthesizeHoraryWithGroq(
       ? content.map(part => typeof part === "string" ? part : part.type === "text" ? part.text : "").join("\n")
       : "";
 
-  const text = scrubLeaks(rawText).trim() || rawText;
+  const text = rawText.trim();
 
   if (!text.trim()) {
     throw new Error("GROQ_EMPTY_HORARY_RESPONSE: Groq returned no readable text for this horary chart.");

@@ -11,10 +11,13 @@ describe("universal communication policy", () => {
       { role: "user", content: "How does this show up at work?" },
     ];
     const result = withUniversalCommunication(messages);
-    expect(result).toEqual([{ ...messages[0], content: messages[0].content + "\n\n" + UNIVERSAL_COMMUNICATION_POLICY }, ...messages.slice(1)]);
+    expect(result[0]).toEqual({ role: "system", content: UNIVERSAL_COMMUNICATION_POLICY });
+    expect(result[1]).toMatchObject({ role: "user" });
+    expect(result[1].content).toContain(messages[0].content);
+    expect(result.filter(message => message.role === "system")).toHaveLength(1);
     expect(messages).toHaveLength(4);
-    expect(result[1]).toBe(messages[1]);
-    expect(result).toHaveLength(messages.length);
+    expect(result[2]).toBe(messages[1]);
+    expect(result).toHaveLength(messages.length + 1);
     expect(result.at(-1)).toBe(messages[3]);
     expect(withUniversalCommunication(result)).toEqual(result);
   });

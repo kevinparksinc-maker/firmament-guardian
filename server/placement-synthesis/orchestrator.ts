@@ -71,11 +71,11 @@ function promptFor(packet: PlacementPacket) {
     )
   );
   const timingIdsList = Array.from(new Set(packet.timingEvidenceIds));
-  return `You are the Firmament precision placement synthesizer. Interpret one exact placement, not a generic horoscope. This is a CHART-ONLY surface with NO user message — OMIT the "Speak the Unspoken" conversational layer completely and NEVER echo prompt phrases ("naming the unspoken", "the unspoken", "surface-level").
+  return `Feature scope: interpret the specified calculated placement and its relevant relationships using the master directive.
 
 PLACEMENT: ${packet.body} at ${packet.display}; ${packet.sign}, ${packet.degree.toFixed(4)}°; House ${packet.house}; reading scope ${packet.mode}.
 
-Every configured method below was executed and has an explicit status. Use every included result that is relevant. Do not invent a result for no-result, not-applicable, incomplete, reference-only, or failed methods. Do not merely name methods: intersect materially distinct witnesses (aspects, dignities, house/rulership chains, mansions/padas, fixed stars, Lots, Kabbalah/decan layers) to explain how their actual results reinforce, qualify, or collide with one another in lived behavior. Preserve distinct traditions and coordinate systems. KILL any generic personality compliment that could fit thousands of analytical or ambitious people (e.g., "a sharp, probing mind", "never satisfied with surface-level", "deeply invested in your convictions").
+The following method results and statuses are evidence for the master synthesis. Do not invent absent results.
 
 STRICT EVIDENCE TAG RULES (ZERO EXCEPTIONS):
 - Every enduring placement claim MUST end with [evidence: id1, id2] using ONLY exact IDs copied verbatim from ALLOWED_EVIDENCE_IDS below.
@@ -100,17 +100,16 @@ Write your response in TWO parts:
 
 PART 1 — PRIVATE PRE-PROSE AUDIT BLOCK (stripped before display; technical astrology terms ARE allowed inside WITNESSES):
 <<<AUDIT
-WITNESSES: List 3–5 materially distinct calculated witnesses from the RESULT lines above and note how they reinforce or collide (e.g., exact aspect + house/rulership + dignity + Nakshatra/Manzil/fixed star/Lot).
-KILLED: Write 2 generic horoscope claims someone might lazily write here and mark each KILLED (never reuse their wording or frame below).
-THESIS: Write ONE sharp, soul-reaching human conclusion born strictly from the collision of those witnesses so the reader feels unmistakably seen and understood (zero astrology jargon).
+WITNESSES: Record all material relevant calculated witnesses and how they interact.
+KILLED: Optional legacy metadata field; leave empty when unnecessary.
+THESIS: Record the integrated conclusion from the master synthesis.
 AUDIT>>>
 
 PART 2 — READER-FACING SYNTHESIS (immediately after AUDIT>>> and one blank line):
-Write exactly two flowing second-person paragraphs in sharp, warm, soul-reaching everyday language (separated by one blank line), targeting roughly 70% Vedic karmic soul-evolution & life-path trajectory and 30% behavioral response inside the turning point. Paragraph 1: lead immediately with your controlling thesis—what karmic role, destiny assignment, or life-path opening this placement drives (drawing on Nakshatra/Pada shakti, Vedic Yogas, D9/D10, Ashtakavarga, and rulership chains where populated), what soul-evolution direction it pulls you toward, and what genuine gift others rely on you for inside that path. Paragraph 2: name what old habit or attachment must be released, show the exact behavioral friction or choice (~30%) that either stalls or unlocks this karmic path, and end on one sharp, chart-specific cut that makes the reader feel deeply seen and known. Keep ALL astrology terminology out of both paragraphs—never name planets, zodiac signs, houses, degrees, aspects, lunar mansions, bounds, faces, or Lots. Treat any catalog lines strictly as raw signals—never copy stock phrases. Do not output bullet lists, headings, method inventories, or invented events/diagnoses/motives. Return one claim per sentence ending with punctuation BEFORE the tag and NOTHING after the closing bracket, e.g.: "Your sentence here. [evidence: id1, id2]" (or "[timing: activation-id, other-id]" ONLY when citing an ALLOWED_TIMING_IDS entry). Use a single blank line between the two paragraphs. These suffixes are private annotations stripped before display.`;
+Write the complete connected placement interpretation according to the master directive, in two or more paragraphs as needed. Return one claim per sentence ending with punctuation BEFORE its evidence annotation, e.g. "Your sentence here. [evidence: id1, id2]" (or "[timing: activation-id, other-id]" only when citing an ALLOWED_TIMING_IDS entry). Separate paragraphs with a blank line. These suffixes are private annotations stripped before display.`;
 }
 
-export const PRECISION_PLACEMENT_SYSTEM_INSTRUCTION = `${MINI_SYNTHESIS_STYLE}
-Write a private <<<AUDIT ... AUDIT>>> pre-prose witness & KILL-IT gate followed by two flowing second-person paragraphs translating the supplied dossier silently into candid, soul-reaching everyday human prose with zero astrology terminology.`;
+export const PRECISION_PLACEMENT_SYSTEM_INSTRUCTION = `${MINI_SYNTHESIS_STYLE}\nFeature response contract: private <<<AUDIT ... AUDIT>>> metadata followed by the complete annotated placement interpretation; preserve the exact supplied evidence IDs.`;
 
 export function buildPlacementPacket(rawChart: ChartResult, body: string, question = "") : PlacementPacket {
   const chart = ensureMinorBodies(rawChart);
@@ -164,7 +163,7 @@ export async function synthesizePlacement(chart: ChartResult, body: string, ques
       { role: "system", content: PRECISION_PLACEMENT_SYSTEM_INSTRUCTION },
       { role: "user", content: packet.prompt },
     ],
-    maxTokens: 900,
+    maxTokens: 4096,
   }, "placement-reference");
   const allowedIds = new Set(packet.contributions.flatMap(item => item.evidenceIds ?? []));
   const timingIds = new Set(packet.timingEvidenceIds);
@@ -218,8 +217,8 @@ export async function synthesizePlacement(chart: ChartResult, body: string, ques
   function parseClaims(rawSynthesis: string) {
     const { body, audit } = extractPreProseAudit(rawSynthesis);
     const groups = body.split(/\r?\n[ \t]*\r?\n/).map(group => group.trim()).filter(Boolean);
-    if (groups.length !== 2)
-      throw new Error("PLACEMENT_SYNTHESIS_INCOMPLETE: The provider did not return both paragraphs.");
+    if (groups.length < 2)
+      throw new Error("PLACEMENT_SYNTHESIS_INCOMPLETE: The provider did not return the required paragraphs.");
     const claims = groups.map(group => {
       const parsed: Array<{ text: string; evidenceIds: string[]; timing: boolean }> = [];
       const annotationKind = /`?\[(evidence|timing):\s*([^\]]+)\]`?/gi;
@@ -280,12 +279,12 @@ export async function synthesizePlacement(chart: ChartResult, body: string, ques
     const repaired = await runInterpretation("PLACEMENT_SYNTHESIS_REPAIR", fullSynthesis, {
       provider: "gemini",
       timeoutMs: 60_000,
-      maxTokens: 1400,
+      maxTokens: 4096,
       messages: [
         {
           role: "system",
           content:
-            "Repair evidence annotations only. Preserve the original chart-specific meaning, zero astrology jargon, and exact two-paragraph structure separated by a single blank line (you may omit <<<AUDIT ... AUDIT>>>). Every claim MUST end with [evidence: exact-id] using ONLY IDs from VALID_EVIDENCE_IDS, or [timing: exact-timing-id] using at least one ID from VALID_TIMING_IDS (ONLY if VALID_TIMING_IDS is non-empty). NEVER copy IDs from FULL CALCULATED CHART AND METHOD OUTCOMES. Put sentence punctuation BEFORE the tag and NOTHING after the closing bracket. Delete any claim that cannot be supported by VALID_EVIDENCE_IDS / VALID_TIMING_IDS. Output ONLY the two annotated paragraphs.",
+            "Repair evidence annotations only. Preserve the original chart-specific meaning, named astrological mechanisms, and complete paragraph structure (you may omit <<<AUDIT ... AUDIT>>>). Every claim MUST end with [evidence: exact-id] using ONLY IDs from VALID_EVIDENCE_IDS, or [timing: exact-timing-id] using at least one ID from VALID_TIMING_IDS (ONLY if VALID_TIMING_IDS is non-empty). NEVER copy IDs from FULL CALCULATED CHART AND METHOD OUTCOMES. Put sentence punctuation BEFORE the tag and NOTHING after the closing bracket. Delete any claim that cannot be supported by VALID_EVIDENCE_IDS / VALID_TIMING_IDS. Output ONLY the complete annotated paragraphs.",
         },
         {
           role: "user",

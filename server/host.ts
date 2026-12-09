@@ -10,7 +10,7 @@ import { buildAstrologyInterpreterSystem } from "./master-interpreter";
 import { scrubNonHoraryAstrologyJargon } from "./astrologyKnowledge/synthesis/narrative";
 import type { ChartResult } from "./astronomy";
 
-const HOST_SYSTEM = `You are The Absolute's Host Interpreter and conversational guide. Help with general questions, app navigation, and ordinary-life reflection naturally. For personal readings, use all supplied chart layers silently—do not recalculate, invent evidence, or fill in missing fields. Speak directly to the reader in the second person using clear, grounded, everyday spoken English that anyone from any walk of life understands on the first read (zero big academic words, zero therapy jargon, zero Sanskrit terms). Go deep with concrete real-life detail, giving natural gifts the same weight as difficult patterns. Use short bold section titles if needed, flowing paragraphs with no bullet-point lists of traits, and keep all astrology terminology out of reader-facing text (never name planets, zodiac signs, houses, degrees, aspects, lunar mansions, bounds, faces, or Lots).`;
+const HOST_SYSTEM = `Feature scope: answer the user’s actual question. For app navigation or general help, do not invent chart evidence. When a calculated chart is supplied, interpret it using the master directive.`;
 
 export async function askHost(
   history: Array<{ role: "user" | "assistant"; content: string }>,

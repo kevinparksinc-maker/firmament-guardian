@@ -22,22 +22,10 @@ import { buildPlanetPersonaMatrix } from "../shared/planetPersonaMatrix";
 import { chineseMansionAtLongitude } from "../shared/lunar-mansion-framework";
 import { scrubNonHoraryAstrologyJargon } from "./astrologyKnowledge/synthesis/narrative";
 
-export const PLACEMENT_PROMPT_VERSION = "v4-synthesis-integrated";
+export const PLACEMENT_PROMPT_VERSION = "v5-genesis-single-authority";
 
 export const CHART_PAGE_PLACEMENT_SYSTEM_INSTRUCTION = buildAstrologyInterpreterSystem(
-  `Write only the requested placement readings in candid, sharp, warm, soul-reaching second-person prose ("you / your") so the reader feels heard, seen, and known. This is a CHART-ONLY surface with NO user message — OMIT the "Speak the Unspoken" conversational layer completely and NEVER echo prompt phrases like "naming the unspoken", "the unspoken", or "surface-level".
-Return JSON {"placements":[{"name":"Sun","stackedWitnesses":["..."],"killedGenericDrafts":["..."],"controllingThesis":"...","evidenceIds":["..."],"layerIds":["..."],"paragraph":"..."}]}.
-EXECUTION ORDER (MANDATORY — FOLLOW THIS EXACT SEQUENCE IN EVERY OBJECT):
-1. "stackedWitnesses": List 3–5 materially DISTINCT calculated witnesses from this placement's packet (e.g., exact sign/house/rulership + exact aspect + dignity/sovereignty/Shadbala + Nakshatra/Manzil/decan) and state HOW they reinforce or contradict each other. Technical astrology names ARE allowed inside "stackedWitnesses" (it goes only to the Evidence drawer).
-2. "killedGenericDrafts": Write 2 generic horoscope claims someone might lazily write for this sign/house (e.g., "A sharp, probing mind that is never satisfied with surface-level information") and mark each KILLED because it could describe thousands of people. NEVER reuse their wording or frame in "paragraph".
-3. "controllingThesis": Write ONE razor-sharp, soul-reaching human conclusion born strictly from the INTERSECTION or COLLISION of your "stackedWitnesses" (zero astrology jargon).
-4. "evidenceIds" and "layerIds": Copy EVERY verbatim ID from this placement's "requiredEvidenceIds" into "evidenceIds" and EVERY verbatim ID from "requiredLayerIds" into "layerIds", plus any additional verbatim "evidenceIds" / "methodId" from THIS placement's own "methods" array that you stacked. NEVER copy IDs from the attached background full-chart dossier or invent any ID.
-5. "paragraph": Write one rich, flowing paragraph of 95–145 words (max 175 words) built directly from "controllingThesis" and the lived tension/consequence of "stackedWitnesses".
-   - Write in clear, grounded, everyday spoken English that anyone from any walk of life understands on the first read — NO big academic words, NO therapy jargon, NO Sanskrit terms, and NO stiff essay talk.
-   - Lead immediately with the real-life pattern—paint a recognizable everyday moment (at work, with money, with family, in love, or under stress), show what you quietly carry, what real gift people lean on you for, and what it costs you when you push it too far.
-   - End on one sharp, honest final sentence—no wrap-up, no generic praise, no coaching.
-   - Keep all astrology terminology out of "paragraph" and "controllingThesis": never name planets, zodiac signs, houses, degrees, aspects, lunar mansions or stations, bounds, faces, or Lots in reader-facing text. Put all technical names strictly inside "stackedWitnesses", "evidenceIds", and "layerIds".
-   - Treat any catalog lines strictly as raw signals—never copy stock phrases. Never use bullet points, headings, boilerplate openings, stock transitions, generic encouragement, recap endings, or invented events/diagnoses/motives.`
+  `Feature scope: the requested natal or event placements only. Return JSON {"placements":[{"name":"Sun","stackedWitnesses":["..."],"killedGenericDrafts":[],"controllingThesis":"...","evidenceIds":["..."],"layerIds":["..."],"paragraph":"..."}]}. Use the master synthesis directive for the actual prose. Include every requiredEvidenceId and requiredLayerId from each placement packet, plus relevant exact IDs belonging to that placement. Do not invent IDs. The paragraph field contains the complete connected placement interpretation; stackedWitnesses and IDs are metadata. killedGenericDrafts may be empty.`
 );
 
 const summarySchema = z.object({
@@ -50,7 +38,7 @@ const summarySchema = z.object({
       paragraph: z
         .string()
         .transform(readingProse)
-        .pipe(z.string().min(120).max(1600)),
+        .pipe(z.string().min(120)),
       evidenceIds: z.array(z.string()).min(2),
       layerIds: z.array(z.string()).min(2),
     })
@@ -350,14 +338,6 @@ export function validatePlacementSummaries(
         `PLACEMENT_SUMMARY_UNGROUNDED: ${placement.name} cites unavailable evidence.`
       );
     }
-    if (
-      placement.paragraph.trim().split(/\s+/).length > 175 ||
-      /\n\s*\n/.test(placement.paragraph)
-    ) {
-      throw new Error(
-        `PLACEMENT_SUMMARY_TOO_LONG: ${placement.name} must fit one short paragraph.`
-      );
-    }
     // Sign/house boilerplate alone cannot pass as a synthesized placement paragraph.
     for (const layer of [
       "vedic-nakshatras-and-padas",
@@ -474,7 +454,7 @@ async function generatePlacementParagraphs(
 ): Promise<ChartPageReading> {
   const instruction = CHART_PAGE_PLACEMENT_SYSTEM_INSTRUCTION;
   const requestFor = (limit: number) => ({
-    max_tokens: 2000,
+    max_tokens: 8192,
     // Keep comfortably under Render reverse proxy gateway timeouts (which abort at 60s-100s).
     timeoutMs: 45_000,
     response_format: {
@@ -597,7 +577,7 @@ async function generatePlacementParagraphs(
       placementEvidenceId: p.placementEvidenceId,
       allowedLayerIds: Array.from(new Set(p.facts.map(f => f.layerId))),
       allowedEvidenceIdsByLayer: Array.from(new Set(p.facts.map(f => f.layerId))).reduce<Record<string, string[]>>((acc, layer) => {
-        acc[layer] = p.facts.filter(f => f.layerId === layer).map(f => f.id).slice(0, 6);
+        acc[layer] = p.facts.filter(f => f.layerId === layer).map(f => f.id);
         return acc;
       }, {}),
     }));
@@ -611,11 +591,11 @@ async function generatePlacementParagraphs(
           { role: "assistant" as const, content: rawText },
           {
             role: "user" as const,
-            content: `Your JSON failed strict grounding/length validation: ${errMsg}\n\nKeep the sharp chart-specific prose (95–145 words, zero astrology jargon) and return the corrected JSON using ONLY verbatim IDs from this exact whitelist (always include placementEvidenceId, western-planets-and-signs, vedic-nakshatras-and-padas, arabic-lunar-manazil, and elemental-decans whenever listed):\n${JSON.stringify(allowedCatalog)}`,
+            content: `Your JSON failed strict grounding/length validation: ${errMsg}\n\nPreserve the complete chart-specific synthesis and named astrological mechanisms and return the corrected JSON using ONLY verbatim IDs from this exact whitelist (always include placementEvidenceId, western-planets-and-signs, vedic-nakshatras-and-padas, arabic-lunar-manazil, and elemental-decans whenever listed):\n${JSON.stringify(allowedCatalog)}`,
           },
         ],
       },
-      "authoritative-packet"
+      "complete"
     );
     const repairedRaw = normalizeRawPlacements(
       parseLlmJsonObject(interpretationText(repairResult), "PLACEMENT_SUMMARY_INVALID") as {

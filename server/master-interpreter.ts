@@ -1,7 +1,7 @@
 import { ASTROLOGER_DIRECTIVE } from "./astrologerDirective";
 
 // Compatibility exports for existing callers. The creator directive is the sole shared interpretation voice.
-export const CORE_PROMPT_VERSION = "2026-12-08-interpretation-first-v1";
+export const CORE_PROMPT_VERSION = "2026-12-09-genesis-single-authority-v1";
 export const PSYCHOLOGICAL_PORTRAIT_PROMPT = ASTROLOGER_DIRECTIVE;
 export const READING_BEHAVIOR_DIRECTIVE = ASTROLOGER_DIRECTIVE;
 export const MASTER_INTERPRETER_PROMPT = ASTROLOGER_DIRECTIVE;
