@@ -1849,28 +1849,12 @@ const DEFAULT_SECTIONS: Array<{
 
 const VALID_PILLARS = new Set<SoulJourneyPillar>(DEFAULT_SECTIONS.map(s => s.pillar));
 
-const BANNED_KILL_LIST_PATTERNS: Array<{ label: string; regex: RegExp }> = [
-  { label: "a sharp, probing mind", regex: /\ba\s+sharp,?\s+probing\s+mind\b/i },
-  { label: "surface-level", regex: /\bsurface[- ]level\b/i },
-  { label: "deeply invested in your convictions", regex: /\bdeeply\s+invested\s+in\s+your\s+convictions\b/i },
-  { label: "naming the unspoken", regex: /\bnaming\s+the\s+unspoken\b/i },
-  { label: "quiet strength", regex: /\bquiet\s+strength\b/i },
-  { label: "complex inner world", regex: /\bcomplex\s+inner\s+world\b/i },
-  { label: "rare intensity", regex: /\brare\s+intensity\b/i },
-  { label: "natural magnetism", regex: /\bnatural\s+magnetism\b/i },
-  { label: "probing motives", regex: /\bprobing\s+motives\b/i },
-  { label: "unspoken dynamics", regex: /\bunspoken\s+dynamics\b/i },
-  { label: "crucible", regex: /\bcrucible\b/i },
-];
-
-const TEXTBOOK_RESTATEMENT_PATTERNS: Array<{ label: string; regex: RegExp }> = [];
 
 /**
  * Phase 5 Deterministic Acceptance Validator (verificationType: "deterministic").
  * Enforces:
  * - Zero [object Object] corruption anywhere
- * - Zero automatic kill-list clichés in reader-facing prose
- * - Zero textbook house/planet definition restatements or astrological jargon leaks
+ * - Preserve master-generated prose; validate actual structure and timing only
  * - Chronological calendar years / age ranges present in Chapter 5 when birth time is known
  * - Historical endOfLifeDate respected (no fabricated living future years past endOfLifeDate)
  * - Full 6-chapter 3-level completeness
@@ -1892,8 +1876,6 @@ export function validateSoulJourneyDraft(
   );
   const checksRun = [
     "no-object-object-leak",
-    "no-automatic-kill-list-cliches",
-    "no-textbook-definition-or-jargon-leak",
     "six-chapter-three-level-completeness",
     ...(context.dashaAvailable ? ["chapter-5-chronological-years-or-ages", ...(context.expectedMajorPeriods?.length ? ["chapter-5-every-major-period"] : [])] : []),
     ...(context.isHistoricalProfile && context.endOfLifeDate
@@ -1906,34 +1888,6 @@ export function validateSoulJourneyDraft(
   // 1. No [object Object] anywhere
   if (/\[object Object\]/i.test(rawJsonText)) {
     failures.push("Detected serialized [object Object] corruption in model output.");
-  }
-
-  // Gather all reader-facing text
-  const readerText = [
-    parsed.controllingThesis,
-    parsed.soulEvolutionArc.releasing,
-    parsed.soulEvolutionArc.evolvingToward,
-    parsed.soulEvolutionArc.currentKarmicStage,
-    parsed.threeLevelSummary.whatYouCameCarrying,
-    parsed.threeLevelSummary.whatLifeDevelopsToward,
-    parsed.threeLevelSummary.chronologicalActivationAndNow,
-    ...parsed.sections.map(s => `${s.title} ${s.soulShift} ${s.prose}`),
-  ].join("\n");
-
-  // 2. Automatic kill-list clichés
-  const hitCliches = BANNED_KILL_LIST_PATTERNS.filter(p => p.regex.test(readerText)).map(
-    p => p.label
-  );
-  if (hitCliches.length > 0) {
-    failures.push(`Automatic kill-list clichés detected in reader prose: ${hitCliches.join(", ")}.`);
-  }
-
-  // 3. Textbook definition restatement / jargon leak
-  const hitTextbook = TEXTBOOK_RESTATEMENT_PATTERNS.filter(p => p.regex.test(readerText)).map(
-    p => p.label
-  );
-  if (hitTextbook.length > 0) {
-    failures.push(`Textbook definition or astrology jargon leaked into reader prose: ${hitTextbook.join(", ")}.`);
   }
 
   // 4. Structural completeness (all 6 required pillars across 3 levels)
@@ -2068,8 +2022,8 @@ export function parseSoulJourneyResponse(
     currentKarmicStage: scrubLeaks(asText(arcSource.currentKarmicStage)),
   };
   const summarySource = asRecord(source.threeLevelSummary);
-  const stackedWitnesses = asStrings(source.stackedWitnesses).slice(0, 12);
-  const killedGenericDrafts = asStrings(source.killedGenericDrafts).slice(0, 6);
+  const stackedWitnesses = asStrings(source.stackedWitnesses);
+  const killedGenericDrafts = asStrings(source.killedGenericDrafts);
 
   const rawSections = Array.isArray(source.sections) ? source.sections : [];
   const sections: SoulJourneySection[] = [];
@@ -2356,7 +2310,7 @@ export async function generateSoulJourneyReading(
       expectedMajorPeriods: anchors.configurationIntelligence.dashaConfigurationMap,
     });
     // Reader-facing prose stays free of fixed-star glossary dumps; only retry on real structural,
-    // cliché, jargon, chronological, end-of-life, or bare-bridge failures.
+    // chronological, end-of-life, or bare-bridge failures.
     const actionableFailures = validation.failures.filter(
       f => !/^Active fixed-star narrative coverage incomplete/i.test(f)
     );

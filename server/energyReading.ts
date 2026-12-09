@@ -29,8 +29,8 @@ PRE-PROSE DISCIPLINE (MANDATORY):
 - Develop the headline and paragraphs from the complete relevant testimony, explaining favorable and difficult conditions and how they interact.
 - Name relevant astrological mechanisms in the prose and explain what each adds to the active conditions. Keep raw IDs in metadata.
 STRICT CITATION RULES:
-- "contactIds": Every paragraph MUST include >= 1 exact ID from "validPersonalContactIds" when "validPersonalContactIds" is non-empty (and [] when empty). Copy ONLY contact strings from "validPersonalContactIds" (NEVER put method IDs or evidence IDs like transit-..., aspect-..., dignity-..., star-..., manzil-..., nakshatra-..., decan-..., bhava-bala-... into "contactIds"). Across the 3 paragraphs combined, cover at least one ID from "harmoniousContactIds" AND at least one ID from "challengingContactIds".
-- "methodIds": Every paragraph MUST include >= 3 exact IDs from "requiredMethodsReviewedIds". Across the 3 paragraphs combined, you MUST include EVERY SINGLE ID listed in "requiredDepthMethodIds" (both natal and "transit:..." variants — split all of "requiredDepthMethodIds" across paragraphs[0..2].methodIds so none are omitted).
+- "contactIds": Every paragraph MUST include >= 1 exact ID from "validPersonalContactIds" when "validPersonalContactIds" is non-empty (and [] when empty). Copy ONLY contact strings from "validPersonalContactIds" (NEVER put method IDs or evidence IDs like transit-..., aspect-..., dignity-..., star-..., manzil-..., nakshatra-..., decan-..., bhava-bala-... into "contactIds"). Across all paragraphs combined, cover at least one ID from "harmoniousContactIds" AND at least one ID from "challengingContactIds".
+- "methodIds": Every paragraph MUST include >= 3 exact IDs from "requiredMethodsReviewedIds". Across all paragraphs combined, you MUST include EVERY SINGLE ID listed in "requiredDepthMethodIds" (both natal and "transit:..." variants — split all of "requiredDepthMethodIds" across the complete paragraphs[].methodIds so none are omitted).
 - "evidenceIds": Every paragraph MUST include >= 2 exact leaf strings copied verbatim from the arrays inside "validEvidenceIdsByMethod" (NEVER use the dictionary key names like "transit-activation-layer" or "elemental-decans", and NEVER use contactIds like "Jupiter-square-Sun").
 - "methodsReviewed": Copy ALL strings from "requiredMethodsReviewedIds" verbatim (${`every single entry`}), without dropping, renaming, or adding any.`
 );
@@ -41,14 +41,13 @@ const readingSchema = z.object({
   paragraphs: z
     .array(
       z.object({
-        text: z.string().trim().min(80).max(2200),
+        text: z.string().trim().min(80),
         contactIds: z.array(z.string()),
         methodIds: z.array(z.string()).min(1),
         evidenceIds: z.array(z.string()).min(2),
       })
     )
-    .min(3)
-    .max(6),
+    .min(3),
   methodsReviewed: z.array(z.string()),
 });
 
@@ -157,7 +156,7 @@ function summarizeValidationIssues(
       )
       .map(m => m.id);
     if (missingDepth.length)
-      issues.push(`paragraphs[].methodIds omitted required depth methods: ${JSON.stringify(missingDepth)}. Distribute ALL of them across paragraphs[0..2].methodIds`);
+      issues.push(`paragraphs[].methodIds omitted required depth methods: ${JSON.stringify(missingDepth)}. Distribute ALL of them across the complete paragraphs[].methodIds`);
     const cited = new Set(reading.paragraphs.flatMap(p => p.contactIds));
     if (score.harmonious.length && !score.harmonious.some(c => cited.has(c.id)))
       issues.push(`At least one harmonious contact ID must appear in paragraphs[].contactIds: ${JSON.stringify(score.harmonious.slice(0, 6).map(c => c.id))}`);
@@ -210,7 +209,7 @@ export async function generateEnergyReading(chart: ChartResult) {
   const validEvidenceIdsByMethod = Object.fromEntries(
     (synthesis.methodFindings ?? [])
       .filter(m => (m.evidenceIds?.length ?? 0) > 0)
-      .map(m => [m.id, m.evidenceIds.slice(0, 12)])
+      .map(m => [m.id, m.evidenceIds])
   );
   const compactScore = {
     signal: score.signal,
@@ -235,9 +234,8 @@ export async function generateEnergyReading(chart: ChartResult) {
 
   const outputContractMessage = stringifyEvidence({
     OUTPUT_CITATION_CONTRACT:
-      "Use ONLY exact IDs from these lists in the JSON metadata arrays. Keep all astrological terms out of headline and paragraph.text.",
-    VOICE_REMINDER:
-      "Write headline and paragraphs in warm, straight-talking everyday English like talking across a kitchen table — NO stiff corporate phrases ('strategic friction', 'external demands', 'professional arena', 'clarified path'), NO academic or therapy words, Explain astrological terms naturally. Go deep with real, recognizable everyday detail (work, money, family, love, habits, feelings, choices) so anyone immediately feels seen and understands every single word.",
+      "Use ONLY exact IDs from these lists in the JSON metadata arrays. Preserve astrological mechanisms and their meaning in reader-facing prose according to the master directive.",
+    READING_SCOPE: "Current Energy: interpret the supplied active conditions and their relevant natal implications using the master directive.",
     validPersonalContactIds,
     harmoniousContactIds,
     challengingContactIds,
@@ -267,13 +265,13 @@ export async function generateEnergyReading(chart: ChartResult) {
               id: m.id,
               status: m.status,
               frame: m.frame,
-              evidenceIds: (m.evidenceIds ?? []).slice(0, 12),
+              evidenceIds: (m.evidenceIds ?? []),
             })),
             canonApplications: Array.from(
               new Map(
                 (synthesis.canonApplications ?? []).map(r => [r.ruleId, { ruleId: r.ruleId }])
               ).values()
-            ).slice(0, 24),
+            ),
           },
           packetFormat: "Read the complete calculated interpretation dossier attached to this request alongside the Energy score and sky snapshot.",
           moment: canonicalChart.transitDate,
@@ -371,7 +369,7 @@ export async function generateEnergyReading(chart: ChartResult) {
           { role: "assistant", content: text },
           {
             role: "user",
-            content: `Your previous JSON failed strict grounding/completeness validation for these exact reasons:\n${issueReport}\n\nReturn the corrected complete JSON object with the prose intact (still free of any astrological jargon) and ONLY valid verbatim IDs from validPersonalContactIds, requiredDepthMethodIds, requiredMethodsReviewedIds, and validEvidenceIdsByMethod.`,
+            content: `Your previous JSON failed strict grounding/completeness validation for these exact reasons:\n${issueReport}\n\nReturn the corrected complete JSON object with the prose intact (preserving the master synthesis and relevant named astrological mechanisms) and ONLY valid verbatim IDs from validPersonalContactIds, requiredDepthMethodIds, requiredMethodsReviewedIds, and validEvidenceIdsByMethod.`,
           },
         ],
       },

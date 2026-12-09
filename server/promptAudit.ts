@@ -1,17 +1,8 @@
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import type { User } from "../drizzle/schema";
-import {
-  buildAstrologyInterpreterSystem,
-  CORE_PROMPT_VERSION,
-  DEEP_SYNTHESIS_METHOD,
-  FULL_SYNTHESIS_STYLE,
-  MASTER_INTERPRETER_PROMPT,
-  MINI_SYNTHESIS_STYLE,
-  PSYCHOLOGICAL_PORTRAIT_PROMPT,
-  READING_BEHAVIOR_DIRECTIVE,
-  SYNTHESIS_LAYERS_AND_EXAMPLES,
-} from "./master-interpreter";
+import { buildAstrologyInterpreterSystem, CORE_PROMPT_VERSION, MASTER_INTERPRETER_PROMPT } from "./master-interpreter";
+import { withUniversalCommunication } from "./astrologyKnowledge/synthesis/communicationPolicy";
 import { getInterpretationPromptAuditSpecs } from "./interpretation";
 import { PRECISION_PLACEMENT_SYSTEM_INSTRUCTION } from "./placement-synthesis/orchestrator";
 import {
@@ -21,10 +12,9 @@ import {
 import { ENERGY_READING_SYSTEM_INSTRUCTION } from "./energyReading";
 import { MASTER_NARRATIVE_SYSTEM_INSTRUCTION } from "./astrologyKnowledge/synthesis/narrative";
 import { COMPANION_CONSTITUTION } from "./interactiveNatalCompanion";
-import { HORARY_FULL_SYNTHESIS_STYLE, HORARY_SYSTEM } from "./horary";
+import { HORARY_SYSTEM } from "./horary";
 import { LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS } from "./lifeStoryEngine";
 import { SOUL_JOURNEY_SYSTEM_INSTRUCTIONS } from "./soulJourneyEngine";
-import { COMBINATION_INTELLIGENCE_CANON } from "./astrologyKnowledge/canon/combinationIntelligence";
 
 const TOKEN_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
 const MAX_ACTIVE_TOKENS = 32;
@@ -283,7 +273,7 @@ export interface ReadingSurfaceAuditItem {
     | "active-when-user-words-supplied"
     | "internal-planner";
   preProseGate: string;
-  jargonPolicy: "zero-astrology-jargon" | "traditional-horary-verdict" | "internal-json-only";
+  jargonPolicy: "mechanism-explicit" | "traditional-horary-verdict" | "internal-json-only";
   charCount: number;
   wordCount: number;
   content: string;
@@ -313,367 +303,45 @@ export interface PromptAuditReport {
   readingSurfaces: ReadingSurfaceAuditItem[];
 }
 
-function detectActiveGuards(text: string): string[] {
-  const guards: string[] = [];
-  if (/KILL IT/i.test(text)) guards.push("KILL-IT Specificity Gate");
-  if (/AUTOMATIC KILL LIST/i.test(text)) guards.push("Automatic Kill List");
-  if (/RAW CATALOG SIGNAL RULE/i.test(text)) guards.push("Raw Catalog Signal Rule");
-  if (/CHART-ONLY BOUNDARY|OMIT the "Speak the Unspoken"/i.test(text))
-    guards.push("Chart-Only Anti-Echo Boundary");
-  if (/heard,\s*seen,\s*and\s*known/i.test(text))
-    guards.push("Soul-Reaching Recognition");
-  if (/Keep all astrology terminology out|zero astrology terminology|Keep ALL astrology terminology out/i.test(text))
-    guards.push("Zero Jargon Output");
-  if (/<<<AUDIT|killedGenericDrafts|stackedWitnesses/i.test(text))
-    guards.push("Pre-Prose Witness & Kill Gate");
-  return guards;
-}
-
 export function buildPromptAuditReport(): PromptAuditReport {
-  const interpretationSpecs = getInterpretationPromptAuditSpecs();
-  const plannerAssembledSystem = buildAstrologyInterpreterSystem(
-    interpretationSpecs.analysisSystem
-  );
-  const dedupProbe = buildAstrologyInterpreterSystem(
-    `${PSYCHOLOGICAL_PORTRAIT_PROMPT}\n\n${READING_BEHAVIOR_DIRECTIVE}\n\nSurface-specific test line.`
-  );
-
-  const countOccurrences = (haystack: string, needle: string) =>
-    haystack.split(needle).length - 1;
-
-  const coreDirectives: PromptDirectiveAuditItem[] = [
-    {
-      id: "reading-behavior-directive",
-      name: "Core Reading-Behavior & KILL-IT Contract",
-      role: "Lead directive prepended to every interpreter surface",
-      sourceLabel: "Master Interpreter · READING_BEHAVIOR_DIRECTIVE",
-      charCount: READING_BEHAVIOR_DIRECTIVE.length,
-      wordCount: wordCount(READING_BEHAVIOR_DIRECTIVE),
-      activeGuards: detectActiveGuards(READING_BEHAVIOR_DIRECTIVE),
-      content: READING_BEHAVIOR_DIRECTIVE,
-    },
-    {
-      id: "psychological-portrait-prompt",
-      name: "Psychological Portrait Voice & Delivery Rules",
-      role: "Secondary voice contract paired beneath the lead KILL-IT contract",
-      sourceLabel: "Master Interpreter · PSYCHOLOGICAL_PORTRAIT_PROMPT",
-      charCount: PSYCHOLOGICAL_PORTRAIT_PROMPT.length,
-      wordCount: wordCount(PSYCHOLOGICAL_PORTRAIT_PROMPT),
-      activeGuards: detectActiveGuards(PSYCHOLOGICAL_PORTRAIT_PROMPT),
-      content: PSYCHOLOGICAL_PORTRAIT_PROMPT,
-    },
-    {
-      id: "master-interpreter-prompt",
-      name: "Master Interpreter Combined Base Prompt",
-      role: "Combined root system prompt injected by buildAstrologyInterpreterSystem()",
-      sourceLabel: "Master Interpreter · MASTER_INTERPRETER_PROMPT",
-      charCount: MASTER_INTERPRETER_PROMPT.length,
-      wordCount: wordCount(MASTER_INTERPRETER_PROMPT),
-      activeGuards: detectActiveGuards(MASTER_INTERPRETER_PROMPT),
-      content: MASTER_INTERPRETER_PROMPT,
-    },
-    {
-      id: "mini-synthesis-style",
-      name: "Compact / Mini Synthesis Style",
-      role: "Short-form precision contract for placements and compact Energy overview",
-      sourceLabel: "Master Interpreter · MINI_SYNTHESIS_STYLE",
-      charCount: MINI_SYNTHESIS_STYLE.length,
-      wordCount: wordCount(MINI_SYNTHESIS_STYLE),
-      activeGuards: detectActiveGuards(MINI_SYNTHESIS_STYLE),
-      content: MINI_SYNTHESIS_STYLE,
-    },
-    {
-      id: "deep-synthesis-method",
-      name: "Deep Multi-Layer Reasoning Architecture",
-      role: "Silent witness-stacking method for full readings and narrative chapters",
-      sourceLabel: "Master Interpreter · DEEP_SYNTHESIS_METHOD",
-      charCount: DEEP_SYNTHESIS_METHOD.length,
-      wordCount: wordCount(DEEP_SYNTHESIS_METHOD),
-      activeGuards: detectActiveGuards(DEEP_SYNTHESIS_METHOD),
-      content: DEEP_SYNTHESIS_METHOD,
-    },
-    {
-      id: "full-synthesis-style",
-      name: "Full Synthesis Combined Style",
-      role: "Lead KILL-IT + Psychological Portrait + Deep Reasoning stack for full readings",
-      sourceLabel: "Master Interpreter · FULL_SYNTHESIS_STYLE",
-      charCount: FULL_SYNTHESIS_STYLE.length,
-      wordCount: wordCount(FULL_SYNTHESIS_STYLE),
-      activeGuards: detectActiveGuards(FULL_SYNTHESIS_STYLE),
-      content: FULL_SYNTHESIS_STYLE,
-    },
-    {
-      id: "synthesis-layers-and-examples",
-      name: "Silent Multi-Layer Synthesis Directive",
-      role: "Cross-tradition silent reasoning instruction with zero jargon leak",
-      sourceLabel: "Master Interpreter · SYNTHESIS_LAYERS_AND_EXAMPLES",
-      charCount: SYNTHESIS_LAYERS_AND_EXAMPLES.length,
-      wordCount: wordCount(SYNTHESIS_LAYERS_AND_EXAMPLES),
-      activeGuards: detectActiveGuards(SYNTHESIS_LAYERS_AND_EXAMPLES),
-      content: SYNTHESIS_LAYERS_AND_EXAMPLES,
-    },
-    {
-      id: "combination-intelligence-canon",
-      name: "Cross-Tradition Combination Intelligence Canon",
-      role: "Open-ended Jyotish, Arabic-Persian, Hellenistic & Modern configuration grammar shared across Whole-Chart & Life Story readings",
-      sourceLabel: "Astrology Knowledge Canon · COMBINATION_INTELLIGENCE_CANON",
-      charCount: COMBINATION_INTELLIGENCE_CANON.length,
-      wordCount: wordCount(COMBINATION_INTELLIGENCE_CANON),
-      activeGuards: ["Cross-Tradition Combination Grammar", "Open Discovery / Anti-Fabrication"],
-      content: COMBINATION_INTELLIGENCE_CANON,
-    },
-  ];
-
-  const readingSurfaces: ReadingSurfaceAuditItem[] = [
-    {
-      id: "precision-placement-synthesis",
-      name: "Precision Placement Synthesis",
-      description:
-        "Two-paragraph individual placement reading (major planets, angles, nodes, and minor bodies) with strict [evidence: ...] tracing and private pre-prose <<<AUDIT>>> gate.",
-      sourceLabel: "Placement Synthesis Orchestrator",
-      speakTheUnspokenMode: "omitted-chart-only",
-      preProseGate: "<<<AUDIT WITNESSES / KILLED / THESIS AUDIT>>> stripped before display",
-      jargonPolicy: "zero-astrology-jargon",
-      charCount: PRECISION_PLACEMENT_SYSTEM_INSTRUCTION.length,
-      wordCount: wordCount(PRECISION_PLACEMENT_SYSTEM_INSTRUCTION),
-      content: PRECISION_PLACEMENT_SYSTEM_INSTRUCTION,
-    },
-    {
-      id: "chart-page-placement-minis",
-      name: "Chart Page Placement Minis",
-      description:
-        "Compact one-paragraph placement cards on the Natal & Transit chart pages using strict JSON schema with mandatory pre-prose witness stacking and killed drafts.",
-      sourceLabel: "Chart Page Reading Engine",
-      speakTheUnspokenMode: "omitted-chart-only",
-      preProseGate: "JSON fields: stackedWitnesses → killedGenericDrafts → controllingThesis → paragraph",
-      jargonPolicy: "zero-astrology-jargon",
-      charCount: CHART_PAGE_PLACEMENT_SYSTEM_INSTRUCTION.length,
-      wordCount: wordCount(CHART_PAGE_PLACEMENT_SYSTEM_INSTRUCTION),
-      content: CHART_PAGE_PLACEMENT_SYSTEM_INSTRUCTION,
-    },
-    {
-      id: "energy-read",
-      name: "Current Energy Overview",
-      description:
-        "Daily headline + 3-paragraph natal-vs-transit synthesis using major natal aspects, depth methods, fixed stars, and Hermetic Lots.",
-      sourceLabel: "Energy Reading Engine",
-      speakTheUnspokenMode: "omitted-chart-only",
-      preProseGate: "JSON fields: stackedWitnesses → killedGenericDrafts → headline & paragraphs",
-      jargonPolicy: "zero-astrology-jargon",
-      charCount: ENERGY_READING_SYSTEM_INSTRUCTION.length,
-      wordCount: wordCount(ENERGY_READING_SYSTEM_INSTRUCTION),
-      content: ENERGY_READING_SYSTEM_INSTRUCTION,
-    },
-    {
-      id: "master-narrative",
-      name: "Complete Reading & Master Narrative",
-      description:
-        "Long-form multi-section life synthesis uniting all calculated chart systems into flowing human prose.",
-      sourceLabel: "Master Narrative Synthesizer",
-      speakTheUnspokenMode: "active-when-user-words-supplied",
-      preProseGate: "Silent witness intersection + KILL-IT rejection prior to each section",
-      jargonPolicy: "zero-astrology-jargon",
-      charCount: MASTER_NARRATIVE_SYSTEM_INSTRUCTION.length,
-      wordCount: wordCount(MASTER_NARRATIVE_SYSTEM_INSTRUCTION),
-      content: MASTER_NARRATIVE_SYSTEM_INSTRUCTION,
-    },
-    {
-      id: "reading-planner",
-      name: "Silent Reading Planner (12-Chapter Architecture)",
-      description:
-        "Hidden first-pass JSON planner that identifies 4–6 converging threads, 2–4 real tensions, and non-overlapping chapter angles before chapter writers run.",
-      sourceLabel: "Interpretation Planner · ANALYSIS_SYSTEM",
-      speakTheUnspokenMode: "internal-planner",
-      preProseGate: "Internal JSON planner (threads + tensions + chapter angles)",
-      jargonPolicy: "internal-json-only",
-      charCount: plannerAssembledSystem.length,
-      wordCount: wordCount(plannerAssembledSystem),
-      content: plannerAssembledSystem,
-    },
-    {
-      id: "interactive-natal-companion",
-      name: "Interactive Natal Companion",
-      description:
-        "Conversational chart Q&A using pure calculated witnesses (generic catalog blurbs stripped) and conditional Speak-the-Unspoken observation on verbatim user words.",
-      sourceLabel: "Interactive Natal Companion · COMPANION_CONSTITUTION",
-      speakTheUnspokenMode: "active-when-user-words-supplied",
-      preProseGate: "Silent dossier reasoning + verbatim user-wording check",
-      jargonPolicy: "zero-astrology-jargon",
-      charCount: COMPANION_CONSTITUTION.length,
-      wordCount: wordCount(COMPANION_CONSTITUTION),
-      content: COMPANION_CONSTITUTION,
-    },
-    {
-      id: "life-story-engine",
-      name: "Chronological Life Story Engine (70/30 Vedic)",
-      description:
-        "70% Vedic karmic life journey / 30% behavioral turning-point biography grounded in overlapping Vimshottari Mahadasha/Antardasha windows, Period Lord rulership/occupation/Graha Drishti, Rahu/Ketu soul-evolution axis, Atmakaraka, Ashtakavarga, Planet Persona Matrix, and structured Genesis JSON witness/kill gate.",
-      sourceLabel: "Life Story Engine · LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS",
-      speakTheUnspokenMode: "omitted-chart-only",
-      preProseGate: "Structured Genesis JSON: stackedWitnesses / killedGenericDrafts / soulEvolutionArc / beats[] with traceable evidence IDs",
-      jargonPolicy: "zero-astrology-jargon",
-      charCount: LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS.length,
-      wordCount: wordCount(LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS),
-      content: LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS,
-    },
-    {
-      id: "soul-journey-engine",
-      name: "Soul Journey Engine (23-Layer Matrix · Configuration Intelligence · 70/30 Vedic)",
-      description:
-        "Dedicated Vedic-led Soul Journey decoupled from Standard Behavioral ('WHO ARE YOU') mode. Synthesizes a single authoritative lossless packet ranked by the deterministic Configuration Intelligence Engine across all 23 honest astrological layers (separating calculated Arabic Manazil from custom projected Chinese Xiu, and strictly isolating natal blueprints from live transits), enforced by a deterministic post-generation KILL-IT & chronological acceptance gate.",
-      sourceLabel: "Soul Journey Engine · SOUL_JOURNEY_SYSTEM_INSTRUCTIONS",
-      speakTheUnspokenMode: "omitted-chart-only",
-      preProseGate: "Configuration Intelligence Engine + Structured 3-Level / 6-Chapter JSON + Deterministic Acceptance Validator",
-      jargonPolicy: "zero-astrology-jargon",
-      charCount: SOUL_JOURNEY_SYSTEM_INSTRUCTIONS.length,
-      wordCount: wordCount(SOUL_JOURNEY_SYSTEM_INSTRUCTIONS),
-      content: SOUL_JOURNEY_SYSTEM_INSTRUCTIONS,
-    },
-    {
-      id: "horary-reading",
-      name: "Horary Reading Engine",
-      description:
-        "Traditional horary verdict system combining classical significator judgment, perfection testimony, and the KILL-IT spoken-insight filter.",
-      sourceLabel: "Horary Engine · HORARY_SYSTEM",
-      speakTheUnspokenMode: "active-when-user-words-supplied",
-      preProseGate: "Traditional verdict + radicality + reception testimony before prose",
-      jargonPolicy: "traditional-horary-verdict",
-      charCount: HORARY_SYSTEM.length,
-      wordCount: wordCount(HORARY_SYSTEM),
-      content: HORARY_SYSTEM,
-    },
-  ];
-
+  const master = MASTER_INTERPRETER_PROMPT;
+  const planner = buildAstrologyInterpreterSystem(getInterpretationPromptAuditSpecs().analysisSystem);
+  const coreDirectives: PromptDirectiveAuditItem[] = [{
+    id: "reading-behavior-directive",
+    name: "Genesis Master Interpretation Directive",
+    role: "Sole system-level interpretation authority; feature scope and schemas are request context",
+    sourceLabel: "server/astrologerDirective.ts",
+    charCount: master.length,
+    wordCount: wordCount(master),
+    activeGuards: ["Complete applicable Canon synthesis", "Evidence integrity", "Symbolic uncertainty"],
+    content: master,
+  }];
+  const specs = [
+    ["precision-placement-synthesis", "Precision Placement Synthesis", "Selected placement and relevant chart relationships; exact claim evidence annotations", "Placement Synthesis Orchestrator", PRECISION_PLACEMENT_SYSTEM_INSTRUCTION, "omitted-chart-only", "mechanism-explicit"],
+    ["chart-page-placement-minis", "Natal & Transit Placement Cards", "Selected placement interpretation in the existing JSON schema", "Chart Page Reading", CHART_PAGE_PLACEMENT_SYSTEM_INSTRUCTION, "omitted-chart-only", "mechanism-explicit"],
+    ["energy-read", "Current Energy Overview", "Active sky and natal contacts in the existing Energy JSON schema", "Energy Reading", ENERGY_READING_SYSTEM_INSTRUCTION, "omitted-chart-only", "mechanism-explicit"],
+    ["master-narrative", "Complete Reading & Master Narrative", "Complete chart or requested reading scope", "Master Narrative", MASTER_NARRATIVE_SYSTEM_INSTRUCTION, "active-when-user-words-supplied", "mechanism-explicit"],
+    ["reading-planner", "Reading Planner", "Internal structured planning; not an independent narrative authority", "Interpretation Planner", planner, "internal-planner", "internal-json-only"],
+    ["interactive-natal-companion", "Interactive Natal Companion", "Current question and supplied conversation context", "Interactive Natal Companion", COMPANION_CONSTITUTION, "active-when-user-words-supplied", "mechanism-explicit"],
+    ["life-story-engine", "Chronological Life Story", "Selected life stage, supplied timing and the 70/30 lens", "Life Story", LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS, "omitted-chart-only", "mechanism-explicit"],
+    ["soul-journey-engine", "Soul Journey", "Lifetime Karmic Evolution with six display chapters and traceable timing", "Soul Journey", SOUL_JOURNEY_SYSTEM_INSTRUCTIONS, "omitted-chart-only", "mechanism-explicit"],
+    ["horary-reading", "Horary Reading", "Original question chart authority and Horary response format", "Horary", HORARY_SYSTEM, "active-when-user-words-supplied", "traditional-horary-verdict"],
+  ] as const;
+  const readingSurfaces: ReadingSurfaceAuditItem[] = specs.map(([id, name, description, sourceLabel, content, speakTheUnspokenMode, jargonPolicy]) => ({
+    id, name, description, sourceLabel, speakTheUnspokenMode, jargonPolicy,
+    preProseGate: "Shared master directive; feature evidence and response contract preserved",
+    charCount: content.length, wordCount: wordCount(content), content,
+  }));
+  const sample = withUniversalCommunication([{ role: "system", content: master + "\n" + master + "\nReturn the selected schema." }, { role: "user", content: "Chart evidence" }]);
+  const assembled = readingSurfaces.map(surface => withUniversalCommunication([{ role: "system", content: surface.content }, { role: "user", content: "Chart evidence" }]));
+  const conflicting = readingSurfaces.filter(surface => /keep (?:all )?astrolog(?:ical|y) (?:terms|terminology) out|zero astrology (?:jargon|terminology)|no Sanskrit terms/i.test(surface.content));
   const filteringChecks: FilterHealthCheck[] = [
-    {
-      id: "kill-it-lead-position",
-      label: "KILL-IT contract leads Master & Full Synthesis prompts",
-      passed:
-        MASTER_INTERPRETER_PROMPT.startsWith(READING_BEHAVIOR_DIRECTIVE) &&
-        FULL_SYNTHESIS_STYLE.startsWith(READING_BEHAVIOR_DIRECTIVE),
-      detail:
-        "Ensures the specificity filter overrides softer voice wrappers instead of getting buried below them.",
-    },
-    {
-      id: "dedup-system-assembly",
-      label: "System prompt builder deduplicates repeated base contracts",
-      passed:
-        countOccurrences(dedupProbe, READING_BEHAVIOR_DIRECTIVE) === 1 &&
-        countOccurrences(dedupProbe, PSYCHOLOGICAL_PORTRAIT_PROMPT) === 1,
-      detail:
-        "Prevents bloated duplicated system blocks from diluting model attention on downstream surfaces.",
-    },
-    {
-      id: "automatic-kill-list",
-      label: "Automatic Kill List blocks recurring generic clichés",
-      passed:
-        READING_BEHAVIOR_DIRECTIVE.includes("AUTOMATIC KILL LIST") &&
-        READING_BEHAVIOR_DIRECTIVE.includes("a sharp, probing mind") &&
-        READING_BEHAVIOR_DIRECTIVE.includes("gifted at naming the unspoken"),
-      detail:
-        "Explicitly forbids generic analytical flattery and prompt-phrase echoes from surviving into reader output.",
-    },
-    {
-      id: "raw-catalog-signal-rule",
-      label: "Raw Catalog Signal Rule prevents deterministic template paraphrasing",
-      passed: READING_BEHAVIOR_DIRECTIVE.includes("RAW CATALOG SIGNAL RULE"),
-      detail:
-        "Forces the interpreter to treat engine summary strings as raw symbolic signals rather than copyable personality blurbs.",
-    },
-    {
-      id: "chart-only-anti-echo-boundary",
-      label: "Chart-Only Boundary disables Speak-the-Unspoken when no user message exists",
-      passed:
-        READING_BEHAVIOR_DIRECTIVE.includes("CHART-ONLY BOUNDARY") &&
-        CHART_PAGE_PLACEMENT_SYSTEM_INSTRUCTION.includes("CHART-ONLY surface") &&
-        ENERGY_READING_SYSTEM_INSTRUCTION.includes("CHART-ONLY surface"),
-      detail:
-        "Stops chart-only surfaces from hallucinating 'naming the unspoken' traits when the user never wrote a prompt.",
-    },
-    {
-      id: "soul-reaching-standard",
-      label: "Soul-Reaching Recognition standard active (heard, seen, known)",
-      passed:
-        READING_BEHAVIOR_DIRECTIVE.includes("heard, seen, and known") &&
-        PRECISION_PLACEMENT_SYSTEM_INSTRUCTION.includes("soul-reaching") &&
-        CHART_PAGE_PLACEMENT_SYSTEM_INSTRUCTION.includes("heard, seen, and known") &&
-        ENERGY_READING_SYSTEM_INSTRUCTION.includes("heard, seen, and known") &&
-        COMPANION_CONSTITUTION.includes("heard, seen, and known"),
-      detail:
-        "Balances fearless precision with warmth, gravity, and moral clarity across every major reading surface.",
-    },
-    {
-      id: "no-stale-aspect-contradiction",
-      label: "Stale 'no natal-to-natal aspects calculated' contradiction eliminated",
-      passed:
-        !/no\s+(?:aspects\s+between\s+natal\s+planets|natal-to-natal\s+aspects)\s+were\s+calculated/i.test(
-          interpretationSpecs.analysisSystem
-        ),
-      detail:
-        "Planner now explicitly instructs the model to intersect real calculated natal-to-natal aspects rather than ignoring them.",
-    },
-    {
-      id: "pre-prose-gates-enabled",
-      label: "Pre-prose witness stacking & KILL-IT gates enforced on key short surfaces",
-      passed:
-        PRECISION_PLACEMENT_SYSTEM_INSTRUCTION.includes("<<<AUDIT") &&
-        CHART_PAGE_PLACEMENT_SYSTEM_INSTRUCTION.includes("killedGenericDrafts") &&
-        ENERGY_READING_SYSTEM_INSTRUCTION.includes("killedGenericDrafts"),
-      detail:
-        "Forces explicit witness collision and generic-draft rejection before a single reader-facing sentence is written.",
-    },
-    {
-      id: "life-story-wired-with-kill-it",
-      label: "Life Story Engine leads with 70/30 Vedic KILL-IT contract & structured witness gate",
-      passed:
-        LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS.startsWith(READING_BEHAVIOR_DIRECTIVE) &&
-        LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS.includes("stackedWitnesses") &&
-        LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS.includes("leadingVedicEvidence") &&
-        LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS.includes("CHART-ONLY surface"),
-      detail:
-        "Ensures chronological Life Story chapters deliver 70% Vedic karmic life journey & 30% behavioral turning points with traceable evidence IDs.",
-    },
-    {
-      id: "horary-clarity-preserved",
-      label: "Horary surface preserves traditional verdict + KILL-IT filter",
-      passed:
-        HORARY_SYSTEM.includes(HORARY_FULL_SYNTHESIS_STYLE) &&
-        HORARY_SYSTEM.includes(READING_BEHAVIOR_DIRECTIVE),
-      detail:
-        "Keeps classical horary radicality and significator judgment intact while sharpening spoken delivery.",
-    },
-    {
-      id: "combination-canon-and-medical-boundary",
-      label: "Open Combination Intelligence Canon, 70/30 Vedic Soul-Evolution standard, Who Are You mode & non-medical boundaries active",
-      passed:
-        MASTER_INTERPRETER_PROMPT.includes("COMBINATION INTELLIGENCE — TRADITIONAL RULES AND OPEN DISCOVERY") &&
-        READING_BEHAVIOR_DIRECTIVE.includes("VEDIC-LED KARMIC SOUL EVOLUTION & DESTINY STANDARD") &&
-        READING_BEHAVIOR_DIRECTIVE.includes("WHO ARE YOU — WHOLE-CHART HOMEPAGE MODE") &&
-        READING_BEHAVIOR_DIRECTIVE.includes("Never infer a symptom, disease") &&
-        LIFE_STORY_ENGINE_SYSTEM_INSTRUCTIONS.includes("COMBINATION INTELLIGENCE — TRADITIONAL RULES AND OPEN DISCOVERY"),
-      detail:
-        "Confirms 70/30 Vedic karmic soul-evolution weighting and cross-tradition combination intelligence are active without relaxing medical or fabrication safeguards.",
-    },
-    {
-      id: "soul-journey-karmic-module",
-      label: "Soul Journey module runs decoupled Vedic-led Configuration Intelligence with KILL-IT gate & 3-level architecture",
-      passed:
-        SOUL_JOURNEY_SYSTEM_INSTRUCTIONS.includes("NON-NEGOTIABLE SPECIFICITY FILTER — KILL IT") &&
-        SOUL_JOURNEY_SYSTEM_INSTRUCTIONS.includes("COMPLETE NATAL EVIDENCE MATRIX") &&
-        SOUL_JOURNEY_SYSTEM_INSTRUCTIONS.includes("CONFIGURATION INTELLIGENCE") &&
-        SOUL_JOURNEY_SYSTEM_INSTRUCTIONS.includes("interpretive conclusion level") &&
-        SOUL_JOURNEY_SYSTEM_INSTRUCTIONS.includes("THREE LEVELS OF INTELLIGENCE") &&
-        SOUL_JOURNEY_SYSTEM_INSTRUCTIONS.includes("stackedWitnesses") &&
-        SOUL_JOURNEY_SYSTEM_INSTRUCTIONS.includes("threeLevelSummary") &&
-        SOUL_JOURNEY_SYSTEM_INSTRUCTIONS.includes("soulEvolutionArc") &&
-        !SOUL_JOURNEY_SYSTEM_INSTRUCTIONS.includes("WHO ARE YOU — WHOLE-CHART HOMEPAGE MODE"),
-      detail:
-        "Verifies the Soul Journey module is decoupled from Western behavioral 'WHO ARE YOU' framing, ranks interconnected configurations via the deterministic Configuration Intelligence Engine, separates permanent destiny from current timing, and enforces conclusion-level 70% Vedic / 30% Western weighting.",
-    },
+    { id: "single-master", label: "One exact Genesis system directive", passed: assembled.every(messages => messages.filter(m => m.role === "system").length === 1 && messages[0].content === master), detail: "Checks registered reader-facing surface assembly; not a live model coverage test." },
+    { id: "dedup-system-assembly", label: "Repeated master text removed", passed: sample.filter(m => m.role === "system").length === 1 && sample[0].content === master && sample.every((m, i) => i === 0 || typeof m.content !== "string" || !m.content.includes(master)), detail: "No repeated master instruction in route context." },
+    { id: "feature-context-preserved", label: "Feature schema and chart evidence retained", passed: sample.some(m => m.role === "user" && typeof m.content === "string" && m.content.includes("Return the selected schema.")) && sample.some(m => m.role === "user" && m.content === "Chart evidence"), detail: "Preserves the technical response contract without introducing another system authority." },
+    { id: "no-stale-language-ban", label: "No competing astrology vocabulary ban in registered contracts", passed: conflicting.length === 0, detail: conflicting.length ? conflicting.map(s => s.name).join(", ") : "The master directive controls interpretation and explanation of named mechanisms." },
   ];
-
   const checksPassed = filteringChecks.filter(check => check.passed).length;
-
   return {
     promptVersion: CORE_PROMPT_VERSION,
     placementMiniVersion: PLACEMENT_PROMPT_VERSION,
@@ -681,25 +349,11 @@ export function buildPromptAuditReport(): PromptAuditReport {
     summary: {
       totalCoreDirectives: coreDirectives.length,
       totalReadingSurfaces: readingSurfaces.length,
-      checksPassed,
-      checksTotal: filteringChecks.length,
+      checksPassed, checksTotal: filteringChecks.length,
       allChecksPassed: checksPassed === filteringChecks.length,
     },
     filteringChecks,
-    automaticKillList: [
-      "a sharp, probing mind",
-      "never satisfied with surface-level",
-      "deeply invested in your convictions",
-      "you value authenticity / depth",
-      "gifted at naming the unspoken",
-      "quiet strength",
-      "complex inner world",
-      "rare intensity",
-      "natural magnetism",
-      "X-ray mental focus",
-      "probing motives",
-      "unspoken dynamics",
-    ],
+    automaticKillList: [],
     coreDirectives,
     readingSurfaces,
   };

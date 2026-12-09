@@ -19,8 +19,8 @@ describe("Planetary Placement Synthesis reference contract", () => {
     }
   });
   it("keeps the human-facing two-paragraph reference and evidence trace", () => {
-    expect(MINI_SYNTHESIS_STYLE).toMatch(/second[\s-]person/i);
-    expect(orchestrator).toMatch(/Write (?:exactly )?two flowing second-person paragraphs/);
+    expect(MINI_SYNTHESIS_STYLE).toContain("GENESIS SYNTHESIS PROTOCOL");
+    expect(orchestrator).toContain("two or more paragraphs as needed");
     expect(orchestrator).toContain("CROSS-METHOD CONVERGENCES:");
     expect(orchestrator).toContain("CROSS-METHOD CONTRADICTIONS:");
     expect(orchestrator).toContain("const allowedIds = new Set");

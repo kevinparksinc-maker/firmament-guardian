@@ -747,7 +747,7 @@ export const appRouter = router({
         const { activeSignatures, pressureLevel, dominantTransitBody } = calculated;
         const response = await runInterpretation("LOVED_ONE_CHECK_IN", synthesis, {
           messages: [
-            { role: "system", content: "Offer grounded, considerate relationship guidance. Never claim private knowledge of this person's feelings or events. Keep technical astrology language in the evidence." },
+            { role: "system", content: "Feature scope: the selected relationship question. Do not claim private knowledge of another person’s thoughts or events; apply the master directive to the supplied evidence." },
             { role: "user", content: stringifyEvidence({
               question, name: input.name, relationship: input.relationship,
               evidence: { activeSignatures, pressureLevel, dominantTransitBody },

@@ -20,15 +20,15 @@ type AuditTab = "checks" | "core" | "surfaces";
 function speakModeLabel(
   mode: "omitted-chart-only" | "active-when-user-words-supplied" | "internal-planner"
 ) {
-  if (mode === "omitted-chart-only") return "Chart-only (Speak the Unspoken omitted)";
+  if (mode === "omitted-chart-only") return "Chart-only scope";
   if (mode === "internal-planner") return "Internal JSON planner";
-  return "Active only when user words supplied";
+  return "User-question scope";
 }
 
 function jargonPolicyLabel(
-  policy: "zero-astrology-jargon" | "traditional-horary-verdict" | "internal-json-only"
+  policy: "mechanism-explicit" | "traditional-horary-verdict" | "internal-json-only"
 ) {
-  if (policy === "zero-astrology-jargon") return "Zero astrology jargon in reader prose";
+  if (policy === "mechanism-explicit") return "Named mechanisms and meanings governed by Genesis";
   if (policy === "traditional-horary-verdict") return "Traditional horary verdict preserved";
   return "Internal JSON only";
 }
@@ -191,8 +191,8 @@ export default function AdminPromptAuditPage() {
             AI Prompt &amp; Specificity Filter Audit
           </h1>
           <p className="max-w-3xl text-sm leading-6 text-slate-300">
-            Live read-only inspection of the exact system prompts, KILL-IT specificity gates,
-            automatic cliché kill list, and per-surface contracts currently driving the
+            Live read-only inspection of the exact system prompts, master-prompt assembly,
+            evidence and format contracts, and per-surface contracts currently driving the
             interpreter on this server.
           </p>
         </div>
@@ -399,7 +399,7 @@ export default function AdminPromptAuditPage() {
                 {report.summary.totalCoreDirectives}
               </p>
               <p className="mt-1 text-[11px] text-slate-400">
-                Shared voice, KILL-IT, and synthesis contracts
+                One authoritative Genesis interpretation directive
               </p>
             </div>
             <div className="rounded-xl border border-white/10 bg-slate-950/75 p-4">
@@ -474,7 +474,7 @@ export default function AdminPromptAuditPage() {
             </div>
           </section>
 
-          {/* Tab 1: Automated Leak & Filter Checks + Automatic Kill List */}
+          {/* Tab 1: Automated Leak & Filter Checks + Retired Vocabulary Filters */}
           {activeTab === "checks" && (
             <div className="grid gap-6 lg:grid-cols-3">
               <div className="space-y-3 lg:col-span-2">
@@ -505,11 +505,11 @@ export default function AdminPromptAuditPage() {
 
               <aside className="space-y-3">
                 <h2 className="font-serif text-xl text-amber-100">
-                  Automatic Kill List
+                  Retired Vocabulary Filters
                 </h2>
                 <div className="rounded-xl border border-amber-200/20 bg-slate-950/75 p-4">
                   <p className="text-xs leading-5 text-slate-300">
-                    Clichés, generic analytical compliments, deterministic catalog echoes, and
+                    Legacy word-list filters are no longer interpretation authorities.
                     prompt-phrase leaks explicitly banned from surviving into reader prose:
                   </p>
                   <ul className="mt-3 space-y-1.5 border-t border-white/10 pt-3 font-mono text-xs text-rose-200/90">
@@ -646,7 +646,7 @@ export default function AdminPromptAuditPage() {
                             </dd>
                           </div>
                           <div>
-                            <dt className="text-slate-500">Jargon policy</dt>
+                            <dt className="text-slate-500">Interpretation language</dt>
                             <dd className="text-emerald-200/90">
                               {jargonPolicyLabel(surface.jargonPolicy)}
                             </dd>

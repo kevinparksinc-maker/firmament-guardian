@@ -106,9 +106,9 @@ describe("admin prompt audit authentication & live leak checks", () => {
     const report = buildPromptAuditReport();
     expect(report.summary.allChecksPassed).toBe(true);
     expect(report.summary.checksPassed).toBe(report.summary.checksTotal);
-    expect(report.coreDirectives.length).toBeGreaterThanOrEqual(7);
+    expect(report.coreDirectives).toHaveLength(1);
     expect(report.readingSurfaces.length).toBeGreaterThanOrEqual(7);
-    expect(report.automaticKillList.length).toBeGreaterThanOrEqual(10);
+    expect(report.automaticKillList).toEqual([]);
 
     // Ensure no sensitive env values or API key patterns ever appear in the report
     const serialized = JSON.stringify(report);
