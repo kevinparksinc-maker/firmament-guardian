@@ -18,7 +18,7 @@ export type RunInterpretationOptions = {
 };
 
 export interface GenerationProvenance {
-  handoff?: { transportVerified: boolean; encoding: string; sha256: string; bytes: number; snapshots: Array<{ snapshotId: string; methods: number; findings: number; canon: number; allMethodsAccountedFor: boolean; allComputedMethodsInterpreted: boolean; unmatchedCanonRows: number; missingOutcomeIds: string[]; incompleteMethodIds: string[]; orphanFindingIds: string[] }> };
+  handoff?: { transportVerified: boolean; encoding: string; sha256: string; bytes: number; snapshots: Array<{ snapshotId: string; methods: number; findings: number; canon: number; allMethodsAccountedFor: boolean; allComputedMethodsInterpreted: boolean; unmatchedCanonRows: number; missingOutcomeIds: string[]; incompleteMethodIds: string[]; orphanFindingIds: string[]; retrieval?: {sourceRows:number; retainedIds:number; missingIds:string[]; conflictingIds:string[]; invalidLinkIds:string[]; exactRetentionPassed:boolean; linkIntegrityPassed:boolean}; localQualityPassed?: boolean; localGroundedRatio?: number }> };
   semanticReview?: GenesisSemanticReview;
   route: string;
   evidenceLayout: EvidenceLayout;
@@ -154,6 +154,8 @@ export function interpretationEvidence(synthesis: SynthesisResult) {
       method.notes ? method.notes : null,
     ]),
     canonWorkOrder: prepareCanonWorkOrder(synthesis, canon),
+    canonRetrievalAudit: synthesis.canonRetrievalAudit,
+    localQualityAudit: synthesis.qualityAudit,
     canonCoverage: {
       instruction: "Read ALL chart-matched Canon rows. The indices below organize the full rule table by technique, not importance. No matched row may be skipped merely because its calculation is represented elsewhere. Apply reference meanings to their actual chart placements; distinguish doctrine-only and unavailable results from active findings. Deduplicate shared underlying testimony, not distinct meanings.",
       total: canon.length,
@@ -366,7 +368,7 @@ export async function runInterpretation(
   if (finalMessages.filter(m => m.role === "system").length !== 1 || finalMessages[0].content !== CREATOR_MASTER_PROMPT) throw new Error(route + "_MASTER_PROMPT_MISMATCH");
   const handoff: GenerationProvenance["handoff"] = prepared ? {
     transportVerified, encoding: prepared.encoding, sha256: prepared.sha256, bytes: prepared.bytes,
-    snapshots: basePackets.map(packet => ({snapshotId:packet.snapshotId, methods:packet.canonWorkOrder.counts.methods, findings:packet.coverage.findingsIncluded, canon:packet.canon.length, allMethodsAccountedFor:packet.canonWorkOrder.allMethodsAccountedFor, allComputedMethodsInterpreted:packet.canonWorkOrder.allComputedMethodsInterpreted, unmatchedCanonRows:packet.canonWorkOrder.counts.unmatchedCanon, missingOutcomeIds:packet.canonWorkOrder.missingOutcomeIds, incompleteMethodIds:packet.canonWorkOrder.incompleteMethodIds, orphanFindingIds:packet.canonWorkOrder.orphanFindingIds}))
+    snapshots: basePackets.map(packet => ({snapshotId:packet.snapshotId, methods:packet.canonWorkOrder.counts.methods, findings:packet.coverage.findingsIncluded, canon:packet.canon.length, allMethodsAccountedFor:packet.canonWorkOrder.allMethodsAccountedFor, allComputedMethodsInterpreted:packet.canonWorkOrder.allComputedMethodsInterpreted, unmatchedCanonRows:packet.canonWorkOrder.counts.unmatchedCanon, missingOutcomeIds:packet.canonWorkOrder.missingOutcomeIds, incompleteMethodIds:packet.canonWorkOrder.incompleteMethodIds, orphanFindingIds:packet.canonWorkOrder.orphanFindingIds, retrieval:packet.canonRetrievalAudit, localQualityPassed:packet.localQualityAudit?.passed, localGroundedRatio:packet.localQualityAudit?.groundedRatio}))
   } : undefined;
   const response = await invokeLLM({
     ...request,

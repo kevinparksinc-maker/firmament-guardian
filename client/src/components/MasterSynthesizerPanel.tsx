@@ -405,7 +405,7 @@ export function MasterSynthesizerPanel({
                 <div className="flex items-center gap-2 mb-3">
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold tracking-wider uppercase bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 flex items-center gap-1">
                     <Sparkles className="w-3 h-3" />
-                    Story Mode Synthesis
+                    {result.narrativeAudit?.genesisLayerTrace && !result.narrativeAudit.passed ? "Story Mode · Coverage incomplete" : "Story Mode Synthesis"}
                   </span>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-mono text-emerald-400 bg-emerald-950/60 border border-emerald-800/60 flex items-center gap-1">
                     <ShieldCheck className="w-3 h-3" />

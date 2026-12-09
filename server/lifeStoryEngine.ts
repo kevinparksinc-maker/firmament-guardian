@@ -1649,6 +1649,8 @@ export async function generateLifeStoryChapter(
   genesisPlan: LifeStoryPlan;
   dashaWindows: ChapterVimshottariWindows;
 }> {
+  const { synthesis, canonicalChart } = await synthesizeChartForReading(chart, "natal", "Life Story stage: " + chapterKey);
+  chart = canonicalChart;
   const currentAge = calculatePersonAge(chart.input.date || "1990-01-01");
   const cycles = generatePlanetaryCycles(chart, currentAge);
   const chapters = compileLifeStoryChapters(chart, currentAge, cycles);
@@ -1705,7 +1707,6 @@ export async function generateLifeStoryChapter(
       .join(", ");
   }
 
-  const { synthesis } = await synthesizeChartForReading(chart, "natal", targetChapter.title);
   const { markdown: multiLayerDossier, layersIncluded } = buildLifeStoryMultiLayerDossier(
     chart,
     synthesis,

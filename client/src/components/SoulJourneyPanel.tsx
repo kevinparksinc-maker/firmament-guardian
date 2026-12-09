@@ -380,7 +380,7 @@ export function SoulJourneyPanel({
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-1 text-[10px] font-mono font-bold uppercase tracking-wider text-amber-200">
                   <Flame className="h-3 w-3 text-amber-300" />
-                  Karmic Evolution · Complete Soul Journey
+                  {reading.telemetry.validation.passed ? "Karmic Evolution · Soul Journey" : "Karmic Evolution · Coverage incomplete"}
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-slate-900/80 px-2.5 py-1 text-[10px] font-mono text-slate-200">
                   {reading.weighting.vedicPercent}% Vedic · {reading.weighting.westernArchetypalPercent}% Western
@@ -390,6 +390,7 @@ export function SoulJourneyPanel({
                   {reading.evidenceLedger.calculatedCount + reading.evidenceLedger.calculatedNoResultCount}/
                   {reading.evidenceLedger.totalMatrixLayers} Calculated
                 </span>
+                {reading.genesisLayerTrace && <span className="text-xs text-slate-200">{reading.genesisLayerTrace.traced}/{reading.genesisLayerTrace.expected} narrative layers traced · semantic review: {reading.genesisLayerTrace.semanticReview?.status ?? "not-run"}</span>}
                 {reading.vedicAnchors.dasha.isHistoricalProfile && (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/35 bg-violet-950/50 px-2.5 py-1 text-[10px] font-mono text-violet-200">
                     <Calendar className="h-3 w-3" />

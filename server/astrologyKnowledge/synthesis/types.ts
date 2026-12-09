@@ -150,6 +150,7 @@ export interface SynthesisResult {
   };
   evidenceTraceMap: Record<string, string[]>;
   canonApplications: CanonRuleApplication[];
+  canonRetrievalAudit?: import("./canonRetrievalAudit").CanonRetrievalAudit;
   methodOutcomeAudit: {
     complete: boolean;
     incompleteMethodIds: string[];

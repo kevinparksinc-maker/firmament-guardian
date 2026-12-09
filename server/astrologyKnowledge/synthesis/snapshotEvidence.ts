@@ -4,6 +4,8 @@ import { buildAstrologyEvidencePacket } from "../evidencePacket";
 import { canonDossierToEvidenceItems, retrieveChartCanonDossier } from "../canon/retriever";
 import { seferYetzirahEvidence } from "../canon/seferYetzirah";
 import { buildCanonRuleApplications } from "./canonApplications";
+import { auditCanonRetrieval } from "./canonRetrievalAudit";
+import { synthesisMethodLedger } from "./methodOutcomes";
 import { synthesizeMasterReading } from "./synthesizer";
 import type { SynthesisResult } from "./types";
 
@@ -48,5 +50,6 @@ export async function synthesizeSnapshotEvidence(
     userQuestion: question,
     canonApplications,
   });
+  synthesis.canonRetrievalAudit = auditCanonRetrieval(canonApplications, synthesis.canonApplications, synthesisMethodLedger(snapshot).flatMap(layer=>layer.evidenceIds));
   return { canonicalChart, synthesis, evidencePacket: packet };
 }
