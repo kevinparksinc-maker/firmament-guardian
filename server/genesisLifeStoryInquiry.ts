@@ -363,7 +363,7 @@ export const GENESIS_QUESTIONS = [
 ] as const;
 
 /** Stage inquiry scope only. The master directive controls synthesis and language. */
-export const GENESIS_HISTORIAN_INSTRUCTIONS = "Genesis 72 human-lifetime inquiry: use the questions as subject matter, not a separate interpreter. Preserve the selected 70/30 lens and evidence-supported chronology. Distinguish age-appropriate symbolic potential from known history.";
+export const GENESIS_HISTORIAN_INSTRUCTIONS = "Genesis 72 human-lifetime inquiry: use the questions as subject matter, not a separate interpreter. Preserve the selected 70/30 lens and evidence-supported chronology. Distinguish age-appropriate symbolic potential from known history. Use all twelve calculated houses as the primary map of human experience, including empty houses through their rulers and cross-house relationships. Explore attachment, joy, curiosity, identity, agency, belonging, love, adversity, grief, repair, care, faith, renewal and wisdom in chronological context. Do not reduce soul evolution to vocation or assume that difficult experiences occurred.";
 
 
 export function buildGenesisInquiryPrompt(focus?: string, stageSections?: readonly string[]): string {

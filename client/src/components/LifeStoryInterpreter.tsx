@@ -16,8 +16,8 @@ const STAGES: ReadonlyArray<{
   { key: "birth_origins", title: "Birth, Caregivers & Natural Temperament", period: "Before self-awareness" },
   { key: "childhood", title: "Parents, Family, School & Early Talents", period: "Childhood & learning" },
   { key: "adolescence", title: "Gifts, Hobbies, Friends & Youth", period: "Adolescence & emerging passions" },
-  { key: "early_adulthood", title: "Money, Career, Love & Independence", period: "Building adulthood" },
-  { key: "adult_development", title: "Marriage, Children, Hardship & Rebuilding", period: "Tests, family & power" },
+  { key: "early_adulthood", title: "Becoming Your Own Person: Love, Choice & Independence", period: "Building adulthood" },
+  { key: "adult_development", title: "Connection, Change & Transformation", period: "Tests, family & power" },
   { key: "later_life", title: "Maturity, Meaning, Wisdom & Legacy", period: "Later years" },
   { key: "turning_points", title: "Lifetime Gifts, Archetypes & Self-Defeating Patterns", period: "Recurring themes across life" },
   { key: "future_chapters", title: "The Road Ahead", period: "Future possibilities and timing" },
@@ -99,6 +99,7 @@ export function LifeStoryInterpreter({ chart }: { chart: ChartResult }) {
               </summary>
               <div className="mt-2.5 space-y-2.5">
                 {chapters[active].audit!.humanExperience && <p className="text-slate-200">Human experience topics traced: {chapters[active].audit!.humanExperience!.traced}/{chapters[active].audit!.humanExperience!.expected}. {chapters[active].audit!.humanExperience!.missing.length ? "Unverified: " + chapters[active].audit!.humanExperience!.missing.join(", ") : "No missing topic traces."} Traceability is not semantic proof.</p>}
+                {chapters[active].audit!.humanExperience?.houseTopicCoverage && <div className="text-slate-300"><p className="font-semibold">Twelve-house subject coverage (not proof of house calculation or semantic use)</p>{chapters[active].audit!.humanExperience!.houseTopicCoverage.map(h => <p key={h.house}>H{h.house} — {h.title}: {h.expected ? h.traced + "/" + h.expected + " topics traced" : "No stage-specific mapped topic"}</p>)}</div>}
                 {chapters[active].audit!.generation?.handoff && <p className="text-slate-300">Canon transport: {chapters[active].audit!.generation!.handoff!.transportVerified ? "verified intact" : "unverified"}. This does not establish complete interpretation.</p>}
                 {chapters[active].audit!.controllingThesis && (
                   <p className="text-slate-100"><strong className="text-fuchsia-200">Thesis:</strong> {chapters[active].audit!.controllingThesis}</p>

@@ -206,6 +206,7 @@ describe("LifeStoryPage Engine System Instructions, 70/30 Vedic Dasha Wiring & C
     expect(result.content).toMatch(/protective strategies/i);
     expect(result.audit.humanExperience?.status).toBe("incomplete");
     expect(result.audit.humanExperience?.missing).toContain("gifts");
+    expect(result.audit.humanExperience?.houseTopicCoverage).toHaveLength(12);
     expect(result.audit.generation?.handoff?.transportVerified).toBe(true);
     expect(userPrompt).toContain("HUMAN LIFETIME EXPERIENCE");
     expect(userPrompt).toContain("parents:");

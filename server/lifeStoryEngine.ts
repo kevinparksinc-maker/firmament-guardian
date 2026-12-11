@@ -1,6 +1,6 @@
 import { ASTROLOGER_DIRECTIVE } from "./astrologerDirective";
 import { buildGenesisInquiryPrompt } from "./genesisLifeStoryInquiry";
-import { lifeExperienceTopics, auditLifeExperience, HUMAN_LIFETIME_PRIORITY, type LifeExperienceAudit } from "./lifeStoryExperience";
+import { lifeExperienceTopics, auditLifeExperience, lifeHouseExperiencePrompt, HUMAN_LIFETIME_PRIORITY, type LifeExperienceAudit } from "./lifeStoryExperience";
 import type { ChartResult } from "./astronomy";
 import { normalizeLongitude, formatLongitude, ZODIAC_SIGNS } from "../shared/hybrid";
 import { calculateArabicLots, type Sect } from "./utils/arabicLots";
@@ -260,7 +260,7 @@ export function generatePlanetaryCycles(chart: ChartResult, currentAge: number):
       nature: "return",
       description: "Karmic graduation into independence; choosing early adulthood direction, university, or initial trade.",
       constructiveAdvice: "Step boldly onto your North Node path; avoid retreating into familiar childhood safety zones.",
-      challenge: "Fear of stepping into unfamiliar social and vocational territory.",
+      challenge: "Uncertainty around independence, new relationships, choices and unfamiliar circumstances.",
     },
     {
       id: "uranus-sq-1",
@@ -280,9 +280,9 @@ export function generatePlanetaryCycles(chart: ChartResult, currentAge: number):
       age: 22.1,
       planet: "Saturn",
       nature: "square",
-      description: "The transition from student/apprentice to early professional responsibility; first financial and vocational tests.",
+      description: "An opportunity to develop practical independence, boundaries, responsibility and sustainable daily life in the domains actually activated.",
       constructiveAdvice: "Take on humble apprenticeships with patience and precision.",
-      challenge: "Vocational frustration or entry-level fatigue.",
+      challenge: "Frustration when obligations, needs and personal freedom compete.",
     },
     {
       id: "jupiter-ret-2",
@@ -291,7 +291,7 @@ export function generatePlanetaryCycles(chart: ChartResult, currentAge: number):
       age: 23.7,
       planet: "Jupiter",
       nature: "return",
-      description: "Optimistic life expansion; travel, higher qualifications, foundational partnerships, and broadening career horizons.",
+      description: "Possible expansion through learning, friendships, love, creativity, exploration, faith or material opportunities.",
       constructiveAdvice: "Say yes to opportunities that stretch your horizon beyond your hometown.",
       challenge: "Scattering energy across too many divergent paths.",
     },
@@ -313,7 +313,7 @@ export function generatePlanetaryCycles(chart: ChartResult, currentAge: number):
       age: 29.5,
       planet: "Saturn",
       nature: "return",
-      description: "The great threshold of human maturity. Illusions fall away, true responsibilities take root, and enduring vocation is chosen.",
+      description: "A symbolic threshold of maturity: evaluating commitments, boundaries, priorities, belonging and sustainable responsibility.",
       constructiveAdvice: "Commit whole-heartedly to long-term craft, authentic integrity, and clear boundaries.",
       challenge: "Feeling behind schedule; weight of unchosen obligations.",
     },
@@ -324,8 +324,8 @@ export function generatePlanetaryCycles(chart: ChartResult, currentAge: number):
       age: 35.6,
       planet: "Jupiter",
       nature: "return",
-      description: "Fruit of your initial career mastery; establishing vocational authority, mentorship, and familial stabilization.",
-      constructiveAdvice: "Share your knowledge generously; step into leadership roles within your field.",
+      description: "Potential growth in relationships, wisdom, creative gifts, community, care, material security or contribution, according to the chart.",
+      constructiveAdvice: "Share experience and cultivate meaningful connections and contribution where appropriate.",
       challenge: "Complacency or material expansion without ethical roots.",
     },
     {
@@ -335,8 +335,8 @@ export function generatePlanetaryCycles(chart: ChartResult, currentAge: number):
       age: 37.2,
       planet: "Lunar Nodes",
       nature: "return",
-      description: "Mid-course life review; weighing whether daily work still matches your deeper convictions and direction.",
-      constructiveAdvice: "Align your career power with your deeper humanitarian and spiritual values.",
+      description: "Mid-course review of relationships, identity, obligations, values, inner freedom and direction.",
+      constructiveAdvice: "Align choices and responsibilities with deeper personal, humanitarian and spiritual values.",
       challenge: "The temptation to stay in comfortable but deadening ruts.",
     },
     {
@@ -543,28 +543,28 @@ export function compileLifeStoryChapters(
       godViewThemes:
         "Testing pride against peer pressure, loyalty, first attraction, and emerging personal passions.",
       agentViewThemes:
-        "The friends you drew in, why early friendships lasted or broke, first experiences with jealousy or betrayal, concrete interests taking shape, and what you yourself contributed to conflict.",
+        "Possible friendships, belonging, confidence, rejection, interests, age-appropriate affection and choices; do not assert betrayal or blame.",
     },
     {
       key: "early_adulthood",
-      title: "4. Early Adulthood: Money, Career, Love & Independence",
-      periodLabel: "Earning, Debt, Love & First Saturn Return (Ages 20–29)",
+      title: "4. Becoming Your Own Person: Love, Choice & Independence",
+      periodLabel: "Exploration, Belonging & First Saturn Return (Ages 20–29)",
       ageRange: [20, 30],
       astrologicalPivots: [
         "2nd/8th Houses & Lot of Fortune (earning, debt, financial independence)",
-        "10th House & Lot of Spirit (employment vs. business ownership)",
+        "10th House & Lot of Spirit (responsibility, agency and contribution)",
         "7th House, Descendant & Lot of Eros (intimacy, marriage, heartbreak risks)",
         "First Saturn Return (Age ~29.5)",
       ],
       godViewThemes:
-        "Turning raw potential into developed strengths through real bills, job friction, serious love, and honest mistakes.",
+        "Developing gifts, identity, intimacy, independence, practical security and meaning through possible lived experiences.",
       agentViewThemes:
-        "Financial struggles vs. steady earning, early romantic choices and heartbreak, poor choices or missed chances, and deciding whether to work for others or build on your own.",
+        "Explore possible friendships, love, home, learning, material security, joy, disappointments, agency and responsibility without assuming employment or relationships.",
     },
     {
       key: "adult_development",
-      title: "5. Adult Life: Marriage, Children, Hardship & Power",
-      periodLabel: "Family, Wealth, Setbacks & Rebuilding (Ages 30–49)",
+      title: "5. Connection, Change & Transformation",
+      periodLabel: "Relationships, Meaning, Change & Rebuilding (Ages 30–49)",
       ageRange: [30, 50],
       astrologicalPivots: [
         "5th House & Jupiter (children, parenting, family continuity)",
@@ -572,13 +572,13 @@ export function compileLifeStoryChapters(
         "Midlife cycles: Uranus opposition, Pluto/Neptune squares, Second Saturn opposition",
       ],
       godViewThemes:
-        "Carrying real responsibility—marriage, parenting, reputation, financial durability, and surviving hard knocks without bitterness.",
+        "Deepening identity, relationships, care, creative expression, resources, responsibility and inner maturity as supported by the chart.",
       agentViewThemes:
-        "How marriage and children test your standards, dealing with rivals or injustice, keeping body and daily habits steady under work stress, and rebuilding stronger after losses.",
+        "Consider diverse possible adult experiences: intimacy, friendship, caregiving, joy, grief, repair, solitude, faith, contribution and renewal without assuming marriage, children or adversity.",
     },
     {
       key: "later_life",
-      title: "6. Faith, Maturity, Later Years & Legacy",
+      title: "6. Wisdom and the Meaning of Existence",
       periodLabel: "Beliefs, Purpose & Elder Standing (Ages 50 onward)",
       ageRange: [50, 95],
       astrologicalPivots: [
@@ -589,7 +589,7 @@ export function compileLifeStoryChapters(
       godViewThemes:
         "What lasts when noise drops away: honest faith, settled wisdom, and reconciling lifelong strengths with lifelong faults.",
       agentViewThemes:
-        "Changing priorities with age, passing hard-earned lessons to children and community, simplifying burdens, and leaving an honest legacy.",
+        "Changing priorities, companionship, creative interests, learning, independence, faith, community and freely chosen forms of contribution.",
     },
     {
       key: "turning_points",
@@ -1782,8 +1782,9 @@ export async function generateLifeStoryChapter(
     ``,
     `## HUMAN LIFETIME EXPERIENCE — SUBJECTS FOR THIS STAGE`,
     HUMAN_LIFETIME_PRIORITY,
-    ...lifeExperienceTopics(targetChapter.key).map(topic => `- ${topic.id}: ${topic.description}`),
-    `Use the master directive to weave these subjects into substantial connected chronological passages. Do not replace the human experience with a list of timing periods. Explicitly connect early traits, gifts and recurring patterns to later possibilities where supported; name the mechanisms and qualifications. For each requested topic return one humanExperienceTrace row: supported requires a verbatim quote from a beat and a valid evidenceId cited in that same beat; insufficient-evidence requires a specific reason, never fabricated personal history. The topics guide scope, not a competing interpretation method.`,
+    lifeHouseExperiencePrompt(),
+    ...lifeExperienceTopics(targetChapter.key).map(topic => `- ${topic.id}: ${topic.description} (${topic.houses.length ? "H" + topic.houses.join(", H") : "cross-house"})`),
+    `Use the master directive to weave these subjects into substantial connected chronological passages. Do not replace the human experience with a list of timing periods. Explicitly connect early traits, gifts and recurring patterns to later possibilities where supported; name the mechanisms and qualifications. For each requested topic return one humanExperienceTrace row: supported requires a unique verbatim substantive quote from a beat and a valid evidenceId cited in that same beat; do not use timing-only IDs for non-timing topics; insufficient-evidence requires a specific reason, never fabricated personal history. The topics guide scope, not a competing interpretation method.`,
     `## TECHNICAL OUTPUT CONTRACT`,
     `Return the JSON schema specified in the feature response contract, including humanExperienceTrace. Preserve the selected 70/30 lens, chronological scope and exact supplied evidence IDs. Do not impose a separate writing method or length target.`,
   ].join("\n");
