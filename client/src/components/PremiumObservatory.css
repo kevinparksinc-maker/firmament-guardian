@@ -45,3 +45,7 @@
 @media(max-width:700px){.absolute-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.absolute-hero{min-height:280px}.absolute-hero::before,.absolute-module::before{background-image:linear-gradient(90deg,#090d17f5 0%,#090d17b8 48%,#090d1755 100%),var(--absolute-art);background-size:cover,auto 100%;background-position:center,65% center}.absolute-tile-art{min-height:95px}.absolute-tile-body{padding:0 11px 13px}.absolute-tile-body h3{font-size:18px}.absolute-tile-body p{font-size:12px}.absolute-hero h1{font-size:34px}.fg-command-main main.guardian-home-main{padding-inline:0}}
 @media(max-width:360px){.absolute-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.absolute-tile:hover{transform:none}}
+
+.absolute-tile-title{font:500 21px/1.2 "Playfair Display",Georgia,serif;color:var(--absolute-ivory)}
+.absolute-tile-description{font-size:13px;line-height:1.55;color:var(--absolute-muted)}
+@media(max-width:700px){.absolute-tile-title{font-size:18px}.absolute-tile-description{font-size:12px}}
