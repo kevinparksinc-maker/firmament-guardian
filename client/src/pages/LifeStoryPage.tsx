@@ -32,6 +32,7 @@ export default function LifeStoryPage() {
       />
 
       <main className="relative z-10 mx-auto max-w-[1440px] px-4 py-4 md:px-8 md:py-6">
+        <header className="absolute-module absolute-art-story mb-6 space-y-2"><p className="absolute-kicker">The Absolute · Karmic evolution</p><h1 className="font-serif text-3xl sm:text-4xl">Your Life Story</h1><p className="max-w-lg text-sm leading-6 text-slate-200">Follow the chapters of your life, the planetary cycles that frame them, and the experiences that shape your journey.</p></header>
         {/* If chart is available, show the complete Life Story Dashboard */}
         {chart ? (
           <LifeStoryDashboard chart={chart} />
