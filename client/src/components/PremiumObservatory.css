@@ -1,0 +1,51 @@
+/* The Absolute: premium observatory. Decorative art is not calculated sky geometry. */
+.absolute-art-hero{--absolute-art:url("/assets/absolute-hero.svg");}
+.absolute-art-chart{--absolute-art:url("/assets/absolute-chart.svg");}
+.absolute-art-energy{--absolute-art:url("/assets/absolute-energy.svg");}
+.absolute-art-story{--absolute-art:url("/assets/absolute-story.svg");}
+.absolute-art-horary{--absolute-art:url("/assets/absolute-horary.svg");}
+.absolute-art-library{--absolute-art:url("/assets/absolute-library.svg");}
+.absolute-art-reading{--absolute-art:url("/assets/absolute-reading.svg");}
+.fg-command-shell {--absolute-night:#080b12;--absolute-panel:#111722;--absolute-gold:#dfbf85;--absolute-line:#d6b47736;--absolute-muted:#b5bdcb;--absolute-ivory:#f6efe2;background:radial-gradient(ellipse at 70% 0%,#182339 0%,transparent 55%),#080b12;color:var(--absolute-ivory);}
+.fg-command-shell .guardian-global-nav{background:#090d17f5;border-color:var(--absolute-line)}
+.fg-command-shell .guardian-global-brand strong{color:var(--absolute-gold);font-family:'Playfair Display',Georgia,serif;letter-spacing:.14em}
+.fg-command-shell .guardian-global-brand small{color:var(--absolute-muted)}
+.fg-command-shell .guardian-global-brand>svg{background:#d6b47712;color:var(--absolute-gold);border-color:var(--absolute-line)}
+.fg-command-shell .guardian-global-desktop-links a.active,.fg-command-shell .guardian-global-mobile-links a.active{color:var(--absolute-gold);border-color:var(--absolute-line);background:#d6b47712}
+.fg-command-shell .absolute-dock{background:#090e19f5;border-color:var(--absolute-line)}
+.fg-command-shell .absolute-dock a[aria-current=page]{background:#d6b4771a;color:var(--absolute-gold)}
+.fg-command-shell .fg-command-main :is(.card,[data-slot=card]){background-color:#111722;border-color:var(--absolute-line);box-shadow:0 8px 26px #0003}
+.absolute-home{max-width:1120px;margin:auto;display:grid;gap:24px;padding-bottom:32px}
+.absolute-hero,.absolute-module{position:relative;isolation:isolate;overflow:hidden;border:1px solid var(--absolute-line);border-radius:24px;background:#101622}
+.absolute-hero::before,.absolute-module::before{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(90deg,#090d17 0%,#090d17ed 30%,#090d1790 58%,#090d1720 100%),var(--absolute-art);background-position:center,right center;background-repeat:no-repeat;background-size:cover,auto 100%;pointer-events:none}
+.absolute-hero{min-height:300px;padding:clamp(22px,5vw,52px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:14px}
+.absolute-kicker{font-size:10px;letter-spacing:.21em;text-transform:uppercase;color:var(--absolute-gold);font-weight:700}
+.absolute-hero h1{font:500 clamp(32px,5vw,62px)/1.09 'Playfair Display',Georgia,serif;color:var(--absolute-ivory);max-width:650px;overflow-wrap:anywhere;margin:0}
+.absolute-hero p{max-width:460px;color:#c8d0dc;line-height:1.65;font-size:14px}
+.absolute-actions{display:flex;flex-wrap:wrap;gap:10px}
+.absolute-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:1px solid var(--absolute-line);padding:10px 15px;border-radius:10px;font-size:13px;font-weight:650;text-decoration:none;color:var(--absolute-ivory);background:#101725c9;cursor:pointer}
+.absolute-btn-primary{background:linear-gradient(120deg,#e5c995,#c99e60);color:#111722;border-color:#e5c995}
+.absolute-btn:hover{filter:brightness(1.12)}
+.absolute-profile-meta{font-size:12px!important;color:var(--absolute-muted)!important;overflow-wrap:anywhere}
+.absolute-section-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.absolute-section-heading h2{font:500 clamp(23px,3vw,33px)/1.2 'Playfair Display',Georgia,serif;color:var(--absolute-ivory)}
+.absolute-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.absolute-tile{display:flex;flex-direction:column;min-width:0;overflow:hidden;border-radius:17px;border:1px solid var(--absolute-line);background:#111722;color:var(--absolute-ivory);text-align:left;text-decoration:none;padding:0;cursor:pointer;width:100%;transition:border-color .18s,transform .18s}
+.absolute-tile:hover{border-color:#d6b4779a;transform:translateY(-2px)}
+.absolute-tile-art{display:block;min-height:140px;aspect-ratio:2.1;background-image:linear-gradient(0deg,#111722 0%,transparent 40%),var(--absolute-art);background-size:cover;background-position:center}
+.absolute-tile-body{padding:0 15px 17px;display:flex;flex-direction:column;gap:7px;flex:1}
+.absolute-tile-body h3{font:500 21px/1.2 'Playfair Display',Georgia,serif;color:var(--absolute-ivory)}
+.absolute-tile-body p{font-size:13px;line-height:1.55;color:var(--absolute-muted)}
+.absolute-tile-cta{margin-top:auto;padding-top:8px;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--absolute-gold);font-weight:650}
+.absolute-module{padding:clamp(18px,3vw,32px)!important;min-height:142px;border-bottom:1px solid var(--absolute-line)!important}
+.absolute-module h1{color:var(--absolute-ivory)!important}
+.absolute-module [class*="text-rose-300"]{color:var(--absolute-gold)}
+.absolute-directory .absolute-tile-art{min-height:110px;aspect-ratio:3}
+.absolute-home a:focus-visible,.absolute-home button:focus-visible,.absolute-directory a:focus-visible{outline:2px solid var(--absolute-gold);outline-offset:3px}
+@media(max-width:700px){.absolute-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.absolute-hero{min-height:280px}.absolute-hero::before,.absolute-module::before{background-image:linear-gradient(90deg,#090d17f5 0%,#090d17b8 48%,#090d1755 100%),var(--absolute-art);background-size:cover,auto 100%;background-position:center,65% center}.absolute-tile-art{min-height:95px}.absolute-tile-body{padding:0 11px 13px}.absolute-tile-body h3{font-size:18px}.absolute-tile-body p{font-size:12px}.absolute-hero h1{font-size:34px}.fg-command-main main.guardian-home-main{padding-inline:0}}
+@media(max-width:360px){.absolute-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.absolute-tile:hover{transform:none}}
+
+.absolute-tile-title{font:500 21px/1.2 "Playfair Display",Georgia,serif;color:var(--absolute-ivory)}
+.absolute-tile-description{font-size:13px;line-height:1.55;color:var(--absolute-muted)}
+@media(max-width:700px){.absolute-tile-title{font-size:18px}.absolute-tile-description{font-size:12px}}

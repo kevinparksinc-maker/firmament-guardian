@@ -3,7 +3,7 @@ import { Link } from "wouter";
 import { ArrowRight, Search } from "lucide-react";
 import { searchDirectory } from "@/config/appDirectory";
 
-const GROUP_ORDER = ["Your Chart", "Timing", "Tools"] as const;
+const GROUP_ORDER = ["Your Chart", "Timing", "Knowledge", "Tools"] as const;
 
 export default function ExplorePage() {
   const [query, setQuery] = useState("");
@@ -13,14 +13,14 @@ export default function ExplorePage() {
   );
 
   return (
-    <main className="mx-auto max-w-5xl space-y-8 pb-20 pt-2 text-slate-100">
-      <header className="space-y-1.5 border-b border-fuchsia-300/15 pb-5">
+    <main className="absolute-directory mx-auto max-w-5xl space-y-8 pb-20 pt-2 text-slate-100">
+      <header className="absolute-module absolute-art-library space-y-1.5 border-b border-fuchsia-300/15 pb-5">
         <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-rose-300">
           The Absolute · Directory
         </p>
-        <h1 className="font-serif text-3xl font-semibold text-white sm:text-4xl">Explore Observatory Tools</h1>
+        <h1 className="font-serif text-3xl font-semibold text-white sm:text-4xl">Observatory &amp; Knowledge</h1>
         <p className="max-w-xl text-sm leading-6 text-slate-300">
-          Saved charts, timing utilities, compatibility engines, and specialized astronomical instruments in one directory.
+          Find your chart, readings, knowledge methods, timing utilities and specialized instruments in one searchable directory.
         </p>
       </header>
 
@@ -49,9 +49,10 @@ export default function ExplorePage() {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="group flex flex-col justify-between gap-2 rounded-2xl border border-fuchsia-300/20 bg-[#140E24]/92 p-5 transition-colors hover:border-rose-300/45"
+                    className="absolute-tile group"
                   >
-                    <div className="space-y-1.5">
+                    <span aria-hidden="true" className={`absolute-tile-art absolute-art-${item.href === "/horary" || item.href === "/zodiac-readings" ? "horary" : item.href === "/life-story" ? "story" : item.group === "Timing" ? "energy" : item.group === "Knowledge" ? "library" : "chart"}`} />
+                    <div className="absolute-tile-body space-y-1.5">
                       <h3 className="flex items-center justify-between gap-2 font-semibold text-white group-hover:text-[#FDE68A]">
                         <span>{item.title}</span>
                         <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-rose-300" aria-hidden="true" />

@@ -223,7 +223,7 @@ export function LifeStoryDashboard({ chart, onSaveReading }: LifeStoryDashboardP
   return (
     <div className="mx-auto max-w-6xl space-y-8 pb-16 text-slate-100">
       {/* Top Banner / Hero */}
-      <header className="relative overflow-hidden rounded-3xl border-2 border-fuchsia-400/50 bg-[radial-gradient(circle_at_top,#2e1065_0%,#0f172a_60%,#030712_100%)] p-6 shadow-[0_0_50px_rgba(217,70,239,0.18)] sm:p-10">
+      <header className="absolute-module absolute-art-story relative overflow-hidden rounded-3xl p-6 sm:p-10">
         <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-fuchsia-500/20 blur-3xl" />
         <div className="pointer-events-none absolute -left-20 -bottom-20 h-64 w-64 rounded-full bg-cyan-500/15 blur-3xl" />
 
