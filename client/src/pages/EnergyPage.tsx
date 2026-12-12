@@ -269,7 +269,7 @@ export default function EnergyPage({
       {/* Header & Chart Anchors */}
       <section
         aria-label="Current Sky and Birth Anchor"
-        className="rounded-2xl border border-fuchsia-300/20 bg-[#140E24]/92 p-5 sm:p-6"
+        className="absolute-module absolute-art-energy rounded-2xl border border-fuchsia-300/20 bg-[#140E24]/92 p-5 sm:p-6"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-fuchsia-300/15 pb-4">
           <div className="space-y-1">
