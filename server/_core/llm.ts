@@ -250,7 +250,7 @@ const responseContentToText = (content: unknown): string => {
 
 // All interpretation callers use this adapter, including legacy Claude model hints.
 // A Groq failure stays a Groq failure: never fall through to paid providers.
-async function invokeGroq(params: InvokeParams): Promise<InvokeResult> {
+async function invokeGroq(params: InvokeParams, apiKey: string = ENV.groqApiKey): Promise<InvokeResult> {
   const messages = params.messages.map(message => {
     const { name: _name, ...normalized } = normalizeMessage(message);
     if (ensureArray(message.content).some(part => typeof part !== "string" && part.type !== "text")) {
@@ -274,7 +274,7 @@ async function invokeGroq(params: InvokeParams): Promise<InvokeResult> {
   if (format) payload.response_format = format;
   let response = await fetchWithBackoff("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${ENV.groqApiKey}` },
+    headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },
     body: JSON.stringify(payload),
     signal: params.signal,
     timeoutMs: params.timeoutMs,
@@ -290,7 +290,7 @@ async function invokeGroq(params: InvokeParams): Promise<InvokeResult> {
       // parser and evidence validation still apply to the returned text.
       delete payload.response_format;
       response=await fetchWithBackoff("https://api.groq.com/openai/v1/chat/completions",{
-        method:"POST",headers:{"content-type":"application/json",authorization:`Bearer ${ENV.groqApiKey}`},body:JSON.stringify(payload),signal:params.signal,timeoutMs:params.timeoutMs,
+        method:"POST",headers:{"content-type":"application/json",authorization:`Bearer ${apiKey}`},body:JSON.stringify(payload),signal:params.signal,timeoutMs:params.timeoutMs,
       });
     }
   }
@@ -983,7 +983,11 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     invoke: (p: InvokeParams) => Promise<InvokeResult>;
   }> = [
     { name: "gemini", key: ENV.geminiApiKey, invoke: invokeGemini },
-    { name: "groq", key: ENV.groqApiKey, invoke: invokeGroq },
+    // Stacked Groq keys: each gets its own attempt and timeout, in order.
+    ...[ENV.groqApiKey, process.env.GROQ_API_KEY_2, process.env.GROQ_API_KEY_3]
+      .map(value => value?.trim() ?? "")
+      .filter(Boolean)
+      .map(key => ({ name: "groq" as const, key, invoke: (p: InvokeParams) => invokeGroq(p, key) })),
     { name: "openrouter", key: ENV.openrouterApiKey, invoke: invokeOpenRouter },
   ];
   // A provider hint selects the starting point; only configured downstream
@@ -993,8 +997,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   const failures: string[] = [];
   const providerFailures: ProviderFailure[] = [];
   const overallStartMs = Date.now();
-  for (const provider of candidates) {
-    if (params.signal?.aborted) {
+  for (const provider of candidates) {    if (params.signal?.aborted) {
       throw params.signal.reason ?? new Error("LLM request aborted.");
     }
     const deadline = AbortSignal.timeout(params.timeoutMs ?? LLM_REQUEST_TIMEOUT_MS);
