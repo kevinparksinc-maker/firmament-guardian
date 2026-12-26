@@ -369,7 +369,7 @@ const normalizeResponseFormat = ({
 const RETRY_MAX_RETRIES = 4;
 const RETRY_BASE_DELAY_MS = 500;
 const RETRY_MAX_DELAY_MS = 30_000;
-const LLM_REQUEST_TIMEOUT_MS = 60_000;
+const LLM_REQUEST_TIMEOUT_MS = 150_000;
 
 export const GEMINI_PRIMARY_MODEL = "gemini-3-flash-preview";
 export const GEMINI_FALLBACK_MODEL = "gemini-3.1-flash-lite";
@@ -1000,7 +1000,9 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   for (const provider of candidates) {    if (params.signal?.aborted) {
       throw params.signal.reason ?? new Error("LLM request aborted.");
     }
-    const deadline = AbortSignal.timeout(params.timeoutMs ?? LLM_REQUEST_TIMEOUT_MS);
+    // Every provider attempt gets at least 150 seconds, even when a route supplies a shorter legacy timeout.
+    const timeoutMs = Math.max(params.timeoutMs ?? 0, LLM_REQUEST_TIMEOUT_MS);
+    const deadline = AbortSignal.timeout(timeoutMs);
     const signal = params.signal ? AbortSignal.any([params.signal, deadline]) : deadline;
     try {
       const result = await provider.invoke({
