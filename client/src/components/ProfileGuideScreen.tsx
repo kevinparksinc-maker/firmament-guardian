@@ -183,7 +183,7 @@ export function ProfileGuideScreen({ result, mainTab, setMainTab, worldview, set
   ].filter((row): row is NonNullable<typeof row> => Boolean(row));
   return <>
 
-            <header className="mb-6 rounded-2xl border border-white/10 bg-black/30 p-5"><h1 className="font-serif text-2xl text-white">12 Gates of the Firmament</h1><p className="mt-2 text-sm text-slate-300">Explore celestial discoveries and the traditional evidence behind your chart.</p></header>
+            <header className="absolute-module absolute-art-library mb-6 rounded-2xl border border-white/10 bg-black/30 p-5"><h1 className="font-serif text-2xl text-white">12 Gates of the Firmament</h1><p className="mt-2 text-sm text-slate-300">Explore celestial discoveries and the traditional evidence behind your chart.</p></header>
             {/* Primary Cosmos Navigation Tabs */}
             <div id="main-cosmos-tabs" className="fg-celestial-tabs mb-8 flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-black/40 p-2 backdrop-blur-md">
           <button

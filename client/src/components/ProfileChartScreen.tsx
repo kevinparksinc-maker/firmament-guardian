@@ -90,7 +90,7 @@ export function ProfileChartScreen({
     <div className="mx-auto max-w-5xl space-y-6 pb-16 pt-2 text-slate-100">
       {/* Observatory Header & Quick Links */}
       <section aria-label="Chart Controls" className="space-y-4">
-        <div className="flex flex-col justify-between gap-4 border-b border-fuchsia-300/15 pb-5 sm:flex-row sm:items-end">
+        <div className="absolute-module absolute-art-chart flex flex-col justify-between gap-4 border-b border-fuchsia-300/15 pb-5 sm:flex-row sm:items-end">
           <div className="space-y-1.5">
             <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-rose-300">
               Natal Celestial Observatory

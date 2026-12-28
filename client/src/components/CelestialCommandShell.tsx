@@ -4,6 +4,7 @@ import { Link } from "wouter";
 import { GuardianNavigation } from "./GuardianNavigation";
 import { PrimaryProfileNavigation } from "./PrimaryProfileNavigation";
 import "./CelestialCommandShell.css";
+import "./PremiumObservatory.css";
 
 export function CelestialCommandShell({ children }: { children: ReactNode }) {
   return (

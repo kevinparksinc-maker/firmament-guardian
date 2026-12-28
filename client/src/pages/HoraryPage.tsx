@@ -328,7 +328,7 @@ export default function HoraryPage() {
           </Link>
         </div>
 
-        <header className="mb-7 space-y-2 border-b border-fuchsia-300/15 pb-6">
+        <header className="absolute-module absolute-art-horary mb-7 space-y-2 border-b border-fuchsia-300/15 pb-6">
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-rose-300">
             The Absolute · Horary Chamber
           </p>

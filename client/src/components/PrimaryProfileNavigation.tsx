@@ -39,7 +39,7 @@ export function PrimaryProfileNavigation() {
   return (
     <nav
       aria-label="Mobile bottom navigation dock"
-      className="fixed bottom-0 left-0 right-0 z-50 grid grid-cols-5 border-t border-fuchsia-300/15 bg-[#0F0A1D]/95 px-2 py-1 pb-[max(8px,env(safe-area-inset-bottom))] shadow-[0_-8px_28px_rgba(10,4,24,0.65)] backdrop-blur-xl md:hidden"
+      className="absolute-dock fixed bottom-0 left-0 right-0 z-50 grid grid-cols-5 border-t border-fuchsia-300/15 bg-[#0F0A1D]/95 px-2 py-1 pb-[max(8px,env(safe-area-inset-bottom))] shadow-[0_-8px_28px_rgba(10,4,24,0.65)] backdrop-blur-xl md:hidden"
     >
       {navItems.map(item => {
         const Icon = item.Icon;

@@ -113,7 +113,7 @@ export function ProfileReadingScreen({
 
   return (
     <section className="mx-auto max-w-5xl space-y-6 pb-12 pt-2 text-slate-100">
-      <header className="space-y-1.5 border-b border-fuchsia-300/15 pb-5">
+      <header className="absolute-module absolute-art-reading space-y-1.5 border-b border-fuchsia-300/15 pb-5">
         <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-rose-300">
           The Absolute · Reading
         </p>
